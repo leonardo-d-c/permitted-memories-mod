@@ -452,9 +452,17 @@ func register_player_rewards(starchips : int, array_of_3 : Array):
 		PlayerData.last_reward_cards.append(card_reward)
 		
 		if card_reward in PlayerData.player_trunk:
-			PlayerData.player_trunk[card_reward] += 1 #register another copy to an already existing 'card_reward' in player's trunk
+			if PlayerData.player_trunk[card_reward] >= 3:
+				# Card is discarded, give 10 Starchips instead
+				PlayerData.player_starchips += 10
+			else:
+				# Register another copy
+				PlayerData.player_trunk[card_reward] += 1
+				PlayerData.last_reward_cards.append(card_reward)
 		else:
-			PlayerData.player_trunk[card_reward] = 1 #add the first copy as the registering of 'card_reward'
+			# First copy
+			PlayerData.player_trunk[card_reward] = 1
+			PlayerData.last_reward_cards.append(card_reward)
 	
 	#Register to be shown first in deck trunk
 	#PlayerData.last_reward_cards = array_of_3

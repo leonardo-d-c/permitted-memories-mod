@@ -21,11 +21,19 @@ func _ready():
 	$game_logic/player_logic.start_player_turn()
 	
 	#Some duelists will start with an active field
-	if PlayerData.scene_to_return_after_duel == "game_dialog":
+	if PlayerData.scene_to_return_after_duel in ["game_dialog", "free_duel"]:
+		print("passed scene check")
 		var duelist_field_list = {
-			"nitemare" : "dark",
-			"tenma" : "light",
-			"nightshroud" : "dark",
+			"nitemare"      : "dark",
+			"tenma"         : "light",
+			"nightshroud"   : "dark",
+			"kaiba"         : "light",
+			"atem"          : "dark",
+			"yubel"         : "dark",
+			"astral"        : "light",
+			"thief bakura"  : "dark",
+			"proxy"         : "light",
+			"yusei"         : "wind",
 		}
 		if PlayerData.going_to_duel in duelist_field_list.keys():
 			$game_logic/effects.make_the_field_change(duelist_field_list[PlayerData.going_to_duel])

@@ -87,6 +87,7 @@ func load_text_in_correct_language():
 	$CenterContainer/VBoxContainer/btn_campaign/button_text.text = GameLanguage.main_menu.campaign[PlayerData.game_language]
 	$CenterContainer/VBoxContainer/btn_tournament/button_text.text = GameLanguage.main_menu.tournament[PlayerData.game_language]
 	$CenterContainer/VBoxContainer/btn_free_duel/button_text.text = GameLanguage.main_menu.free_duel[PlayerData.game_language]
+	$CenterContainer/VBoxContainer/btn_draft/button_text.text = GameLanguage.main_menu.draft[PlayerData.game_language]
 	$CenterContainer/VBoxContainer/btn_build_deck/button_text.text = GameLanguage.main_menu.build_deck[PlayerData.game_language]
 	$CenterContainer/VBoxContainer/btn_password/button_text.text = GameLanguage.main_menu.card_shop[PlayerData.game_language]
 	$CenterContainer/VBoxContainer/btn_save/button_text.text = GameLanguage.main_menu.save_game[PlayerData.game_language]
@@ -242,6 +243,13 @@ func _on_btn_tournament_button_up():
 func _on_btn_free_duel_button_up():
 	animate_button($CenterContainer/VBoxContainer/btn_free_duel)
 	change_scene("free_duel")
+func _on_btn_draft_button_up():
+	animate_button($CenterContainer/VBoxContainer/btn_draft)
+	#An ongoing draft tournament opens straight on the tournament screen (see draft_mode.gd)
+	if DraftMode.get_state() == "tournament":
+		change_scene("draft_tournament")
+	else:
+		change_scene("draft_scene")
 func _on_btn_build_deck_button_up():
 	animate_button($CenterContainer/VBoxContainer/btn_build_deck)
 	change_scene("deck_building")
@@ -283,6 +291,8 @@ func _on_btn_tournament_mouse_entered():
 	hovering_over_button($CenterContainer/VBoxContainer/btn_tournament)
 func _on_btn_free_duel_mouse_entered():
 	hovering_over_button($CenterContainer/VBoxContainer/btn_free_duel)
+func _on_btn_draft_mouse_entered():
+	hovering_over_button($CenterContainer/VBoxContainer/btn_draft)
 func _on_btn_build_deck_mouse_entered():
 	hovering_over_button($CenterContainer/VBoxContainer/btn_build_deck)
 func _on_btn_library_mouse_entered():
@@ -310,6 +320,8 @@ func _on_btn_tournament_mouse_exited():
 	unhover_button($CenterContainer/VBoxContainer/btn_tournament)
 func _on_btn_free_duel_mouse_exited():
 	unhover_button($CenterContainer/VBoxContainer/btn_free_duel)
+func _on_btn_draft_mouse_exited():
+	unhover_button($CenterContainer/VBoxContainer/btn_draft)
 func _on_btn_build_deck_mouse_exited():
 	unhover_button($CenterContainer/VBoxContainer/btn_build_deck)
 func _on_btn_library_mouse_exited():

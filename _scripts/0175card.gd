@@ -175,9 +175,8 @@ func _on_0175card_button_up():
 						PlayerData.player_deck_alt.erase(this_card_id)
 			
 		else: #Left side, click should add to deck if possible
-			var restricted_ids = ["01604", "01631", "01579", "01810", "01811", "01812", "01813", "01814"]
 			var allowed = true
-			if this_card_id in restricted_ids and PlayerData.player_deck.count(this_card_id) >= 1:
+			if this_card_id in CardList.deck_limited_ids and PlayerData.player_deck.count(this_card_id) >= 1:
 				allowed = false
 			#Max 3 copies per deck, normal and alternate combined
 			if int($z_indexer/trunk_counter.text) > 0 and PlayerData.player_deck.size() < 40 and PlayerData.player_deck.count(this_card_id) < AltCards.MAX_COPIES and allowed:

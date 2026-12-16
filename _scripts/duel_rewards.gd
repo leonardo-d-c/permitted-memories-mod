@@ -67,6 +67,13 @@ func start_reward_scene():
 	$rank_info.hide()
 	$starchip_reward.hide()
 	
+	#Draft Mode: record the result right away (and save it), so closing the game now can't undo it.
+	#Draft duels give no cards or Starchips, the drafted deck is the only reward (see draft_mode.gd)
+	if DraftMode.is_draft_return():
+		DraftMode.record_duel_result(duel_winner == "player")
+		$cards_reward.hide()
+		show_draft_progress()
+	
 	#If it's free duel, increment the Win and Lose count
 	if PlayerData.scene_to_return_after_duel == "free_duel":
 		var win_or_lose = "W"
@@ -84,6 +91,19 @@ func start_reward_scene():
 		#var make_dialogic_var_name = "campaign_defeat_" + PlayerData.going_to_duel.to_upper()
 		#Dialogic.set_variable(make_dialogic_var_name, "true")
 		#PlayerData.recorded_campaign_defeats.append(make_dialogic_var_name)
+
+#Draft Mode: in place of the reward cards, show how far the player is in the draft tournament
+func show_draft_progress():
+	var DraftUI = load("res://_scripts/draft_ui.gd")
+	var s = DraftMode.session()
+	var text = DraftMode.text("tournament_title") + "\n" + String(int(s.get("opponent_index", 0))) + "/" + String(DraftMode.opponent_count()) + " " + DraftMode.text("defeated").to_lower()
+	var progress_label = DraftUI.label(text, 44, true, DraftUI.GOLD)
+	progress_label.name = "draft_progress"
+	progress_label.align = Label.ALIGN_CENTER
+	progress_label.valign = Label.VALIGN_CENTER
+	progress_label.rect_position = Vector2(240, 200)
+	progress_label.rect_size = Vector2(1000, 200)
+	add_child(progress_label)
 
 ####################################################################################################
 func auto_save():
@@ -314,6 +334,8 @@ func _on_screen_button_button_up():
 		match PlayerData.scene_to_return_after_duel:
 			"tournament_scene": #When losing in the tournament, we need to show the opponents Win message and there it will send the player to main_menu
 				$scene_transitioner.scene_transition("tournament_scene")
+			"draft_tournament": #Draft Mode (draft_mode.gd), the draft tournament screen shows the defeat
+				get_node("../scene_transitioner").scene_transition("draft_tournament")
 				
 			_: #default return, should be changed to the Game Over screen I think
 				$scene_transitioner.scene_transition("main_menu")
@@ -356,6 +378,10 @@ func show_duel_info():
 			$rank_info.show()
 			#increment phase
 			phase_of_reveal += 1
+			
+			#Draft duels have no Starchips or card rewards: next click leaves
+			if DraftMode.is_draft_return():
+				phase_of_reveal = 6
 		
 		2:
 			SoundControl.play_sound("poc_decide")
@@ -393,6 +419,12 @@ func show_duel_info():
 		_:
 			#prevent multiple clicking, set to true by remove_reward_scene_from_tree()
 			if exiting_reward == true:
+				return
+			
+			#Draft duels have no reward cards to look at
+			if DraftMode.is_draft_return():
+				get_node("../scene_transitioner").scene_transition(PlayerData.scene_to_return_after_duel)
+				remove_reward_scene_from_tree()
 				return
 			
 			if get_viewport().get_mouse_position().y >= 75 and get_viewport().get_mouse_position().y <= 562:

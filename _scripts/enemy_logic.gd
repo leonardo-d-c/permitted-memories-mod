@@ -11,7 +11,10 @@ var enemy_hand : Array = [] #stores card IDs
 #-------------------------------------------------------------------------------
 func _ready():
 	#Load  Enemy Deck
-	enemy_deck = $npc_decks_gd.get_a_deck(PlayerData.going_to_duel)
+	if DraftMode.is_draft_duel(): #Draft Mode opponents use the deck they drafted (see draft_mode.gd)
+		enemy_deck = DraftMode.get_opponent_duel_deck()
+	else:
+		enemy_deck = $npc_decks_gd.get_a_deck(PlayerData.going_to_duel)
 	enemy_deck.shuffle()
 
 #-------------------------------------------------------------------------------

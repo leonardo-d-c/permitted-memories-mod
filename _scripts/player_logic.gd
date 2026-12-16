@@ -31,6 +31,8 @@ func _ready():
 	#TEMPORARY DECK CREATION
 	#Shuffle [card_id, is_alt] pairs so each alternate stays attached to its card
 	var deck_entries : Array = AltCards.get_deck_entries()
+	if DraftMode.is_draft_duel(): #Draft Mode duels use the drafted deck (see draft_mode.gd)
+		deck_entries = DraftMode.get_player_duel_deck_entries()
 	deck_entries.shuffle()
 	player_deck = []
 	player_deck_alt_flags = []

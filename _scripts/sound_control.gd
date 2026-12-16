@@ -17,6 +17,9 @@ func play_sound(sound_name : String, sfx_or_music = "sfx"):
 		"sfx":
 			sound_file = load("res://_resources/_audio/sound_effects/" + sound_name + ".wav")
 		"music":
+			#Draft Mode screens reuse existing songs
+			if sound_name == "lohweo_draft_scene": sound_name = "lohweo_deck_building"
+			if sound_name == "lohweo_draft_tournament": sound_name = "lohweo_tournament_scene"
 			if sound_name != "lohweo_duel_scene" and sound_name != "lohweo_reward_scene":
 				sound_file = load("res://_resources/_audio/music/" + sound_name + ".mp3")
 		_:
@@ -32,6 +35,8 @@ func play_sound(sound_name : String, sfx_or_music = "sfx"):
 					sound_name = "lohweo_duel_tournament_rematch"
 			"free_duel":
 				sound_name = "lohweo_duel_free_pre"
+			"draft_tournament":
+				sound_name = "lohweo_duel_tournament"
 			"game_dialog": #campaign duels might have special soundtrack for certain characters
 				var npc_name = PlayerData.going_to_duel
 				if npc_name in ["kaiba", "pegasus", "nitemare", "tenma"]:

@@ -22,6 +22,9 @@ func save_game():
 		#Story Progression information
 		"recorded_campaign_defeats" : PlayerData.recorded_campaign_defeats, #Array
 		"recorded_dialogs" : PlayerData.recorded_dialogs, #Array
+		
+		#Draft Mode progress (see draft_mode.gd)
+		"draft_session" : PlayerData.draft_session, #Dictionary
 	}
 	
 	#Start the file to be written
@@ -67,6 +70,7 @@ func load_game():
 		["registered_freeduel_speed", "float"],
 		["recorded_campaign_defeats", "array"],
 		["recorded_dialogs", "array"],
+		["draft_session", "dictionary"],
 	]
 	
 	#Safely create the player's first deck slot if the save doesn't have it
@@ -93,5 +97,8 @@ func load_game():
 					PlayerData[saved_info[i][0]] = Dictionary(info_to_load[saved_info[i][0]])
 		else:
 			print("savefile didnt have '", saved_info[i][0], "'. This is just a warning, no problem with it.")
+	
+	#Make sure the saved draft (if any) is still valid
+	DraftMode.validate_session()
 	
 	return "sucess"

@@ -33,6 +33,7 @@ func reset_player_data_to_empty_status():
 	
 	PlayerData.recorded_campaign_defeats = []
 	PlayerData.recorded_dialogs = []
+	PlayerData.draft_session = {}
 
 	PlayerData.game_loaded = false
 	

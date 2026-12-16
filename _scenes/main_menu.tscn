@@ -357,6 +357,43 @@ position = Vector2( 13, 10 )
 texture = ExtResource( 1 )
 centered = false
 
+[node name="btn_draft" type="Button" parent="CenterContainer/VBoxContainer"]
+margin_right = 538.0
+margin_bottom = 114.0
+rect_pivot_offset = Vector2( 269, 57 )
+focus_mode = 0
+enabled_focus_mode = 0
+icon = ExtResource( 1 )
+flat = true
+
+[node name="button_text" type="Label" parent="CenterContainer/VBoxContainer/btn_draft"]
+margin_left = 6.0
+margin_top = 3.0
+margin_right = 532.0
+margin_bottom = 111.0
+custom_colors/font_outline_modulate = Color( 0, 0, 0, 1 )
+custom_colors/font_color_shadow = Color( 0, 0, 0, 1 )
+custom_constants/shadow_offset_x = 2
+custom_constants/shadow_offset_y = 2
+custom_fonts/font = SubResource( 1 )
+text = "Draft"
+align = 1
+valign = 1
+
+[node name="white_over" type="Sprite" parent="CenterContainer/VBoxContainer/btn_draft"]
+visible = false
+modulate = Color( 100, 100, 100, 0.00784314 )
+position = Vector2( 6, 3 )
+texture = ExtResource( 1 )
+centered = false
+
+[node name="shadow" type="Sprite" parent="CenterContainer/VBoxContainer/btn_draft"]
+modulate = Color( 0, 0, 0, 1 )
+show_behind_parent = true
+position = Vector2( 13, 10 )
+texture = ExtResource( 1 )
+centered = false
+
 [node name="btn_build_deck" type="Button" parent="CenterContainer/VBoxContainer"]
 margin_top = 118.0
 margin_right = 538.0
@@ -783,6 +820,9 @@ valign = 1
 [connection signal="button_up" from="CenterContainer/VBoxContainer/btn_free_duel" to="." method="_on_btn_free_duel_button_up"]
 [connection signal="mouse_entered" from="CenterContainer/VBoxContainer/btn_free_duel" to="." method="_on_btn_free_duel_mouse_entered"]
 [connection signal="mouse_exited" from="CenterContainer/VBoxContainer/btn_free_duel" to="." method="_on_btn_free_duel_mouse_exited"]
+[connection signal="button_up" from="CenterContainer/VBoxContainer/btn_draft" to="." method="_on_btn_draft_button_up"]
+[connection signal="mouse_entered" from="CenterContainer/VBoxContainer/btn_draft" to="." method="_on_btn_draft_mouse_entered"]
+[connection signal="mouse_exited" from="CenterContainer/VBoxContainer/btn_draft" to="." method="_on_btn_draft_mouse_exited"]
 [connection signal="button_up" from="CenterContainer/VBoxContainer/btn_build_deck" to="." method="_on_btn_build_deck_button_up"]
 [connection signal="mouse_entered" from="CenterContainer/VBoxContainer/btn_build_deck" to="." method="_on_btn_build_deck_mouse_entered"]
 [connection signal="mouse_exited" from="CenterContainer/VBoxContainer/btn_build_deck" to="." method="_on_btn_build_deck_mouse_exited"]

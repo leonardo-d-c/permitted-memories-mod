@@ -2264,7 +2264,7 @@ func ritual_effects_activation(card_node : Node, ritual_activation_condition : S
 				"Litmus Doom Swordsman":
 					var value_boost = 300
 					var spelltrap_count = 0
-					for card in PlayerData.player_deck:
+					for card in DraftMode.get_player_deck_in_use():
 						if CardList.card_list[card].attribute in ["spell", "trap"]:
 							spelltrap_count += 1
 					

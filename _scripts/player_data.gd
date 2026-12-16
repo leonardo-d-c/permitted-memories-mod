@@ -20,6 +20,8 @@ var registered_freeduel_speed : float = 1.0 #to keep between duels
 var recorded_campaign_defeats : Array = [] #populated by Dialogic's variables "campaign_defeat_NAME"
 var recorded_dialogs : Array = [] #populated by Dialogic Timeline Names
 
+var draft_session : Dictionary = {} #Draft Mode progress, see draft_mode.gd
+
 #Game Settings, stored in a separate file
 var game_language : String = "en" #default is english
 var game_volume : float = 0.1 #0 to 1, 'linear2db' converts it into db in 'sound_control.gd'

@@ -394,6 +394,10 @@ var main_menu = {
 		"en" : "Free Duel",
 		"pt" : "Duelo Livre"
 	},
+	"draft" : {
+		"en" : "Draft",
+		"pt" : "Draft"
+	},
 	"build_deck" : {
 		"en" : "Build Deck",
 		"pt" : "Montar Deck"
@@ -414,6 +418,126 @@ var main_menu = {
 	"save_path_indicator" : {
 		"en" : "File is stored at %appdata%/Godot/app_userdata/Permitted Memories",
 		"pt" : "Arquivo salvo em %appdata%/Godot/app_userdata/Permitted Memories"
+	}
+}
+
+#Draft Mode (draft_mode.gd, draft_scene.gd, draft_tournament.gd)
+var draft_mode = {
+	"title" : {
+		"en" : "Draft Mode",
+		"pt" : "Modo Draft"
+	},
+	"tournament_title" : {
+		"en" : "Draft Tournament",
+		"pt" : "Torneio Draft"
+	},
+	"intro" : {
+		"en" : "Build a 40 card deck by picking 1 of 3 random cards each round, then beat 5 opponents in a row who drafted their own decks. Win the tournament to keep every card you drafted!",
+		"pt" : "Monte um deck de 40 cartas escolhendo 1 de 3 cartas aleatórias a cada rodada, depois vença 5 oponentes seguidos que também montaram seus decks. Vença o torneio para ficar com todas as cartas escolhidas!"
+	},
+	"odds" : {
+		"en" : "Rarity chances per card",
+		"pt" : "Chance de raridade por carta"
+	},
+	"start_draft" : {
+		"en" : "Start Draft",
+		"pt" : "Iniciar Draft"
+	},
+	"new_draft" : {
+		"en" : "New Draft",
+		"pt" : "Novo Draft"
+	},
+	"continue" : {
+		"en" : "Continue",
+		"pt" : "Continuar"
+	},
+	"pick" : {
+		"en" : "Pick",
+		"pt" : "Rodada"
+	},
+	"pick_card" : {
+		"en" : "Pick this card",
+		"pt" : "Escolher esta carta"
+	},
+	"select_a_card" : {
+		"en" : "Click a card to look at it, then confirm your pick",
+		"pt" : "Clique numa carta para ver detalhes e confirme a escolha"
+	},
+	"drafted" : {
+		"en" : "Drafted",
+		"pt" : "Escolhidas"
+	},
+	"your_deck" : {
+		"en" : "Your drafted deck",
+		"pt" : "Seu deck do draft"
+	},
+	"monsters" : {
+		"en" : "Monsters",
+		"pt" : "Monstros"
+	},
+	"spelltraps" : {
+		"en" : "Spells/Traps",
+		"pt" : "Magias/Armadilhas"
+	},
+	"preparing" : {
+		"en" : "Your opponents are drafting their decks...",
+		"pt" : "Seus oponentes estão montando seus decks..."
+	},
+	"next_opponent" : {
+		"en" : "Next opponent",
+		"pt" : "Próximo oponente"
+	},
+	"defeated" : {
+		"en" : "Defeated",
+		"pt" : "Derrotado"
+	},
+	"duel" : {
+		"en" : "Duel!",
+		"pt" : "Duelar!"
+	},
+	"victory" : {
+		"en" : "Victory!",
+		"pt" : "Vitória!"
+	},
+	"victory_text" : {
+		"en" : "You beat %s! %d of %d opponents defeated.",
+		"pt" : "Você venceu %s! %d de %d oponentes derrotados."
+	},
+	"defeat" : {
+		"en" : "Defeat",
+		"pt" : "Derrota"
+	},
+	"defeat_text" : {
+		"en" : "%s beat you. The tournament is over and the drafted cards are not kept.",
+		"pt" : "%s venceu você. O torneio acabou e as cartas do draft não ficam com você."
+	},
+	"champion" : {
+		"en" : "Tournament Champion!",
+		"pt" : "Campeão do Torneio!"
+	},
+	"champion_text" : {
+		"en" : "You beat all %d opponents! Every card you drafted was added to your trunk.",
+		"pt" : "Você venceu os %d oponentes! Todas as cartas do seu draft foram adicionadas ao seu baú."
+	},
+	"cards_added" : {
+		"en" : "Cards added to your trunk",
+		"pt" : "Cartas adicionadas ao baú"
+	},
+	"overflow_text" : {
+		"en" : "%d copies didn't fit in your trunk (max 3 per card) and became %d Starchips.",
+		"pt" : "%d cópias não couberam no baú (máx. 3 por carta) e viraram %d Starchips."
+	},
+	"back_to_menu" : {
+		"en" : "Main Menu",
+		"pt" : "Menu Principal"
+	},
+	"error" : {
+		"en" : "Something went wrong with the draft. Please start a new one.",
+		"pt" : "Algo deu errado com o draft. Por favor, comece um novo."
+	},
+	"abandon_hint" : {
+		"en" : "Your progress is saved after every pick and duel.",
+		"pt" : "Seu progresso é salvo a cada escolha e duelo."
 	}
 }
 

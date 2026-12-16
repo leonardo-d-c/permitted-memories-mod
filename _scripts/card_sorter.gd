@@ -1,5 +1,5 @@
 extends Node
-# Autoload "CardSorter".
+# Autoload "CardSorter". Also keeps a small cache of card artwork (see the bottom of this file).
 #
 # Builds the inventory sort orders (by name, ATK, DEF, attribute and type) straight from
 # CardList.card_list, once per game session, and shares them with every screen that shows
@@ -108,3 +108,29 @@ func _desc_number(value) -> String:
 	if value != null:
 		number = int(value)
 	return String(99999 - number).pad_zeros(5)
+
+#---------------------------------------------------------------------------------------------------
+# Card artwork cache
+#---------------------------------------------------------------------------------------------------
+#Decoding a card's artwork is the most expensive part of drawing a card. Godot drops a texture as
+#soon as no node uses it, so every time the deck screen was opened (e.g. before each duel) all the
+#artwork was decoded again. This keeps the most recently used artworks alive between scenes.
+#Each artwork is ~260 KB once decoded, so 256 of them is roughly 65 MB.
+const ARTWORK_CACHE_SIZE = 256
+
+var _artwork_cache : Dictionary = {} #card ID -> Texture
+var _artwork_cache_order : Array = [] #least recently used first
+
+func get_artwork(card_id : String) -> Texture:
+	if _artwork_cache.has(card_id):
+		_artwork_cache_order.erase(card_id)
+		_artwork_cache_order.append(card_id)
+		return _artwork_cache[card_id]
+	
+	var texture = load("res://_resources/_card_artwork/" + card_id + ".png")
+	_artwork_cache[card_id] = texture
+	_artwork_cache_order.append(card_id)
+	if _artwork_cache_order.size() > ARTWORK_CACHE_SIZE:
+		var oldest = _artwork_cache_order.pop_front()
+		_artwork_cache.erase(oldest)
+	return texture

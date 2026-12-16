@@ -332,7 +332,7 @@ var list_of_decks = {
 #Function to generate a deck using the lists above
 func get_a_deck(npc_name):
 	var final_built_deck = [] 
-	var player_card_count = PlayerData.player_trunk.keys().size() 
+	var player_card_count = PlayerData.player_trunk.size() 
 	
 	#Responsive difficulty of the game
 	var rarity_counter : Dictionary

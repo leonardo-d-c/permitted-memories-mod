@@ -51,7 +51,7 @@ func _on_deck_slot_button_up():
 		#Update panels
 		deck_building_root.update_right_panel()
 		var sorter =  deck_building_root.get_child(0).get_child(2)
-		var newly_sorted_trunk = sorter.sort_cards(PlayerData.player_trunk.keys(), sorter.last_sorted_type)
+		var newly_sorted_trunk = sorter.get_sorted_trunk() #cached, the trunk didn't change
 		deck_building_root.update_left_panel(newly_sorted_trunk)
 		
 		#Third, update the main deck indicator

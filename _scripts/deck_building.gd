@@ -3,6 +3,9 @@ extends Node2D
 var player_trunk : Dictionary = PlayerData.player_trunk
 var current_highlighted_card : Node
 var initial_new_count = PlayerData.last_reward_cards.size()
+#Card ID currently drawn on each trunk node (by child index), so update_left_panel() only redraws
+#the nodes whose card actually changed instead of redrawing the whole trunk on every click
+var left_panel_shown_ids : Array = []
 
 func _ready():
 		
@@ -24,7 +27,7 @@ func _ready():
 		about_to_duel_correct_buttons()
 	
 	#Do the first sort of cards for the trunk byNEW
-	var first_sorted_left = $panel_left/sortables.sort_cards(PlayerData.player_trunk.keys(), "new")
+	var first_sorted_left = $panel_left/sortables.sort_cards(PlayerData.player_trunk, "new")
 	
 	#Update the screen with the correct cards
 	generate_necessary_left_side_nodes()
@@ -106,7 +109,7 @@ func generate_necessary_left_side_nodes():
 	var trunk_card_node_file = preload("res://_scenes/0175card.tscn")
 	var referece_parent_node = $panel_left/ScrollContainer/MarginContainer/GridContainer
 	
-	for _i in range(PlayerData.player_trunk.keys().size()):
+	for _i in range(PlayerData.player_trunk.size()):
 		var instance_of_card_node = trunk_card_node_file.instance()
 		referece_parent_node.add_child(instance_of_card_node)
 
@@ -136,37 +139,47 @@ func update_left_panel(player_trunk_as_array):
 		if node_onScreen_position_X <= 1280/2:
 			current_highlighted_card = null
 	
+	#Count the deck copies once, instead of searching the deck for every trunk card
+	var copies_in_deck : Dictionary = {}
+	for card_id in PlayerData.player_deck:
+		copies_in_deck[card_id] = copies_in_deck.get(card_id, 0) + 1
+	
 	#Show the necessary nodes and update them with the correct information
+	var trunk_grid = $panel_left/ScrollContainer/MarginContainer/GridContainer
+	if left_panel_shown_ids.size() < trunk_grid.get_child_count():
+		left_panel_shown_ids.resize(trunk_grid.get_child_count()) #new slots are null, so they get drawn
 	for i in range(player_trunk_as_array.size()):
-		$panel_left/ScrollContainer/MarginContainer/GridContainer.get_child(i).update_card_information(player_trunk_as_array[i])
-		if !($panel_left/ScrollContainer/MarginContainer/GridContainer.get_child(i).is_visible()):
-			$panel_left/ScrollContainer/MarginContainer/GridContainer.get_child(i).show()
+		var trunk_card_node = trunk_grid.get_child(i)
+		var card_ID_in_trunk = player_trunk_as_array[i]
+		
+		#Only redraw the card art/text when this slot is showing a different card
+		if left_panel_shown_ids[i] != card_ID_in_trunk:
+			trunk_card_node.update_card_information(card_ID_in_trunk)
+			left_panel_shown_ids[i] = card_ID_in_trunk
+		if !(trunk_card_node.is_visible()):
+			trunk_card_node.show()
 		
 		#Indicate the number of copies and visibility to add/remove to deck
-		var card_ID_in_trunk = player_trunk_as_array[i]
-		var copies_counter = PlayerData.player_trunk[card_ID_in_trunk]
-		var trunk_counter_label = $panel_left/ScrollContainer/MarginContainer/GridContainer.get_child(i).get_child(0).get_child(1)
-		
-		if PlayerData.player_deck.has(card_ID_in_trunk):
-			var how_many_in_deck = PlayerData.player_deck.count(card_ID_in_trunk)
-			copies_counter -= how_many_in_deck
+		var copies_counter = PlayerData.player_trunk[card_ID_in_trunk] - copies_in_deck.get(card_ID_in_trunk, 0)
+		var trunk_counter_label = trunk_card_node.get_child(0).get_child(1)
 		
 		trunk_counter_label.text = String(copies_counter)
 		trunk_counter_label.show()
 		
 		#Change the opacity of cards with 0 copies
 		if copies_counter == 0:
-			$panel_left/ScrollContainer/MarginContainer/GridContainer.get_child(i).modulate = Color(0.42,0.42,0.42,1)
+			trunk_card_node.modulate = Color(0.42,0.42,0.42,1)
 		else:
-			$panel_left/ScrollContainer/MarginContainer/GridContainer.get_child(i).modulate = Color(1,1,1,1)
+			trunk_card_node.modulate = Color(1,1,1,1)
 	
 	#Remove unecessary nodes that might be on the screen
 	var nodes_visible = $panel_left/ScrollContainer/MarginContainer/GridContainer.get_child_count()
-	var trunk_size = PlayerData.player_trunk.keys().size()
+	var trunk_size = PlayerData.player_trunk.size()
 	#print(nodes_visible," ", trunk_size)
 	if nodes_visible > trunk_size:
 		for i in range(trunk_size, nodes_visible):
 			$panel_left/ScrollContainer/MarginContainer/GridContainer.get_child(i).queue_free()
+		left_panel_shown_ids.resize(trunk_size)
 	elif nodes_visible < trunk_size:
 		print("not enough 0175cards created to show all of the Trunk Cards. Missing ", trunk_size-nodes_visible , " nodes.")
 
@@ -200,7 +213,7 @@ func _on_clear_deck_button_up():
 	button_click_animation("panel_right/deck_buttons/button_clear")
 	PlayerData.player_deck.clear()
 	update_right_panel()
-	var resorted_trunk = $panel_left/sortables.sort_cards(PlayerData.player_trunk.keys(), "new")
+	var resorted_trunk = $panel_left/sortables.sort_cards(PlayerData.player_trunk, "new")
 	update_left_panel(resorted_trunk)
 
 func _on_export_deck_button_up():
@@ -274,7 +287,7 @@ func _on_import_close_button_up():
 		#print("FULL: ", card_code, " ID: ", card_id, " COPIES: ", copies)
 		
 		#If the player has that card in their trunk, add to the new deck
-		if PlayerData.player_trunk.keys().has(card_id):
+		if PlayerData.player_trunk.has(card_id):
 			var player_number_of_copies = PlayerData.player_trunk[card_id]
 			for _i in range(player_number_of_copies):
 				if deck_to_be_generated.count(card_id) < int(copies):
@@ -286,7 +299,7 @@ func _on_import_close_button_up():
 	#Update the actual player Deck and screen visuals
 	PlayerData.player_deck = deck_to_be_generated
 	update_right_panel()
-	var resorted_trunk = $panel_left/sortables.sort_cards(PlayerData.player_trunk.keys(), "new")
+	var resorted_trunk = $panel_left/sortables.sort_cards(PlayerData.player_trunk, "new")
 	update_left_panel(resorted_trunk)
 	
 	#Finally hide the window

@@ -25,6 +25,7 @@ func update_panels():
 	
 	#update both sides' panels
 	var sorter =  get_node("../").get_child(0).get_child(2)
-	var newly_sorted_trunk = sorter.sort_cards(PlayerData.player_trunk.keys(), sorter.last_sorted_type)
+	sorter.invalidate_sorted_trunk() #cards were added to the trunk
+	var newly_sorted_trunk = sorter.get_sorted_trunk()
 	get_node("../").update_left_panel(newly_sorted_trunk)
 	get_node("../").update_right_panel()

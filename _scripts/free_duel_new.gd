@@ -206,7 +206,7 @@ func update_duelist_cards(duelist_name):
 			containter_for_cards.get_child(last_index_already_used + i).get_child(0).show() #rarity_card.z_indexer
 			
 			#Darken cards that the player doesn't have
-			if PlayerData.player_trunk.keys().has(duelist_ref[rarity][i].pad_zeros(5)):
+			if PlayerData.player_trunk.has(duelist_ref[rarity][i].pad_zeros(5)):
 				containter_for_cards.get_child(last_index_already_used + i).get_child(0).modulate = Color(1, 1, 1, 1)
 			else:
 				containter_for_cards.get_child(last_index_already_used + i).get_child(0).modulate = Color(0.3, 0.3, 0.3, 1)

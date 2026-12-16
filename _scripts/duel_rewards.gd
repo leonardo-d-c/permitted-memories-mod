@@ -271,10 +271,10 @@ func get_card_rewards():
 	last_rewards_alt = [false, false, false]
 	for i in range(rewards.size()):
 		last_rewards_alt[i] = AltCards.roll_alt(rewards[i])
-	#For testing: this duelist always gives the alternate of the test card as the first reward
+	#For testing (see alt_cards.gd): this duelist always gives the test card as the first reward
 	if AltCards.TEST_DUELIST != "" and defeated_duelist == AltCards.TEST_DUELIST:
 		rewards[0] = AltCards.TEST_CARD
-		last_rewards_alt[0] = true
+		last_rewards_alt[0] = AltCards.TEST_AS_ALTERNATE and AltCards.can_be_alt(AltCards.TEST_CARD)
 	for i in range(rewards.size()):
 		var reward_node = get_node("cards_reward/HBoxContainer/reward_" + String(i + 1))
 		reward_node.update_card_information(rewards[i], last_rewards_alt[i])

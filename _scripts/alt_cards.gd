@@ -1,9 +1,14 @@
 extends Node
 
 #ALTERNATE CARDS
-#An "alternate" card is the same card (same ID, stats, fusions, guardian stars) with a flowing rainbow
-#shader on its monster artwork. Only the player can own them: they come from duel rewards and are
-#never put in NPC decks.
+#An "alternate" card is the same card (same ID, stats, fusions, guardian stars) with its alternate
+#artwork and a flowing rainbow shader on it. Only the player can own them: they come from duel rewards
+#(never the shop) and are never put in NPC decks.
+#
+#HOW TO ADD AN ALTERNATE: put its artwork in ALT_ARTWORK_FOLDER named after the card ID
+#(e.g. "00240.png" for Blue-Eyes White Dragon) and open the project in Godot once so the image is imported.
+#That's all: from then on, every time a duel drops that card it has DROP_CHANCE to be the alternate.
+#Cards without an image there never have an alternate.
 #
 #How they are stored (all in PlayerData, saved with the game):
 #	player_alt_trunk : {card_id : copies}  -> alternate copies owned, separate from 'player_trunk' (0 to 3 each)
@@ -22,13 +27,15 @@ const DROP_CHANCE : float = 0.05 #5% chance for a dropped monster to be the alte
 const MAX_COPIES : int = 3
 const KEY_SUFFIX : String = "_alt"
 
-#Optional custom artwork for an alternate. If there is no file for a card, its normal artwork is used.
+#Cards that have an image here are the only ones with an alternate version (see above)
 const ALT_ARTWORK_FOLDER : String = "res://_resources/_card_artwork/alternate/"
 
-#FOR TESTING: beating this duelist always gives this card as an alternate (first reward slot).
-#Set TEST_DUELIST to "" to turn it off.
-const TEST_DUELIST : String = "shadi"
+#FOR TESTING: beating TEST_DUELIST always gives TEST_CARD as the first reward, as the alternate if
+#TEST_AS_ALTERNATE is true and the card has one. Duelist names are the keys in npc_decks.gd (e.g. "shadi").
+#Leave TEST_DUELIST as "" to turn it off.
+const TEST_DUELIST : String = ""
 const TEST_CARD : String = "00240" #Blue-Eyes White Dragon
+const TEST_AS_ALTERNATE : bool = true
 
 #---------------------------------------------------------------------------------------------------
 # Keys
@@ -49,10 +56,19 @@ func base_id(key : String) -> String:
 #---------------------------------------------------------------------------------------------------
 # Drops
 #---------------------------------------------------------------------------------------------------
+#Only monsters with an image in ALT_ARTWORK_FOLDER have an alternate
 func can_be_alt(card_id : String) -> bool:
 	if not CardList.card_list.has(card_id):
 		return false
-	return not (CardList.card_list[card_id].attribute in ["spell", "trap"])
+	if CardList.card_list[card_id].attribute in ["spell", "trap"]:
+		return false
+	return has_alt_artwork(card_id)
+
+var _has_alt_artwork_cache : Dictionary = {}
+func has_alt_artwork(card_id : String) -> bool:
+	if not _has_alt_artwork_cache.has(card_id):
+		_has_alt_artwork_cache[card_id] = ResourceLoader.exists(ALT_ARTWORK_FOLDER + card_id + ".png")
+	return _has_alt_artwork_cache[card_id]
 
 #Called after a reward card was already picked: should it be the alternate version?
 func roll_alt(card_id : String) -> bool:
@@ -103,12 +119,10 @@ func node_is_alt(card_node) -> bool:
 
 var _alt_artwork_cache : Dictionary = {}
 func get_artwork(card_id : String, is_alt : bool) -> Texture:
-	if is_alt:
+	if is_alt and has_alt_artwork(card_id):
 		if not _alt_artwork_cache.has(card_id):
-			var path = ALT_ARTWORK_FOLDER + card_id + ".png"
-			_alt_artwork_cache[card_id] = load(path) if ResourceLoader.exists(path) else null
-		if _alt_artwork_cache[card_id] != null:
-			return _alt_artwork_cache[card_id]
+			_alt_artwork_cache[card_id] = load(ALT_ARTWORK_FOLDER + card_id + ".png")
+		return _alt_artwork_cache[card_id]
 	return CardSorter.get_artwork(card_id)
 
 #Rainbow shader. Uses TIME, so it keeps flowing on its own; one material is shared by every card.

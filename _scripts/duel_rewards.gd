@@ -13,6 +13,7 @@ var duel_fusion_count :int #= 22
 var duel_effect_count : int #= 22
 var duel_spelltrap_count : int #= 5
 var defeated_duelist : String #= PlayerData.going_to_duel
+var last_rewards_alt : Array = [false, false, false] #which of the 3 rewards are alternates (see alt_cards.gd)
 var horakhty_condition = false
 
 var final_turn_count : int
@@ -265,7 +266,21 @@ func get_card_rewards():
 #	if reward_2 == reward_1 or reward_2 == reward_3:
 #		reward_2 = pool_for_reward_2[randi()%pool_for_reward_2.size()].pad_zeros(5)
 	
-	return [reward_1, reward_2, reward_3]
+	#ALTERNATE CARDS (see alt_cards.gd): after a card is picked, it can still roll to be the alternate version
+	var rewards : Array = [reward_1, reward_2, reward_3]
+	last_rewards_alt = [false, false, false]
+	for i in range(rewards.size()):
+		last_rewards_alt[i] = AltCards.roll_alt(rewards[i])
+	#For testing: this duelist always gives the alternate of the test card as the first reward
+	if AltCards.TEST_DUELIST != "" and defeated_duelist == AltCards.TEST_DUELIST:
+		rewards[0] = AltCards.TEST_CARD
+		last_rewards_alt[0] = true
+	for i in range(rewards.size()):
+		var reward_node = get_node("cards_reward/HBoxContainer/reward_" + String(i + 1))
+		reward_node.update_card_information(rewards[i], last_rewards_alt[i])
+		reward_node.get_node("card_design/card_back").show()
+	
+	return rewards
 
 ####################################################################################################
 # PLAYER INTERACTION HANDLING
@@ -447,7 +462,20 @@ func register_player_rewards(starchips : int, array_of_3 : Array):
 	PlayerData.player_starchips += starchips
 	
 	#Register the 3 rewarded cards in the Player's Trunk
-	for card_reward in array_of_3:
+	for i in range(array_of_3.size()):
+		var card_reward = array_of_3[i]
+		
+		#Alternates have their own count, separate from the normal copies (see alt_cards.gd)
+		if i < last_rewards_alt.size() and last_rewards_alt[i]:
+			var alt_key = AltCards.make_key(card_reward, true)
+			PlayerData.last_reward_cards.append(alt_key)
+			if AltCards.alt_owned(card_reward) >= AltCards.MAX_COPIES:
+				# Card is discarded, give 10 Starchips instead
+				PlayerData.player_starchips += 10
+			else:
+				PlayerData.player_alt_trunk[card_reward] = AltCards.alt_owned(card_reward) + 1
+			continue
+		
 		#append each new card to the list
 		PlayerData.last_reward_cards.append(card_reward)
 		

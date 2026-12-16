@@ -13,6 +13,8 @@ const card_references = {
 var player_LP : int
 var player_deck : Array = PlayerData.player_deck.duplicate(true) #populated by 'card_id':String
 var player_hand : Array = [] #populated by 'card_id':String
+var player_deck_alt_flags : Array = [] #same order as 'player_deck': true if that copy is an alternate (see alt_cards.gd)
+var player_hand_alt : Array = [] #same order as 'player_hand': true if that card is an alternate
 
 #Player Logic variables
 onready var GAME_LOGIC = get_node("../")
@@ -27,9 +29,16 @@ var turn_count : int = 0
 #-------------------------------------------------------------------------------
 func _ready():
 	#TEMPORARY DECK CREATION
-	player_deck = PlayerData.player_deck.duplicate(true)
-	player_deck.shuffle()
+	#Shuffle [card_id, is_alt] pairs so each alternate stays attached to its card
+	var deck_entries : Array = AltCards.get_deck_entries()
+	deck_entries.shuffle()
+	player_deck = []
+	player_deck_alt_flags = []
+	for entry in deck_entries:
+		player_deck.append(entry[0])
+		player_deck_alt_flags.append(entry[1])
 	player_hand = [] #Set specific cards to the player hand for testing purposes
+	player_hand_alt = []
 
 #-------------------------------------------------------------------------------
 func start_player_turn():
@@ -91,11 +100,18 @@ func player_draw_phase():
 		card_node_to_hide.hide()
 	
 	#Pull the correct number of cards from the Deck to the Player Hand
+	#Effects that remove cards from the top of the deck don't know about 'player_deck_alt_flags', so
+	#drop the same number of markers from its top to keep both lists lined up
+	while player_deck_alt_flags.size() > player_deck.size():
+		player_deck_alt_flags.remove(0)
+	
 	var cards_to_pull : int = 5 - player_hand.size()
 	for _i in range(cards_to_pull):
 		if player_deck.size() > 0:
 			player_hand.append(player_deck[0]) #add to the player_hand the first card from the deck
+			player_hand_alt.append(player_deck_alt_flags[0])
 			player_deck.remove(0) #remove from the deck that same card
+			player_deck_alt_flags.remove(0)
 		else:
 			print("player deck out")
 			GAME_LOGIC.check_for_game_end("PLAYER_deck_out")
@@ -104,6 +120,7 @@ func player_draw_phase():
 	#Update the card_nodes visually to match cards in hand
 	for i in range(5):
 		var card_in_hand : Node = get_node("../../player_hand/card_" + String(i))
+		card_in_hand.this_card_flags["alt_id"] = player_hand[i] if player_hand_alt[i] else ""
 		card_in_hand.update_card_information(player_hand[i])
 	
 	#Show player hand and do the animation for pulling cards
@@ -259,8 +276,7 @@ func player_try_to_summon(field_slot_to_summon : int):
 			final_card_to_summon = card_to_summon
 			
 			#remove that card from player's hand
-			if player_hand.find(card_to_summon.this_card_id) != -1:
-				player_hand.remove(player_hand.find(card_to_summon.this_card_id))
+			remove_card_from_hand(card_to_summon)
 			
 			summon_final_card(final_card_to_summon, field_slot_to_summon)
 		
@@ -270,7 +286,7 @@ func player_try_to_summon(field_slot_to_summon : int):
 				final_card_to_summon = card_to_summon
 				
 				#remove that card from player's hand
-				player_hand.remove(player_hand.find(card_to_summon.this_card_id))
+				remove_card_from_hand(card_to_summon)
 				
 				summon_final_card(final_card_to_summon, field_slot_to_summon)
 				
@@ -280,8 +296,7 @@ func player_try_to_summon(field_slot_to_summon : int):
 				
 				#Remove the cards from player's hand
 				for card_node in fusion_order:
-					if player_hand.has(card_node.this_card_id):
-						player_hand.remove(player_hand.find(card_node.this_card_id))
+					remove_card_from_hand(card_node)
 				
 				final_card_to_summon = call_fusion_logic(field_slot_to_summon)
 		
@@ -290,8 +305,23 @@ func player_try_to_summon(field_slot_to_summon : int):
 			
 			#Remove the cards from player's hand
 			for card_node in fusion_order:
-				if player_hand.has(card_node.this_card_id):
-					player_hand.remove(player_hand.find(card_node.this_card_id))
+				remove_card_from_hand(card_node)
+
+#Remove a card from 'player_hand'. If the hand has the normal and the alternate copy of the same card,
+#remove the one that matches 'card_node'. Cards already on the field are not in the hand: nothing happens.
+func remove_card_from_hand(card_node):
+	var is_alt : bool = AltCards.node_is_alt(card_node)
+	var index : int = -1
+	for i in range(player_hand.size()):
+		if player_hand[i] == card_node.this_card_id:
+			if player_hand_alt[i] == is_alt:
+				index = i
+				break
+			elif index == -1:
+				index = i
+	if index != -1:
+		player_hand.remove(index)
+		player_hand_alt.remove(index)
 
 func call_fusion_logic(passing_field_slot_to_summon):
 	#SETUP the dummy node that will be keeping the fusion results information
@@ -315,6 +345,8 @@ func call_fusion_logic(passing_field_slot_to_summon):
 	$fusion_animation/fusion_order_0.this_card_flags.fusion_type = fusion_order[0].this_card_flags.fusion_type
 	$fusion_animation/fusion_order_0.this_card_flags.atk_up = fusion_order[0].this_card_flags.atk_up 
 	$fusion_animation/fusion_order_0.this_card_flags.def_up = fusion_order[0].this_card_flags.def_up
+	$fusion_animation/fusion_order_0.this_card_flags["alt_id"] = fusion_order[0].this_card_flags.get("alt_id", "")
+	$fusion_animation/fusion_order_1.this_card_flags["alt_id"] = fusion_order[1].this_card_flags.get("alt_id", "")
 	$fusion_animation/fusion_order_0.update_card_information(fusion_order[0].this_card_id)
 	$fusion_animation/fusion_order_1.update_card_information(fusion_order[1].this_card_id)
 	$fusion_animation/fusion_order_0.show()

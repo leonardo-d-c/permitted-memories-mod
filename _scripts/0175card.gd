@@ -1,5 +1,6 @@
 extends Button
 var this_card_id : String = String(101).pad_zeros(5)
+var this_card_is_alt : bool = false #alternate (rainbow) copy, see alt_cards.gd
 
 #This card personal flags
 var this_card_flags : Dictionary = {
@@ -16,15 +17,17 @@ var this_card_flags : Dictionary = {
 }
 
 #-------------------------------------------------------------------------------
-func update_card_information(card_id : String):
+func update_card_information(card_id : String, is_alt : bool = false):
 	#Get from the CardList Dictionary 'this_card' information, based on passed 'card_id'
 	var this_card : Dictionary = CardList.card_list[card_id]
 	
 	#Set the global variable on this script
 	this_card_id = card_id
+	this_card_is_alt = is_alt
 	
 	#The only basic ones are setting the card Artwork and Attribute
-	$z_indexer/card_design/artwork.texture = CardSorter.get_artwork(card_id) #cached between scenes
+	$z_indexer/card_design/artwork.texture = AltCards.get_artwork(card_id, is_alt) #cached between scenes
+	$z_indexer/card_design/artwork.material = AltCards.get_rainbow_material() if is_alt else null
 	#$summon_controls/faceup_summon/artwork.texture = load("res://_resources/_card_artwork/" + card_id + ".png")
 	$z_indexer/card_design/attribute.texture = load("res://_resources/_attributes/" + this_card.attribute + ".png")
 	
@@ -166,15 +169,22 @@ func _on_0175card_button_up():
 				SoundControl.play_sound("poc_move")
 				#Remove the card and update the visual list
 				PlayerData.player_deck.erase(this_card_id)
+				if this_card_is_alt and AltCards.alt_in_deck(this_card_id) > 0:
+					PlayerData.player_deck_alt[this_card_id] = AltCards.alt_in_deck(this_card_id) - 1
+					if PlayerData.player_deck_alt[this_card_id] == 0:
+						PlayerData.player_deck_alt.erase(this_card_id)
 			
 		else: #Left side, click should add to deck if possible
 			var restricted_ids = ["01604", "01631", "01579", "01810", "01811", "01812", "01813", "01814"]
 			var allowed = true
 			if this_card_id in restricted_ids and PlayerData.player_deck.count(this_card_id) >= 1:
 				allowed = false
-			if int($z_indexer/trunk_counter.text) > 0 and PlayerData.player_deck.size() < 40 and PlayerData.player_deck.count(this_card_id) < 3 and allowed:
+			#Max 3 copies per deck, normal and alternate combined
+			if int($z_indexer/trunk_counter.text) > 0 and PlayerData.player_deck.size() < 40 and PlayerData.player_deck.count(this_card_id) < AltCards.MAX_COPIES and allowed:
 				SoundControl.play_sound("poc_move")
 				PlayerData.player_deck.append(this_card_id)
+				if this_card_is_alt:
+					PlayerData.player_deck_alt[this_card_id] = AltCards.alt_in_deck(this_card_id) + 1
 			else:
 				SoundControl.play_sound("poc_unable")
 		
@@ -216,4 +226,4 @@ func reset_highlighted_card():
 		$card_self_tween2.start()
 		
 		card_info_box.current_highlighted_card.get_node("z_indexer/new_indicator").hide()
-		PlayerData.last_reward_cards.erase(card_info_box.current_highlighted_card.this_card_id)
+		PlayerData.last_reward_cards.erase(AltCards.make_key(card_info_box.current_highlighted_card.this_card_id, card_info_box.current_highlighted_card.this_card_is_alt))

@@ -31,6 +31,9 @@ func generate_random_card():
 	
 	return card_id
 
+var summon_art_default_material : Material #the round mask material from the scene, restored for normal cards
+var summon_art_material_saved : bool = false
+
 #-------------------------------------------------------------------------------
 func update_card_information(card_id : String):
 	#Get from the CardList Dictionary 'this_card' information, based on passed 'card_id'
@@ -40,8 +43,20 @@ func update_card_information(card_id : String):
 	this_card_id = card_id
 	
 	#The only basic ones are setting the card Artwork and Attribute
-	$card_design/artwork.texture = load("res://_resources/_card_artwork/" + card_id + ".png")
-	$summon_controls/faceup_summon/artwork.texture = load("res://_resources/_card_artwork/" + card_id + ".png")
+	#Alternate cards (see alt_cards.gd) get their own artwork, if any, and the rainbow shader
+	var is_alt : bool = AltCards.node_is_alt(self)
+	var artwork_texture : Texture = AltCards.get_artwork(card_id, is_alt)
+	$card_design/artwork.texture = artwork_texture
+	$summon_controls/faceup_summon/artwork.texture = artwork_texture
+	if not summon_art_material_saved:
+		summon_art_default_material = $summon_controls/faceup_summon/artwork.material
+		summon_art_material_saved = true
+	if is_alt:
+		$card_design/artwork.material = AltCards.get_rainbow_material()
+		$summon_controls/faceup_summon/artwork.material = AltCards.get_rainbow_material(true)
+	else:
+		$card_design/artwork.material = null
+		$summon_controls/faceup_summon/artwork.material = summon_art_default_material
 	$card_design/attribute.texture = load("res://_resources/_attributes/" + this_card.attribute + ".png")
 	
 	#try to fit the card name as much as it can on the card

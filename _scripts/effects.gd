@@ -1391,7 +1391,14 @@ func monster_on_summon(card_node : Node):
 				GAME_LOGIC.change_lifepoints(caller_and_target[0], 5000)
 				#Transform Cyber-Stein into the strongest card found
 				card_node.update_card_information(highest_attack_card_id)
-				#Remove that card from the deck
+				#Remove that card from the deck (and its alternate marker, for the player, see alt_cards.gd)
+				if caller_and_target[0] != "enemy":
+					var deck_alt_flags : Array = GAME_LOGIC.get_node("player_logic").player_deck_alt_flags
+					var removed_index = caller_deck.find(highest_attack_card_id)
+					if removed_index != -1:
+						removed_index += deck_alt_flags.size() - caller_deck.size() #markers are lined up from the bottom of the deck
+					if removed_index >= 0 and removed_index < deck_alt_flags.size():
+						deck_alt_flags.remove(removed_index)
 				caller_deck.erase(highest_attack_card_id)
 				#Update deck count
 				var deck_fix = "player"

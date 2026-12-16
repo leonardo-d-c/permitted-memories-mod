@@ -21,6 +21,8 @@ func reset_player_data_to_empty_status():
 	PlayerData.player_name = ""
 	PlayerData.player_deck = []
 	PlayerData.player_trunk = {}
+	PlayerData.player_alt_trunk = {}
+	PlayerData.player_deck_alt = {}
 	PlayerData.player_starchips = 0
 	PlayerData.password_bought_cards = []
 	PlayerData.recorded_duels = {}

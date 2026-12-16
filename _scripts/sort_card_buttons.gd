@@ -56,16 +56,40 @@ func sort_cards(list_of_cards_to_sort, type_of_sort):
 	
 	return new_sorted_array #returns the correctly sorted array
 
+#Sorts the player's whole trunk, normal and alternate copies (see alt_cards.gd). Returns keys:
+#a card ID for normal copies, followed by "ID_alt" when the player owns alternates of that card.
+func sort_trunk(type_of_sort):
+	var all_ids : Dictionary = PlayerData.player_trunk.duplicate()
+	for card_id in PlayerData.player_alt_trunk.keys():
+		all_ids[card_id] = true
+	
+	var sorted_keys : Array = []
+	for card_id in CardSorter.sort_ids(all_ids, type_of_sort):
+		if PlayerData.player_trunk.has(card_id):
+			sorted_keys.append(card_id)
+		if AltCards.alt_owned(card_id) > 0:
+			sorted_keys.append(AltCards.make_key(card_id, true))
+	
+	if type_of_sort == "new":
+		#Sorted by name, then move the newest cards to the front
+		for key in PlayerData.last_reward_cards:
+			if sorted_keys.has(key):
+				sorted_keys.erase(key)
+				sorted_keys.push_front(key)
+	
+	return sorted_keys
+
 #Returns the player's trunk sorted by the currently selected sort. The result is cached and only
 #recomputed when the sort type or the trunk changes, so adding/removing cards to the deck is cheap.
 #Returns a copy, since update_left_panel() may reorder it.
 func get_sorted_trunk(type_of_sort = null):
 	if type_of_sort == null:
 		type_of_sort = last_sorted_type
-	if type_of_sort != _cached_sort_type or PlayerData.player_trunk.size() != _cached_trunk_size:
-		_cached_sorted_trunk = sort_cards(PlayerData.player_trunk, type_of_sort)
+	var trunk_size = PlayerData.player_trunk.size() + PlayerData.player_alt_trunk.size()
+	if type_of_sort != _cached_sort_type or trunk_size != _cached_trunk_size:
+		_cached_sorted_trunk = sort_trunk(type_of_sort)
 		_cached_sort_type = type_of_sort
-		_cached_trunk_size = PlayerData.player_trunk.size()
+		_cached_trunk_size = trunk_size
 	return _cached_sorted_trunk.duplicate()
 
 #Call after changing which cards are in PlayerData.player_trunk

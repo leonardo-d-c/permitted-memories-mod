@@ -7,6 +7,8 @@ var update_reward_ids = ["00703"]
 var player_name : String
 var player_deck : Array = [] #populated by ID:String
 var player_trunk: Dictionary = {} #populated by {ID:String : COPIES:int}
+var player_alt_trunk : Dictionary = {} #alternate (rainbow) copies owned, {ID:String : COPIES:int}. See alt_cards.gd
+var player_deck_alt : Dictionary = {} #how many copies of each ID in player_deck are alternates, {ID:String : COPIES:int}
 var player_starchips : int = 0
 var password_bought_cards : Array = [] #populated by ID:String
 var recorded_duels : Dictionary = {} #populated by {duelist_name : {W:int, L:int}}

@@ -35,7 +35,7 @@ func generate_random_card():
 	return card_id
 
 #-------------------------------------------------------------------------------
-func update_card_information(card_id : String):
+func update_card_information(card_id : String, is_alt : bool = false):
 	#Get from the CardList Dictionary 'this_card' information, based on passed 'card_id'
 	var this_card : Dictionary = CardList.card_list[card_id]
 	
@@ -43,7 +43,11 @@ func update_card_information(card_id : String):
 	this_card_id = card_id
 	
 	#The only basic ones are setting the card Artwork and Attribute
-	$card_design/artwork.texture = load("res://_resources/_card_artwork/" + card_id + ".png")
+	#Alternate cards (see alt_cards.gd) get their own artwork, if any, and the rainbow shader.
+	#Battle/effect visuals copy the flags of the duel card, so 'alt_id' is checked too
+	is_alt = is_alt or AltCards.node_is_alt(self)
+	$card_design/artwork.texture = AltCards.get_artwork(card_id, is_alt)
+	$card_design/artwork.material = AltCards.get_rainbow_material() if is_alt else null
 	#$summon_controls/faceup_summon/artwork.texture = load("res://_resources/_card_artwork/" + card_id + ".png")
 	$card_design/attribute.texture = load("res://_resources/_attributes/" + this_card.attribute + ".png")
 	

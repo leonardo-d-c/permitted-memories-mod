@@ -450,6 +450,13 @@ func enemy_play_that_card(card_to_play_array : Array):
 				else:
 					field_node_to_use.this_card_flags.is_facedown = false
 	
+	#COM picks its Guardian Star: one that beats a player's face-up monster if it can, otherwise the first one
+	if GuardianStars.has_stars(field_node_to_use.this_card_id):
+		var player_monsters : Array = []
+		for i in range(5):
+			player_monsters.append(get_node("../../duel_field/player_side_zones/monster_" + String(i)))
+		field_node_to_use.this_card_flags["guardian_star"] = GuardianStars.choose_star_for_com(field_node_to_use.this_card_id, player_monsters)
+	
 	#Finally show the card on the field
 	field_node_to_use.update_card_information(field_node_to_use.this_card_id)
 	field_node_to_use.show()

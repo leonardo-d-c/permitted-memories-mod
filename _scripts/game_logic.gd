@@ -78,7 +78,8 @@ func reset_a_card_node_properties(card_node_to_reset):
 	"def_up" : 0,
 	"has_activated_effect" : false,
 	"multiple_attacks" : 0,
-	"ignore_effects" : false
+	"ignore_effects" : false,
+	"guardian_star" : ""
 	}
 	
 	card_node_to_reset.get_node("card_design/darken_card").hide()
@@ -109,11 +110,80 @@ func destroy_a_card(card_node_to_destroy):
 	
 
 #------------------------------------------------------------------------------
+#Colors the Guardian Star icons of COM monsters while the player picks a battle target. Pass null to clear them.
+func show_guardian_star_matchups(attacking_card):
+	for i in range(5):
+		var enemy_monster = get_node("../duel_field/enemy_side_zones/monster_" + String(i))
+		var tint : Color = GuardianStars.COLOR_NEUTRAL
+		if attacking_card != null and enemy_monster.is_visible() and enemy_monster.this_card_flags.is_facedown == false:
+			match GuardianStars.get_battle_advantage(attacking_card, enemy_monster):
+				"attacker": tint = GuardianStars.COLOR_ADVANTAGE
+				"defender": tint = GuardianStars.COLOR_DISADVANTAGE
+		enemy_monster.set_guardian_star_tint(tint)
+
+#Shows the star icon and "+500" over the card that won the Guardian Star matchup during the battle animation
+func show_guardian_star_boost(boosted_visual_card : Node, star : String):
+	var popup = $battle_visuals.get_node_or_null("guardian_star_boost")
+	if popup == null:
+		popup = Node2D.new()
+		popup.name = "guardian_star_boost"
+		var badge = TextureRect.new()
+		badge.name = "badge"
+		badge.texture = load("res://_resources/guardian_stars/badge_bg.png")
+		badge.expand = true
+		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		badge.rect_size = Vector2(110, 110)
+		badge.rect_position = Vector2(0, -5)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		popup.add_child(badge)
+		var icon = TextureRect.new()
+		icon.name = "icon"
+		icon.expand = true
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.rect_size = Vector2(84, 84)
+		icon.rect_position = Vector2(13, 8)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		popup.add_child(icon)
+		var label = Label.new()
+		label.name = "label"
+		label.text = "+" + String(GuardianStars.BATTLE_BOOST)
+		label.add_font_override("font", $battle_visuals/LP_damage.get_font("font"))
+		label.add_color_override("font_color", Color("4dff6a"))
+		label.add_color_override("font_color_shadow", Color(0, 0, 0, 1))
+		label.add_constant_override("shadow_offset_x", 4)
+		label.add_constant_override("shadow_offset_y", 4)
+		label.rect_position = Vector2(115, 0)
+		label.rect_scale = Vector2(0.75, 0.75)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		popup.add_child(label)
+		$battle_visuals.add_child(popup)
+	
+	popup.get_node("icon").texture = GuardianStars.get_star_icon(star)
+	
+	#Centered above the boosted card
+	var card_width : float = boosted_visual_card.rect_size.x * boosted_visual_card.rect_scale.x
+	var start_position : Vector2 = boosted_visual_card.rect_position + Vector2(card_width / 2 - 170, -95)
+	popup.position = start_position
+	popup.modulate = Color(1, 1, 1, 0)
+	popup.show()
+	
+	var boost_time : float = 0.25
+	$battle_visuals/tween_battle.interpolate_property(popup, "modulate", Color(1, 1, 1, 0), Color(1, 1, 1, 1), boost_time, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
+	$battle_visuals/tween_battle.interpolate_property(popup, "position", start_position, start_position - Vector2(0, 40), boost_time * 2, Tween.TRANS_QUINT, Tween.EASE_OUT)
+	$battle_visuals/tween_battle.interpolate_property(boosted_visual_card, "modulate", Color(1.8, 1.8, 1.8, 1), Color(1, 1, 1, 1), boost_time * 2, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
+	$battle_visuals/tween_battle.start()
+
+func hide_guardian_star_boost():
+	var popup = $battle_visuals.get_node_or_null("guardian_star_boost")
+	if popup != null:
+		popup.hide()
+
 var card_ready_to_attack : Node #passed by a card node entering in 'selecting_combat_target'
 var card_ready_to_defend : Node #passed by a card node when player is in the phase 'selecting_combat_target'
 
 func do_battle(attacking_card : Node, defending_card : Node):
 	GAME_PHASE = "damage_phase"
+	show_guardian_star_matchups(null)
 	
 	if attacking_card.this_card_flags.has_battled == true:
 		emit_signal("battle_finished")
@@ -225,6 +295,17 @@ func do_battle(attacking_card : Node, defending_card : Node):
 	var battle_timer_node = $battle_visuals/battle_timer_node
 	var battle_timer : float = 0.2 #in seconds
 	
+	#Guardian Star advantage: the winner gets +500 ATK/DEF only for this battle
+	var guardian_advantage : String = GuardianStars.get_battle_advantage(attacking_card, defending_card)
+	var guardian_boosted_card : Node = null
+	if guardian_advantage == "attacker":
+		guardian_boosted_card = attacking_card
+	elif guardian_advantage == "defender":
+		guardian_boosted_card = defending_card
+	if guardian_boosted_card != null:
+		guardian_boosted_card.this_card_flags.atk_up += GuardianStars.BATTLE_BOOST
+		guardian_boosted_card.this_card_flags.def_up += GuardianStars.BATTLE_BOOST
+	
 	#First thing is to update the cards involved in battle so I can use them as references for calculations and stuff
 	$battle_visuals/visual_cardA.this_card_flags = attacking_card.this_card_flags
 	$battle_visuals/visual_cardA.update_card_information(attacking_card.this_card_id)
@@ -236,6 +317,11 @@ func do_battle(attacking_card : Node, defending_card : Node):
 	var defender_stats : int = int($battle_visuals/visual_cardB.get_node("card_design/monster_features/atk_def/atk").get_text())
 	if defending_card.this_card_flags.is_defense_position:
 		defender_stats = int($battle_visuals/visual_cardB.get_node("card_design/monster_features/atk_def/def").get_text())
+	
+	#Revert the Guardian Star boost right away: it only exists in this battle's calculation and animation, the cards on the field keep their original values
+	if guardian_boosted_card != null:
+		guardian_boosted_card.this_card_flags.atk_up -= GuardianStars.BATTLE_BOOST
+		guardian_boosted_card.this_card_flags.def_up -= GuardianStars.BATTLE_BOOST
 	
 	var battle_loser_anim_path : Node = null
 	var LP_damage : int = 0
@@ -294,6 +380,13 @@ func do_battle(attacking_card : Node, defending_card : Node):
 	$battle_visuals/tween_battle.interpolate_property($battle_visuals/visual_cardB, "rect_scale", Vector2(0.1, 1.4), Vector2(1.4, 1.4), battle_timer, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
 	$battle_visuals/tween_battle.start()
 	battle_timer_node.start(battle_timer); yield(battle_timer_node, "timeout")
+	
+	#Show the Guardian Star boost before the attack
+	if guardian_boosted_card != null:
+		var boosted_visual = $battle_visuals/visual_cardA if guardian_advantage == "attacker" else $battle_visuals/visual_cardB
+		SoundControl.play_sound("poc_decide")
+		show_guardian_star_boost(boosted_visual, GuardianStars.get_active_star(guardian_boosted_card))
+		battle_timer_node.start(battle_timer*3); yield(battle_timer_node, "timeout")
 	
 	#The attacking movements
 	SoundControl.play_sound("poc_attack")
@@ -415,6 +508,7 @@ func do_battle(attacking_card : Node, defending_card : Node):
 	$battle_visuals/tween_battle.start()
 	battle_timer_node.start(battle_timer*2); yield(battle_timer_node, "timeout")
 	$battle_visuals/LP_damage.hide()
+	hide_guardian_star_boost()
 	$battle_visuals.hide()
 	
 	#Add some extra time for ritual cards that have on_death effects

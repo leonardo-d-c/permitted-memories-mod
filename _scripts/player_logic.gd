@@ -474,6 +474,15 @@ func summon_final_card(final_card_to_summon, field_slot_to_summon):
 	$player_timer.start(summon_animation_time); yield($player_timer, "timeout")
 	#yield(get_tree().create_timer(summon_animation_time), "timeout")
 	
+	#Choose the Guardian Star for monsters (spells, traps and divine cards don't have one). It stays while the card is on the field
+	var card_guardian_stars : Array = GuardianStars.get_card_stars(node_slot_to_change.this_card_id)
+	if card_guardian_stars.size() > 0 and not (node_slot_to_change.this_card_flags.get("guardian_star", "") in card_guardian_stars):
+		var guardian_star_menu = get_node("../../guardian_star_menu")
+		guardian_star_menu.open_menu(node_slot_to_change.this_card_id, node_slot_to_change.this_card_flags)
+		var chosen_star = yield(guardian_star_menu, "star_chosen")
+		node_slot_to_change.this_card_flags["guardian_star"] = chosen_star
+		node_slot_to_change.update_guardian_star_icon()
+	
 	#Check if this card will get a field bonus
 	var field_name : String
 	var field_element_colors = {

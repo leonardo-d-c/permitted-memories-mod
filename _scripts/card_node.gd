@@ -12,7 +12,8 @@ var this_card_flags : Dictionary = {
 	"def_up" : 0,
 	"has_activated_effect" : false,
 	"multiple_attacks" : 0,
-	"ignore_effects": false
+	"ignore_effects": false,
+	"guardian_star": ""
 }
 
 #-------------------------------------------------------------------------------
@@ -164,6 +165,65 @@ func update_card_information(card_id : String):
 		$card_design/card_back.show()
 	else:
 		$card_design/card_back.hide()
+	
+	update_guardian_star_icon()
+
+#-------------------------------------------------------------------------------
+#GUARDIAN STAR ICON: small badge on the corner of monsters on the field showing the star they are using
+const GUARDIAN_ICON_SIZE : Vector2 = Vector2(110, 110)
+const GUARDIAN_ICON_POSITION : Vector2 = Vector2(-30, 400) #bottom left corner of the card, slightly outside of it
+
+func update_guardian_star_icon():
+	var icon_holder = $card_design.get_node_or_null("guardian_star_icon")
+	var star : String = ""
+	
+	#Only cards on the duel field show it, and COM facedown cards keep their star hidden
+	if get_parent() != null and get_parent().get_name().find("side_zones") != -1 and GuardianStars.has_stars(this_card_id):
+		if not (get_parent().get_name().find("enemy") != -1 and this_card_flags.is_facedown):
+			star = GuardianStars.get_active_star(self)
+	
+	if star == "":
+		if icon_holder != null:
+			icon_holder.hide()
+		return
+	
+	if icon_holder == null:
+		icon_holder = Control.new()
+		icon_holder.name = "guardian_star_icon"
+		icon_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_holder.rect_position = GUARDIAN_ICON_POSITION
+		icon_holder.rect_size = GUARDIAN_ICON_SIZE
+		icon_holder.rect_pivot_offset = GUARDIAN_ICON_SIZE / 2
+		
+		var badge = TextureRect.new()
+		badge.name = "badge"
+		badge.texture = load("res://_resources/guardian_stars/badge_bg.png")
+		badge.expand = true
+		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		badge.rect_size = GUARDIAN_ICON_SIZE
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_holder.add_child(badge)
+		
+		var star_icon = TextureRect.new()
+		star_icon.name = "star"
+		star_icon.expand = true
+		star_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		star_icon.rect_position = GUARDIAN_ICON_SIZE * 0.12
+		star_icon.rect_size = GUARDIAN_ICON_SIZE * 0.76
+		star_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_holder.add_child(star_icon)
+		
+		$card_design.add_child(icon_holder) #added last so it's drawn on top of the card back too
+	
+	icon_holder.get_node("star").texture = GuardianStars.get_star_icon(star)
+	icon_holder.show()
+
+#Green when the selected attacker beats this card, red when this card beats the attacker, white otherwise
+func set_guardian_star_tint(tint : Color):
+	var icon_holder = $card_design.get_node_or_null("guardian_star_icon")
+	if icon_holder != null:
+		icon_holder.get_node("star").modulate = tint
+		icon_holder.get_node("badge").modulate = tint
 
 #-------------------------------------------------------------------------------
 #MOUSE FUNCTIONS SHOULD BE DEPENDENT ON WHAT SCENE THE NODE IS CURRENTLY IN
@@ -318,6 +378,9 @@ func cancel_all_combat_controls():
 		get_node("../../../").toggle_visibility_of_change_field_view_button()
 	if !(get_node("../../../").is_turn_end_visible):
 		get_node("../../../").toggle_visibility_of_turn_end_button()
+	
+	#Clear the Guardian Star advantage colors shown while picking a target
+	GAME_LOGIC.show_guardian_star_matchups(null)
 	
 	#After everything, back to main_phase
 	GAME_LOGIC.GAME_PHASE = "main_phase"
@@ -563,6 +626,7 @@ func _on_attack_button_button_up():
 	#This is the button to enter Battle Phase with this card
 	GAME_LOGIC.GAME_PHASE = "selecting_combat_target"
 	GAME_LOGIC.card_ready_to_attack = self
+	GAME_LOGIC.show_guardian_star_matchups(self)
 	
 	#Show enemy field and button to go back and cancel battle phase
 	get_node("../../../").change_field_view()

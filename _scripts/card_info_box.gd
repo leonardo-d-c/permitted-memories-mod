@@ -35,8 +35,8 @@ func update_user_interface(card_node):
 			var name_box_total_width : float = this_card.card_name.length() * charactere_width
 			
 			if name_box_total_width >= atk_def_base_x_position[0]:
-				$atk_def.rect_position = Vector2(clamp(name_box_total_width + charactere_width, 458, 660), 0)
-				$card_name/card_name.rect_size = Vector2(660-charactere_width, 45)
+				$atk_def.rect_position = Vector2(clamp(name_box_total_width + charactere_width, 458, 590), 0) #max was 660, lowered to leave room for the Guardian Star icons
+				$card_name/card_name.rect_size = Vector2(590-charactere_width, 45)
 				$card_name/card_name.clip_text = true
 			else:
 				$atk_def.rect_position = atk_def_base_x_position
@@ -80,6 +80,7 @@ func update_user_interface(card_node):
 	$extra_icons/type_indicator/icon_shadow.texture = load("res://_resources/_types/"+ this_card.type +".png")
 	$extra_icons/attribute_indicator.texture = load("res://_resources/_attributes/"+ this_card.attribute +".png")
 	$extra_icons.show()
+	update_guardian_stars(card_node)
 	$colored_bar.show()
 	
 	#update card descriptive text
@@ -91,6 +92,55 @@ func update_user_interface(card_node):
 	
 	#Start the timer so the information gets cleaned after a while. Pure aesthetic reasons.
 	$interface_timer.start(20.0)
+
+#Shows the two Guardian Stars of a monster next to the type and attribute icons.
+#On the field, the star the card is using is fully visible and the other one is faded.
+const GUARDIAN_ICON_SIZE : Vector2 = Vector2(50, 50)
+func update_guardian_stars(card_node):
+	var holder = $extra_icons.get_node_or_null("guardian_stars")
+	if holder == null:
+		holder = Control.new()
+		holder.name = "guardian_stars"
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.rect_position = Vector2(-108, 3)
+		for i in range(2):
+			var icon = TextureRect.new()
+			icon.name = "star_" + String(i)
+			icon.texture = load("res://_resources/guardian_stars/badge_bg.png")
+			icon.expand = true
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.rect_size = GUARDIAN_ICON_SIZE
+			icon.rect_position = Vector2(i * (GUARDIAN_ICON_SIZE.x + 2), 0)
+			icon.mouse_filter = Control.MOUSE_FILTER_STOP #so the star name shows as a tooltip
+			var star_icon = TextureRect.new()
+			star_icon.name = "star"
+			star_icon.expand = true
+			star_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			star_icon.rect_position = GUARDIAN_ICON_SIZE * 0.12
+			star_icon.rect_size = GUARDIAN_ICON_SIZE * 0.76
+			star_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			icon.add_child(star_icon)
+			holder.add_child(icon)
+		$extra_icons.add_child(holder)
+	
+	var stars : Array = GuardianStars.get_card_stars(card_node.this_card_id)
+	if stars.size() == 0:
+		holder.hide()
+		return
+	
+	var active_star : String = ""
+	if card_node.get_parent() != null and card_node.get_parent().get_name().find("side_zones") != -1:
+		active_star = GuardianStars.get_active_star(card_node)
+	
+	for i in range(2):
+		var icon = holder.get_node("star_" + String(i))
+		icon.get_node("star").texture = GuardianStars.get_star_icon(stars[i])
+		icon.hint_tooltip = GuardianStars.get_star_name(stars[i])
+		if active_star == "" or active_star == stars[i]:
+			icon.modulate = Color(1, 1, 1, 1)
+		else:
+			icon.modulate = Color(1, 1, 1, 0.35)
+	holder.show()
 
 func _on_interface_timer_timeout():
 	#Reset all info about a card on user_interface

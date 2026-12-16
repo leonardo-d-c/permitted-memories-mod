@@ -552,6 +552,22 @@ var duel_scene = {
 		"en" : "No Field Bonus",
 		"pt" : "Sem Bônus de Campo"
 	},
+	"guardian_star_title" : {
+		"en" : "Choose a Guardian Star",
+		"pt" : "Escolha uma Estrela Guardiã"
+	},
+	"guardian_stars" : {
+		"sun" : {"en" : "Sun", "pt" : "Sol"},
+		"moon" : {"en" : "Moon", "pt" : "Lua"},
+		"venus" : {"en" : "Venus", "pt" : "Vênus"},
+		"mercury" : {"en" : "Mercury", "pt" : "Mercúrio"},
+		"mars" : {"en" : "Mars", "pt" : "Marte"},
+		"jupiter" : {"en" : "Jupiter", "pt" : "Júpiter"},
+		"saturn" : {"en" : "Saturn", "pt" : "Saturno"},
+		"uranus" : {"en" : "Uranus", "pt" : "Urano"},
+		"pluto" : {"en" : "Pluto", "pt" : "Plutão"},
+		"neptune" : {"en" : "Neptune", "pt" : "Netuno"},
+	},
 	"side_menu" : {
 		"fusion_history" : {
 			"en" : "Fusion History",

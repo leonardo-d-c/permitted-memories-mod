@@ -17,6 +17,11 @@ func _ready():
 	$user_interface/card_info_box/extra_icons.hide()
 	$user_interface/card_info_box/card_text.hide()
 	
+	#Menu to choose the Guardian Star of monsters the player places on the field
+	var guardian_star_menu = load("res://_scripts/guardian_star_menu.gd").new()
+	guardian_star_menu.name = "guardian_star_menu"
+	add_child(guardian_star_menu)
+	
 	#Start player turn as the first thing to do
 	$game_logic/player_logic.start_player_turn()
 	

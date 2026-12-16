@@ -64,6 +64,14 @@ func can_be_alt(card_id : String) -> bool:
 		return false
 	return has_alt_artwork(card_id)
 
+#Every card that has an alternate version (used by the debug "add all cards" button)
+func get_all_alt_ids() -> Array:
+	var alt_ids : Array = []
+	for card_id in CardList.card_list.keys():
+		if can_be_alt(card_id):
+			alt_ids.append(card_id)
+	return alt_ids
+
 var _has_alt_artwork_cache : Dictionary = {}
 func has_alt_artwork(card_id : String) -> bool:
 	if not _has_alt_artwork_cache.has(card_id):

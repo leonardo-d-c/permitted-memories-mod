@@ -8,6 +8,10 @@ func _on_DebugAddAll_button_up():
 		else: 
 			PlayerData.player_trunk[id_as_padded_string] = 3 #card is not in trunk, so add it's key:value pair as id:count
 	
+	#Also 3 copies of every alternate card (any card with an image in the alternate folder, see alt_cards.gd)
+	for card_id in AltCards.get_all_alt_ids():
+		PlayerData.player_alt_trunk[card_id] = AltCards.MAX_COPIES
+	
 	update_panels()
 
 func _on_debug_add_random_button_up():

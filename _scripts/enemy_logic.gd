@@ -141,19 +141,19 @@ func enemy_choosing_card_to_play():
 				elif player_monster_list.size() >= 2 and CardList.card_list[card_id].card_name in ["Gandora the Dragon of Destruction", "The Wicked Avatar", "The Wicked Eraser", "The Unstoppable Exodia Incarnate", "Horakhty, the Creator of Light", "Destiny HERO - Dreadmaster", "Yubel"]: #Monsters with 0 attack but specific effects that would be skipped
 					final_card_to_play = ["monster", card_id]
 					break
-				elif CardList.card_list[card_id].effect.size() > 2 and CardList.card_list[card_id].effect[0] == "on_summon" and CardList.card_list[card_id].effect[2] in ["steal_half_atk", "set_atk_0", "exodia_incarnate", "atk_on_field_down", "summon_friend"]: #on_summon, destroy_card, random_monster
+				elif ((CardList.has_effect(card_id, 2, ["steal_half_atk", "set_atk_0", "exodia_incarnate", "atk_on_field_down", "summon_friend"], "on_summon")) if CardList.has_multiple_effects(card_id) else (CardList.card_list[card_id].effect.size() > 2 and CardList.card_list[card_id].effect[0] == "on_summon" and CardList.card_list[card_id].effect[2] in ["steal_half_atk", "set_atk_0", "exodia_incarnate", "atk_on_field_down", "summon_friend"])): #on_summon, destroy_card, random_monster
 					final_card_to_play = ["monster", card_id]
 					break
-				elif CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] == "mutual_banish": #on_attack, mutual_banish
+				elif ((CardList.has_effect(card_id, 1, ["mutual_banish"])) if CardList.has_multiple_effects(card_id) else (CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] == "mutual_banish")): #on_attack, mutual_banish
 					final_card_to_play = ["monster", card_id]
 					break
-				elif CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] == "copy_atk":
+				elif ((CardList.has_effect(card_id, 1, ["copy_atk"])) if CardList.has_multiple_effects(card_id) else (CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] == "copy_atk")):
 					final_card_to_play = ["monster", card_id]
 					break
-				elif CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] == "graveyard_power_up" and enemy_deck.size() <= 35:
+				elif ((CardList.has_effect(card_id, 1, ["graveyard_power_up"])) if CardList.has_multiple_effects(card_id) else (CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] == "graveyard_power_up")) and enemy_deck.size() <= 35:
 					final_card_to_play = ["monster", card_id]
 					break
-				elif CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] in ["can_direct", "toon"] and CardList.card_list[card_id].atk >= int(get_node("../../user_interface/top_info_box/player_info/lifepoints").text):
+				elif ((CardList.has_effect(card_id, 1, ["can_direct", "toon"])) if CardList.has_multiple_effects(card_id) else (CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] in ["can_direct", "toon"])) and CardList.card_list[card_id].atk >= int(get_node("../../user_interface/top_info_box/player_info/lifepoints").text):
 					final_card_to_play = ["monster", card_id]
 					break
 		#Catch the result of choosing a Monster. If a card was already chosen, skip all other checks bellow
@@ -439,13 +439,13 @@ func enemy_play_that_card(card_to_play_array : Array):
 				field_node_to_use.this_card_flags.is_facedown = false
 			else: #Not fusions, it depends
 				var force_facedown = false
-				if CardList.card_list[field_node_to_use.this_card_id].effect.size() > 0 and CardList.card_list[field_node_to_use.this_card_id].effect[0] == "on_flip":
+				if ((CardList.has_effect(field_node_to_use.this_card_id, 0, ["on_flip"])) if CardList.has_multiple_effects(field_node_to_use.this_card_id) else (CardList.card_list[field_node_to_use.this_card_id].effect.size() > 0 and CardList.card_list[field_node_to_use.this_card_id].effect[0] == "on_flip")):
 					force_facedown = true
 				elif CardList.card_list[field_node_to_use.this_card_id].def > CardList.card_list[field_node_to_use.this_card_id].atk:
 					force_facedown = true
 				elif CardList.card_list[field_node_to_use.this_card_id].effect.size() == 0:
 					force_facedown = true
-				if CardList.card_list[field_node_to_use.this_card_id].effect.size() > 0 and CardList.card_list[field_node_to_use.this_card_id].effect[0] in ["on_summon"]:
+				if ((CardList.has_effect(field_node_to_use.this_card_id, 0, ["on_summon"])) if CardList.has_multiple_effects(field_node_to_use.this_card_id) else (CardList.card_list[field_node_to_use.this_card_id].effect.size() > 0 and CardList.card_list[field_node_to_use.this_card_id].effect[0] in ["on_summon"])):
 					force_facedown = false
 				
 				if force_facedown == true:
@@ -514,7 +514,7 @@ func enemy_main_phase():
 	
 	#First check: for monsters that can Direct Attack and would Finish the Duel, or are very Strong and it's valuable to Direct Attack
 	for monster in list_of_COM_monsters:
-		if CardList.card_list[monster.this_card_id].effect.size() > 1 and CardList.card_list[monster.this_card_id].effect[1] in ["can_direct", "toon"]:
+		if ((CardList.has_effect(monster.this_card_id, 1, ["can_direct", "toon"])) if CardList.has_multiple_effects(monster.this_card_id) else (CardList.card_list[monster.this_card_id].effect.size() > 1 and CardList.card_list[monster.this_card_id].effect[1] in ["can_direct", "toon"])):
 			var player_LP = int(get_node("../../user_interface/top_info_box/player_info/lifepoints").text)
 			var monster_atk_on_field = int(monster.get_node("card_design/monster_features/atk_def/atk").text)
 			if  monster_atk_on_field >= player_LP or monster_atk_on_field >= 2500:
@@ -561,31 +561,31 @@ func enemy_main_phase():
 						break
 					
 					#Catch the case of Player's monster being indestructible
-					if CardList.card_list[target_monster.this_card_id].effect.size() > 1 and CardList.card_list[target_monster.this_card_id].effect[1] == "cant_die" and target_monster.this_card_flags.is_defense_position == true:
-						if CardList.card_list[target_monster.this_card_id].effect.size() > 2 and CardList.card_list[COM_attacker.this_card_id].attribute == CardList.card_list[target_monster.this_card_id].effect[2]:
+					if ((CardList.has_effect(target_monster.this_card_id, 1, ["cant_die"])) if CardList.has_multiple_effects(target_monster.this_card_id) else (CardList.card_list[target_monster.this_card_id].effect.size() > 1 and CardList.card_list[target_monster.this_card_id].effect[1] == "cant_die")) and target_monster.this_card_flags.is_defense_position == true:
+						if ((CardList.find_effect(target_monster.this_card_id, 1, ["cant_die"]).size() > 2 and CardList.card_list[COM_attacker.this_card_id].attribute == CardList.find_effect(target_monster.this_card_id, 1, ["cant_die"])[2]) if CardList.has_multiple_effects(target_monster.this_card_id) else (CardList.card_list[target_monster.this_card_id].effect.size() > 2 and CardList.card_list[COM_attacker.this_card_id].attribute == CardList.card_list[target_monster.this_card_id].effect[2])):
 							#If it matches the exception some of those have, ignore
 							pass
-						elif CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "piercing":
+						elif ((CardList.has_effect(COM_attacker.this_card_id, 1, ["piercing"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "piercing")):
 							#If com has Piercing, go for the attack
 							pass
 						else:
 							continue #'continue' skips this loop, aborting the battle with this monster
 					
 					#Catch the case of COM not having enough LP to justify attacking with monsters that cost it
-					if CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "lifepoint_cost":
+					if ((CardList.has_effect(COM_attacker.this_card_id, 1, ["lifepoint_cost"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "lifepoint_cost")):
 						if int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text) <= 3000: #Arbitrary min LP value to not excuse the attack
 							break
 					
 					var atk_of_COM = int(COM_attacker.get_node("card_design/monster_features/atk_def/atk").text)
 					
 					#Correct the math for monsters that Debuff the opponent when they attack
-					if CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] in ["rocket_warrior", "injection_fairy"]:
-						if CardList.card_list[COM_attacker.this_card_id].effect[1] == "rocket_warrior" and stat_of_target == int(target_monster.get_node("card_design/monster_features/atk_def/atk").text):
+					if ((CardList.has_effect(COM_attacker.this_card_id, 1, ["rocket_warrior", "injection_fairy"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] in ["rocket_warrior", "injection_fairy"])):
+						if ((CardList.has_effect(COM_attacker.this_card_id, 1, ["rocket_warrior"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect[1] == "rocket_warrior")) and stat_of_target == int(target_monster.get_node("card_design/monster_features/atk_def/atk").text):
 							stat_of_target -= 500
-						elif CardList.card_list[COM_attacker.this_card_id].effect[1] == "injection_fairy" and int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text) > 2000:
+						elif ((CardList.has_effect(COM_attacker.this_card_id, 1, ["injection_fairy"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect[1] == "injection_fairy")) and int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text) > 2000:
 							stat_of_target -= 3000
 					#Monsters with mutual banish will ignore opponent's atk value
-					if CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "mutual_banish":
+					if ((CardList.has_effect(COM_attacker.this_card_id, 1, ["mutual_banish"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "mutual_banish")):
 						stat_of_target = 0
 					
 					if atk_of_COM > stat_of_target:
@@ -623,7 +623,7 @@ func enemy_main_phase():
 						break
 					
 					#Catch the case of COM not having enough LP to justify attacking with monsters that cost it
-					if CardList.card_list[monster.this_card_id].effect.size() > 1 and CardList.card_list[monster.this_card_id].effect[1] == "lifepoint_cost":
+					if ((CardList.has_effect(monster.this_card_id, 1, ["lifepoint_cost"])) if CardList.has_multiple_effects(monster.this_card_id) else (CardList.card_list[monster.this_card_id].effect.size() > 1 and CardList.card_list[monster.this_card_id].effect[1] == "lifepoint_cost")):
 						if int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text) <= 1500: #Arbitrary min LP value to not excuse the attack
 							break
 					
@@ -651,7 +651,7 @@ func enemy_main_phase():
 		
 		if monster.this_card_flags.has_battled == false:
 			#Catch a multiple attacker that hasn't attacked yet
-			if CardList.card_list[monster.this_card_id].effect.size() > 1 and CardList.card_list[monster.this_card_id].effect[1] == "multiple_attacker":
+			if ((CardList.has_effect(monster.this_card_id, 1, ["multiple_attacker"])) if CardList.has_multiple_effects(monster.this_card_id) else (CardList.card_list[monster.this_card_id].effect.size() > 1 and CardList.card_list[monster.this_card_id].effect[1] == "multiple_attacker")):
 				print(monster, " This card probably could've attacked a second time.")
 			
 			#Change it to Defense position if it's favorable
@@ -717,7 +717,7 @@ func COM_try_to_attack_with_monster(COM_attacking_monster : Node, player_defendi
 		elif int(COM_attacking_monster.get_node("card_design/monster_features/atk_def/atk").text) >= 1000: fear_of_spelltraps = 0.2
 		else: fear_of_spelltraps = 0.1
 		
-		if CardList.card_list[COM_attacking_monster.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacking_monster.this_card_id].effect[1] == "ignore_spelltrap":
+		if ((CardList.has_effect(COM_attacking_monster.this_card_id, 1, ["ignore_spelltrap"])) if CardList.has_multiple_effects(COM_attacking_monster.this_card_id) else (CardList.card_list[COM_attacking_monster.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacking_monster.this_card_id].effect[1] == "ignore_spelltrap")):
 			fear_of_spelltraps = 0
 		
 		randomize()
@@ -729,7 +729,7 @@ func COM_try_to_attack_with_monster(COM_attacking_monster : Node, player_defendi
 	#Check if it's a direct attack or battle between monsters
 	if player_defending_monster == null: 
 		#Direct Attacks
-		if CardList.card_list[COM_attacking_monster.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacking_monster.this_card_id].effect[1] == "toon":
+		if ((CardList.has_effect(COM_attacking_monster.this_card_id, 1, ["toon"])) if CardList.has_multiple_effects(COM_attacking_monster.this_card_id) else (CardList.card_list[COM_attacking_monster.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacking_monster.this_card_id].effect[1] == "toon")):
 			if int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text) <= 500: 
 				emit_signal("after_try_move_ahead")
 				return false #Not enough for Toon to attack diretly without COM dying itself
@@ -751,10 +751,10 @@ func COM_try_to_attack_with_monster(COM_attacking_monster : Node, player_defendi
 			elif int(COM_attacking_monster.get_node("card_design/monster_features/atk_def/atk").text) >= 1000: fear_of_facedown = 0.6 #kinda fear high defense
 			else: fear_of_facedown = 0.9 #fears for high defense
 			
-			if CardList.card_list[COM_attacking_monster.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacking_monster.this_card_id].effect[1] == "anti_flip":
+			if ((CardList.has_effect(COM_attacking_monster.this_card_id, 1, ["anti_flip"])) if CardList.has_multiple_effects(COM_attacking_monster.this_card_id) else (CardList.card_list[COM_attacking_monster.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacking_monster.this_card_id].effect[1] == "anti_flip")):
 				var fear_reduce_factor : float = 0.3
 				fear_of_facedown = clamp(fear_of_facedown - fear_reduce_factor, 0, 1) #don't necessarily go to 0 because it can still somewhat fear a High Defense
-			if CardList.card_list[COM_attacking_monster.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacking_monster.this_card_id].effect[1] == "mutual_banish":
+			if ((CardList.has_effect(COM_attacking_monster.this_card_id, 1, ["mutual_banish"])) if CardList.has_multiple_effects(COM_attacking_monster.this_card_id) else (CardList.card_list[COM_attacking_monster.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacking_monster.this_card_id].effect[1] == "mutual_banish")):
 				fear_of_facedown = 0 #it will kill anything it touches anyway, so no fear
 			
 			randomize()
@@ -764,8 +764,8 @@ func COM_try_to_attack_with_monster(COM_attacking_monster : Node, player_defendi
 				return false #The monster will not attack because it fears a face down monster (either effect or high def)
 		
 		#Correct math for debuff monsters
-		if CardList.card_list[player_defending_monster.this_card_id].effect.size() > 1 and CardList.card_list[player_defending_monster.this_card_id].effect[1] == "debuff":
-			var com_atk_debuffed = int(COM_attacking_monster.get_node("card_design/monster_features/atk_def/atk").text) - CardList.card_list[player_defending_monster.this_card_id].effect[2]
+		if ((CardList.has_effect(player_defending_monster.this_card_id, 1, ["debuff"])) if CardList.has_multiple_effects(player_defending_monster.this_card_id) else (CardList.card_list[player_defending_monster.this_card_id].effect.size() > 1 and CardList.card_list[player_defending_monster.this_card_id].effect[1] == "debuff")):
+			var com_atk_debuffed = int(COM_attacking_monster.get_node("card_design/monster_features/atk_def/atk").text) - ((CardList.find_effect(player_defending_monster.this_card_id, 1, ["debuff"])[2]) if CardList.has_multiple_effects(player_defending_monster.this_card_id) else (CardList.card_list[player_defending_monster.this_card_id].effect[2]))
 			var player_defending_monster_stat = int(player_defending_monster.get_node("card_design/monster_features/atk_def/atk").text)
 			if player_defending_monster.this_card_flags.is_defense_position:
 				player_defending_monster_stat = int(player_defending_monster.get_node("card_design/monster_features/atk_def/def").text)
@@ -798,7 +798,7 @@ func enemy_end_turn():
 		var this_i_monster = get_node("../../duel_field/enemy_side_zones/monster_" + String(i))
 		this_i_monster.get_node("card_design/darken_card").hide()
 		
-		if CardList.card_list[this_i_monster.this_card_id].effect.size() > 1 and typeof(CardList.card_list[this_i_monster.this_card_id].effect[1]) == TYPE_STRING and CardList.card_list[this_i_monster.this_card_id].effect[1] == "multiple_attacker":
+		if ((CardList.has_effect(this_i_monster.this_card_id, 1, ["multiple_attacker"])) if CardList.has_multiple_effects(this_i_monster.this_card_id) else (CardList.card_list[this_i_monster.this_card_id].effect.size() > 1 and typeof(CardList.card_list[this_i_monster.this_card_id].effect[1]) == TYPE_STRING and CardList.card_list[this_i_monster.this_card_id].effect[1] == "multiple_attacker")):
 			this_i_monster.this_card_flags.multiple_attacks = 0
 	
 	#Move camera back to player's side of the field

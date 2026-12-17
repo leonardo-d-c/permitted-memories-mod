@@ -235,7 +235,7 @@ func _on_turn_end_button_button_up():
 		var this_i_monster = get_node("duel_field/player_side_zones/monster_" + String(i))
 		this_i_monster.get_node("card_design/darken_card").hide()
 		
-		if CardList.card_list[this_i_monster.this_card_id].effect.size() > 1 and typeof(CardList.card_list[this_i_monster.this_card_id].effect[1]) == TYPE_STRING and CardList.card_list[this_i_monster.this_card_id].effect[1] == "multiple_attacker":
+		if ((CardList.has_effect(this_i_monster.this_card_id, 1, ["multiple_attacker"])) if CardList.has_multiple_effects(this_i_monster.this_card_id) else (CardList.card_list[this_i_monster.this_card_id].effect.size() > 1 and typeof(CardList.card_list[this_i_monster.this_card_id].effect[1]) == TYPE_STRING and CardList.card_list[this_i_monster.this_card_id].effect[1] == "multiple_attacker")):
 			this_i_monster.this_card_flags.multiple_attacks = 0
 	
 	#Change field view to Enemy Field

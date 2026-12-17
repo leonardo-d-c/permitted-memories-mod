@@ -6,6 +6,57 @@ var general_card_pool = ["00000", "00001", "00002", "00003", "00004", "00005", "
 #Cards a deck can only have 1 copy of (Exodia pieces and a few others)
 var deck_limited_ids = ["01604", "01631", "01579", "01810", "01811", "01812", "01813", "01814"]
 
+#MULTIPLE EFFECTS
+#A monster's "effect" can be a single effect, like ["on_summon", "friends_power_up", 300],
+#or a list of effects, like [["on_summon", "friends_power_up", 300], ["on_attack", "piercing"]].
+#Cards with a single effect keep using the original code everywhere; these helpers are only
+#used for cards that list more than one effect.
+func has_multiple_effects(card_id : String) -> bool:
+	var effect = card_list[card_id].effect
+	return effect.size() > 0 and typeof(effect[0]) == TYPE_ARRAY
+
+#Always returns a list of effects: [] for no effect, [effect] for a single effect
+func get_effects(card_id : String) -> Array:
+	var effect = card_list[card_id].effect
+	if has_multiple_effects(card_id):
+		return effect
+	if effect.size() == 0:
+		return []
+	return [effect]
+
+#First effect of the card whose value at 'slot' is one of 'values' (and whose trigger matches, if given). [] if none.
+func find_effect(card_id : String, slot : int, values : Array, trigger = null) -> Array:
+	for effect in get_effects(card_id):
+		if effect.size() > slot and values.has(effect[slot]) and (trigger == null or effect[0] == trigger):
+			return effect
+	return []
+
+func has_effect(card_id : String, slot : int, values : Array, trigger = null) -> bool:
+	return find_effect(card_id, slot, values, trigger).size() > 0
+
+#The names (slot 1) of all the card's effects, in order
+func get_effect_names(card_id : String) -> Array:
+	var names : Array = []
+	for effect in get_effects(card_id):
+		if effect.size() > 1:
+			names.append(effect[1])
+	return names
+
+#Effects of the card with one of the given triggers, in the order they are listed.
+#'only_names' keeps only effects named in it (slot 1), 'skip_names' removes effects named in it.
+func get_triggered_effects(card_id : String, triggers : Array, only_names : Array = [], skip_names : Array = []) -> Array:
+	var result : Array = []
+	for effect in get_effects(card_id):
+		if effect.size() == 0 or not triggers.has(effect[0]):
+			continue
+		var effect_name = effect[1] if effect.size() > 1 else null
+		if only_names.size() > 0 and not only_names.has(effect_name):
+			continue
+		if skip_names.has(effect_name):
+			continue
+		result.append(effect)
+	return result
+
 const card_list = {
   "00000": {
 	"card_name": "Shiny Black \"C\" Squadder",

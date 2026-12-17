@@ -11,7 +11,11 @@ signal effect_fully_executed #emitted at the end to progress the duel phase
 signal simulated_fusion_animation_finished #emitted by simulate_fusion_animation()
 signal lifepoint_animation_finished
 
-func call_effect(card_node : Node, type_of_activation : String): #The 'card_node' that is passed is already the exact card that's on the field
+func call_effect(card_node : Node, type_of_activation : String, only_names : Array = [], skip_names : Array = [], extra_triggers : Array = []): #The 'card_node' that is passed is already the exact card that's on the field
+	#Monsters that list more than one effect go through call_multiple_effects(). 'only_names', 'skip_names' and 'extra_triggers' are only used by them.
+	if CardList.has_multiple_effects(card_node.this_card_id) and not CardList.card_list[card_node.this_card_id].attribute in ["spell", "trap"]:
+		return call_multiple_effects(card_node, type_of_activation, only_names, skip_names, extra_triggers)
+	
 	#Easily accessible information about the card
 	var card_attribute = CardList.card_list[card_node.this_card_id].attribute
 	var card_type = CardList.card_list[card_node.this_card_id].type
@@ -115,6 +119,94 @@ func call_effect(card_node : Node, type_of_activation : String): #The 'card_node
 	return final_return
 
 ####################################################################################################
+# MULTIPLE EFFECTS
+####################################################################################################
+#The effect being resolved right now for a monster with multiple effects. Monster effect functions read their values with own_effect()
+var multi_effect_card_id = null
+var multi_effect_current : Array = []
+
+func own_effect(card_id : String):
+	if multi_effect_card_id == card_id:
+		return multi_effect_current
+	return CardList.card_list[card_id].effect
+
+#Same as call_effect(), for monsters with more than one effect. Every effect matching the activation
+#resolves in the order it's listed on the card, with a single activation animation for the card.
+func call_multiple_effects(card_node : Node, type_of_activation : String, only_names : Array, skip_names : Array, extra_triggers : Array):
+	var card_id : String = card_node.this_card_id
+	var card_type = CardList.card_list[card_id].type
+	
+	var type_of_effect_activated : String = card_type
+	var extra_return_information : String
+	
+	var effects_to_run : Array = CardList.get_triggered_effects(card_id, [type_of_activation] + extra_triggers, only_names, skip_names)
+	
+	#Animate the card being activated, with the same rules single effects use
+	var show_animation = false
+	for effect in effects_to_run:
+		var effect_name = effect[1] if effect.size() > 1 else null
+		if effect[0] == "on_flip":
+			show_animation = true
+		elif effect[0] == "on_attack" and effect_name in ["mutual_banish", "injection_fairy", "rocket_warrior", "mill", "toon", "lifepoint_cost", "lifepoint_up", "get_power"]:
+			show_animation = true
+		elif effect[0] == "on_defend" and effect_name in ["debuff", "ehero_core"]:
+			show_animation = true
+		elif not effect[0] in ["special_description", "on_attack", "on_defend", "on_flip"]:
+			show_animation = true
+	
+	do_activation_animation(card_node, show_animation)
+	yield(self, "effect_animation_finished")
+	
+	#Increment the counter for Duel Reward once per activation
+	for effect in effects_to_run:
+		if effect[0] == type_of_activation:
+			GAME_LOGIC.get_node("player_logic").effect_count += 1
+			break
+	
+	#Resolve each effect in order
+	var had_activated_effect = card_node.this_card_flags.has_activated_effect
+	for effect in effects_to_run:
+		#Stop if a previous effect took this card off the field or changed it
+		if not card_node.is_visible() or card_node.this_card_id != card_id:
+			break
+		
+		multi_effect_card_id = card_id
+		multi_effect_current = effect
+		match effect[0]:
+			"on_summon":
+				card_node.this_card_flags.has_activated_effect = had_activated_effect #every listed on_summon effect gets to resolve once
+				extra_return_information = monster_on_summon(card_node)
+			"on_flip":
+				card_node.this_card_flags.has_activated_effect = had_activated_effect #every listed on_flip effect gets to resolve once
+				extra_return_information = monster_on_flip(card_node)
+			"on_attack":
+				var _discard = monster_on_attack(card_node)
+				extra_return_information = "on_attack"
+			"on_defend":
+				extra_return_information = monster_on_defend(card_node)
+		multi_effect_card_id = null
+		multi_effect_current = []
+	
+	#For Ritual Summoned monsters, check for their special effects
+	if card_node.this_card_flags.fusion_type == "ritual":
+		var transform_type_of_activation_in_ritual_condition = {
+			"on_attack" : "on_ritual_attack",
+			"on_defend" : "on_ritual_defend",
+		}
+		if transform_type_of_activation_in_ritual_condition.keys().has(type_of_activation):
+			ritual_effects_activation(card_node, transform_type_of_activation_in_ritual_condition[type_of_activation])
+	
+	#Force the card face up after it's effect activates
+	if card_node.this_card_flags.has_activated_effect and card_node.this_card_flags.is_facedown:
+		card_node.this_card_flags.is_facedown = false
+		card_node.update_card_information(card_node.this_card_id)
+	
+	#Return to the Duel with this info after the effects are executed
+	emit_signal("effect_fully_executed")
+	
+	return [type_of_effect_activated, extra_return_information]
+
+####################################################################################################
 # AUXILIARY
 ####################################################################################################
 func do_activation_animation(card_node : Node, force_animation = false):
@@ -133,7 +225,7 @@ func do_activation_animation(card_node : Node, force_animation = false):
 	$effect_visuals/visual_cardA/card_design/card_back.show()
 	#Gambiarra do caralho pra "não animar" e emitir o sinal direitinho no final
 	#var catch_on_flip = CardList.card_list[card_node.this_card_id].effect[0] == "on_flip" and was_flipped == true
-	if force_animation == true or not CardList.card_list[card_node.this_card_id].effect[0] in ["special_description", "on_attack", "on_defend", "on_flip"]: # or catch_on_flip == true
+	if force_animation == true or not CardList.has_multiple_effects(card_node.this_card_id) and not CardList.card_list[card_node.this_card_id].effect[0] in ["special_description", "on_attack", "on_defend", "on_flip"]: # or catch_on_flip == true
 		animation_timer = 0.2
 		SoundControl.play_sound("poc_effect")
 		$effect_visuals.show()
@@ -422,7 +514,10 @@ func equip_from_field_to_target(target_card_node : Node):
 	target_card_node.this_card_flags.is_facedown = false
 	target_card_node.update_card_information(target_card_node.this_card_id)
 	
-	if CardList.card_list[target_card_node.this_card_id].effect.size() > 0 and CardList.card_list[target_card_node.this_card_id].effect[0] in ["on_summon"] and target_card_node.this_card_flags.has_activated_effect == false:
+	if CardList.has_multiple_effects(target_card_node.this_card_id):
+		if CardList.has_effect(target_card_node.this_card_id, 0, ["on_summon"]) and target_card_node.this_card_flags.has_activated_effect == false:
+			call_effect(target_card_node, "on_summon")
+	elif CardList.card_list[target_card_node.this_card_id].effect.size() > 0 and CardList.card_list[target_card_node.this_card_id].effect[0] in ["on_summon"] and target_card_node.this_card_flags.has_activated_effect == false:
 		call_effect(target_card_node, CardList.card_list[target_card_node.this_card_id].effect[0])
 	
 	#Go back to regular main phase and FORCE the buttons to be shown
@@ -948,7 +1043,7 @@ func activate_trap(card_node : Node):
 ####################################################################################################
 func monster_on_summon(card_node : Node):
 	var card_id : String = card_node.this_card_id
-	var type_of_effect = CardList.card_list[card_id].effect[1]
+	var type_of_effect = own_effect(card_id)[1]
 	
 	#Do an initial check to see if this card isn't triggering it's effect for a second time
 	if card_node.this_card_flags.has_activated_effect == true:
@@ -1001,7 +1096,7 @@ func monster_on_summon(card_node : Node):
 		
 		"friends_power_up":
 			var friendly_type : String = CardList.card_list[card_id].type
-			var boost_value : int = CardList.card_list[card_id].effect[2]
+			var boost_value : int = own_effect(card_id)[2]
 			
 			var target_side_of_field = GAME_LOGIC.get_parent().get_node("duel_field/" + caller_and_target[0] + "_side_zones")
 			for i in range(5):
@@ -1015,7 +1110,7 @@ func monster_on_summon(card_node : Node):
 		
 		"castle_power_up": #Power up both Zombies and Fiends
 			var friendly_type = ["fiend", "zombie"]
-			var boost_value : int = CardList.card_list[card_id].effect[2]
+			var boost_value : int = own_effect(card_id)[2]
 			
 			var target_side_of_field = GAME_LOGIC.get_parent().get_node("duel_field/" + caller_and_target[0] + "_side_zones")
 			for i in range(5):
@@ -1030,7 +1125,7 @@ func monster_on_summon(card_node : Node):
 		"self_power_up":
 			#Get the value that will be used based on the [2] element of the card effect
 			var boost_value : int
-			match CardList.card_list[card_id].effect[2]:
+			match own_effect(card_id)[2]:
 				"same_attribute": 
 					var count_attribute_on_field : int = 0
 					var target_side_of_field = GAME_LOGIC.get_parent().get_node("duel_field/" + caller_and_target[0] + "_side_zones")
@@ -1074,7 +1169,7 @@ func monster_on_summon(card_node : Node):
 						if monster_target.is_visible() and monster_target.this_card_flags.is_facedown == false and CardList.card_list[monster_target.this_card_id].type == CardList.card_list[card_id].type and monster_target != card_node:
 							count_type_on_field += 1
 					
-					boost_value = CardList.card_list[card_id].effect[2] * count_type_on_field
+					boost_value = own_effect(card_id)[2] * count_type_on_field
 			
 			#Update the card itself
 			card_node.this_card_flags.atk_up += boost_value
@@ -1100,7 +1195,7 @@ func monster_on_summon(card_node : Node):
 				if monster_target.is_visible() and monster_target.this_card_flags.is_facedown == false and CardList.card_list[monster_target.this_card_id].count_as == count_as_type and monster_target != card_node:
 					count_as_on_field += 1
 			
-			boost_value = CardList.card_list[card_id].effect[2] * count_as_on_field
+			boost_value = own_effect(card_id)[2] * count_as_on_field
 			
 			#Update the card itself
 			card_node.this_card_flags.atk_up += boost_value
@@ -1116,7 +1211,7 @@ func monster_on_summon(card_node : Node):
 				if monster_target.is_visible() and monster_target != card_node:
 					monsters_on_field += 1
 			
-			var boost_value = CardList.card_list[card_id].effect[2] * monsters_on_field
+			var boost_value = own_effect(card_id)[2] * monsters_on_field
 			
 			#Update the card itself
 			card_node.this_card_flags.atk_up += boost_value
@@ -1133,7 +1228,7 @@ func monster_on_summon(card_node : Node):
 			
 			#Effect was simplified to just be Deck - Out of Deck * value
 			var card_count = 40 - int(current_deck_size)
-			var boost_value = card_count * CardList.card_list[card_id].effect[2]
+			var boost_value = card_count * own_effect(card_id)[2]
 			
 			#Update the card itself
 			card_node.this_card_flags.atk_up += boost_value
@@ -1161,7 +1256,7 @@ func monster_on_summon(card_node : Node):
 			
 			#Update the card itself
 			var boost_value = cards_removed * 500
-			match CardList.card_list[card_id].effect[2]:
+			match own_effect(card_id)[2]:
 				"atk": card_node.this_card_flags.atk_up += boost_value
 				"def": card_node.this_card_flags.def_up += boost_value
 			card_node.update_card_information(card_node.this_card_id)
@@ -1206,7 +1301,7 @@ func monster_on_summon(card_node : Node):
 		
 		#CARD DESTRUCTION TYPES OF EFFECT
 		"destroy_card":
-			var destruction_target = CardList.card_list[card_id].effect[2]
+			var destruction_target = own_effect(card_id)[2]
 			match destruction_target:
 				"all_enemy_monsters", "all_enemy_spelltraps":
 					var get_keyword = destruction_target.split("_")[2].trim_suffix("s") #returns 'monster' or 'spelltrap
@@ -1445,7 +1540,7 @@ func monster_on_summon(card_node : Node):
 			return "enemy flipped down"
 		
 		"jinzo":
-			var damage_value : int = CardList.card_list[card_node.this_card_id].effect[2]
+			var damage_value : int = own_effect(card_node.this_card_id)[2]
 			var number_of_cards_destroyed : int = 0
 			var target_side_of_field = GAME_LOGIC.get_parent().get_node("duel_field/" + caller_and_target[1] + "_side_zones")
 			
@@ -1544,7 +1639,7 @@ func monster_on_summon(card_node : Node):
 			return "white-horned dragon"
 		
 		"lifepoint_up":
-			var value = CardList.card_list[card_node.this_card_id].effect[2]
+			var value = own_effect(card_node.this_card_id)[2]
 			
 			#To GIVE lifepoints I have to pass a third extra parameter as true
 			GAME_LOGIC.change_lifepoints(caller_and_target[0], value, true)
@@ -1552,7 +1647,7 @@ func monster_on_summon(card_node : Node):
 			return "life up"
 		
 		"lifeup_monster_count", "damage_monster_count":
-			var value = CardList.card_list[card_node.this_card_id].effect[2]
+			var value = own_effect(card_node.this_card_id)[2]
 			
 			#Count how many monsters on caller side of the field
 			var number_of_monsters : int = 0
@@ -1563,13 +1658,13 @@ func monster_on_summon(card_node : Node):
 					number_of_monsters += 1
 			
 			#To GIVE lifepoints I have to pass a third extra parameter as true
-			var is_to_heal = CardList.card_list[card_node.this_card_id].effect[1] == "lifeup_monster_count" #smart way to reference it bellow
+			var is_to_heal = own_effect(card_node.this_card_id)[1] == "lifeup_monster_count" #smart way to reference it bellow
 			GAME_LOGIC.change_lifepoints(caller_and_target[int(!is_to_heal)], value * number_of_monsters, is_to_heal)
 			
 			return "Is to Heal: " + String(is_to_heal)
 		
 		"mill":
-			var card_quantity = CardList.card_list[card_node.this_card_id].effect[2]
+			var card_quantity = own_effect(card_node.this_card_id)[2]
 			
 			#Get the Deck reference
 			var target_is = caller_and_target[1]
@@ -1590,8 +1685,8 @@ func monster_on_summon(card_node : Node):
 			return String(cards_removed)
 		
 		"summon_pharaoh":
-			var friend_card_id_1 = String(CardList.card_list[card_node.this_card_id].effect[2]).pad_zeros(5)
-			var friend_card_id_2 = String(CardList.card_list[card_node.this_card_id].effect[3]).pad_zeros(5)
+			var friend_card_id_1 = String(own_effect(card_node.this_card_id)[2]).pad_zeros(5)
+			var friend_card_id_2 = String(own_effect(card_node.this_card_id)[3]).pad_zeros(5)
 			
 			#Summon one friend on field
 			var target_side_of_field = GAME_LOGIC.get_parent().get_node("duel_field/" + caller_and_target[0] + "_side_zones")
@@ -1699,7 +1794,7 @@ func monster_on_summon(card_node : Node):
 		
 		"get_atk_from_field":
 			var target_side_of_field = GAME_LOGIC.get_parent().get_node("duel_field/" + caller_and_target[0] + "_side_zones")
-			var type_of_count = CardList.card_list[card_node.this_card_id].effect[2] #sum, level
+			var type_of_count = own_effect(card_node.this_card_id)[2] #sum, level
 			
 			var final_atk_gain = 0
 			for i in range(5):
@@ -1733,7 +1828,7 @@ func monster_on_summon(card_node : Node):
 			
 			#Effect was simplified to just be Deck - Out of Deck * value
 			var card_count = 40 - int(current_deck_size)
-			var debuff_value = card_count * CardList.card_list[card_node.this_card_id].effect[2]
+			var debuff_value = card_count * own_effect(card_node.this_card_id)[2]
 			
 			var target_side_of_field = GAME_LOGIC.get_parent().get_node("duel_field/" + caller_and_target[1] + "_side_zones")
 			for i in range(5):
@@ -1745,7 +1840,7 @@ func monster_on_summon(card_node : Node):
 			return "debuffed for gy"
 			
 		"summon_friend":
-			var summon = String(CardList.card_list[card_node.this_card_id].effect[2]).pad_zeros(5)
+			var summon = String(own_effect(card_node.this_card_id)[2]).pad_zeros(5)
 			
 			#Summon one friend on field
 			var target_side_of_field = GAME_LOGIC.get_parent().get_node("duel_field/" + caller_and_target[0] + "_side_zones")
@@ -1768,7 +1863,7 @@ func monster_on_summon(card_node : Node):
 	return card_id #generic return
 
 func monster_on_flip(card_node : Node):
-	var type_of_effect = CardList.card_list[card_node.this_card_id].effect[1]
+	var type_of_effect = own_effect(card_node.this_card_id)[1]
 	
 	#Do an initial check to see if this card isn't triggering it's effect for a second time
 	if card_node.this_card_flags.has_activated_effect == true:
@@ -1786,7 +1881,7 @@ func monster_on_flip(card_node : Node):
 	#THE EFFECTS LOGIC
 	match type_of_effect:
 		"destroy_card":
-			var destruction_target = CardList.card_list[card_node.this_card_id].effect[2]
+			var destruction_target = own_effect(card_node.this_card_id)[2]
 			match destruction_target:
 				"random_spelltrap", "random_monster":
 					var list_of_targets : Array = []
@@ -1841,13 +1936,13 @@ func monster_on_flip(card_node : Node):
 					return "destroyed everything"
 		
 		"lifepoint_up":
-			var value : int = CardList.card_list[card_node.this_card_id].effect[2]
+			var value : int = own_effect(card_node.this_card_id)[2]
 			GAME_LOGIC.change_lifepoints(caller_and_target[0], value, true)
 			
 			return String(value)
 		
 		"mill":
-			var card_quantity = CardList.card_list[card_node.this_card_id].effect[2]
+			var card_quantity = own_effect(card_node.this_card_id)[2]
 			
 			#Get the Deck reference
 			var target_is = caller_and_target[1]
@@ -1896,7 +1991,7 @@ func monster_on_flip(card_node : Node):
 
 func monster_on_attack(card_node : Node):
 	var caller_and_target : Array = get_caller_and_target(card_node) #[caller, target]
-	var type_of_effect = CardList.card_list[card_node.this_card_id].effect[1]
+	var type_of_effect = own_effect(card_node.this_card_id)[1]
 	
 	match type_of_effect:
 		"anti_flip", "ignore_spelltrap", "piercing", "can_direct":
@@ -1973,7 +2068,7 @@ func monster_on_attack(card_node : Node):
 			return "both monsters removed"
 		
 		"lifepoint_cost", "lifepoint_up":
-			var value : int = CardList.card_list[card_node.this_card_id].effect[2]
+			var value : int = own_effect(card_node.this_card_id)[2]
 			
 			var get_keyword = type_of_effect.split("_")[1] #returns 'cost' or 'up'
 			var is_up = get_keyword == "up"
@@ -1988,7 +2083,7 @@ func monster_on_attack(card_node : Node):
 			return "life changed"
 		
 		"burn":
-			var value = CardList.card_list[card_node.this_card_id].effect[2]
+			var value = own_effect(card_node.this_card_id)[2]
 			var final_value : int = 0
 			match value:
 				"enemy_atk":
@@ -2017,7 +2112,7 @@ func monster_on_attack(card_node : Node):
 			return "burn damage"
 		
 		"mill":
-			var card_quantity = CardList.card_list[card_node.this_card_id].effect[2]
+			var card_quantity = own_effect(card_node.this_card_id)[2]
 			
 			#Get the Deck reference
 			var target_is = caller_and_target[1]
@@ -2038,7 +2133,7 @@ func monster_on_attack(card_node : Node):
 			return String(cards_removed)
 		
 		"get_power": #each time the monster attack it is powered up
-			var atk_boost_value = CardList.card_list[card_node.this_card_id].effect[2]
+			var atk_boost_value = own_effect(card_node.this_card_id)[2]
 			card_node.this_card_flags.atk_up += atk_boost_value
 			card_node.update_card_information(card_node.this_card_id)
 			
@@ -2075,14 +2170,14 @@ func monster_on_attack(card_node : Node):
 	return "generic return" #for breaking prevention
 
 func monster_on_defend(card_node : Node):
-	var type_of_effect = CardList.card_list[card_node.this_card_id].effect[1]
+	var type_of_effect = own_effect(card_node.this_card_id)[1]
 	match type_of_effect:
 		#Effects handled by Battle Logic
 		"cant_die", "no_damage", "return_damage": pass
 		
 		#Effects that happen at the start of battle
 		"debuff":
-			var debuff_value : int = CardList.card_list[card_node.this_card_id].effect[2]
+			var debuff_value : int = own_effect(card_node.this_card_id)[2]
 			
 			var get_attacker_monster = GAME_LOGIC.card_ready_to_attack
 			if get_attacker_monster != null:

@@ -32,10 +32,13 @@ var fusion_friends = {
 var types_reference = ["aqua", "beast", "beast-warrior", "cyberse", "dinosaur", "dragon", "fairy", "fiend", "fish", "illusion", "insect", "machine", "plant", "psychic", "pyro", "reptile", "rock", "sea serpent", "spellcaster", "thunder", "warrior", "winged beast", "wyrm", "zombie"]
 var attribute_reference = ["dark", "divine", "earth", "fire", "light", "water", "wind"]
 
-func get_card_text(card_id : String):
+func get_card_text(card_id : String, single_effect = null): #'single_effect' is only used for cards with multiple effects, to get the text line of one of them
 	#Initialize the variable to be return at the end. By default, it displays an error message that should be properply substituted
 	var full_card_text : String = GameLanguage.description_error[PlayerData.game_language]
 	var card_on_CardList = CardList.card_list[card_id]
+	if single_effect != null:
+		card_on_CardList = card_on_CardList.duplicate()
+		card_on_CardList.effect = single_effect
 	var line1 : String
 	var line2 : String
 	
@@ -44,8 +47,16 @@ func get_card_text(card_id : String):
 		var correct_language_count_as_type = GameLanguage.types[card_on_CardList.count_as][PlayerData.game_language]
 		line2 = GameLanguage.count_as_part1[PlayerData.game_language] + correct_language_count_as_type + GameLanguage.count_as_part2[PlayerData.game_language]
 	
+	#MULTIPLE EFFECTS: one line per effect, in the order they are listed on the card
+	if single_effect == null and CardList.has_multiple_effects(card_id):
+		get_node("../card_text/toggle_img_txt").hide()
+		var effect_lines = PoolStringArray()
+		for effect in CardList.get_effects(card_id):
+			effect_lines.append(get_card_text(card_id, effect))
+		line1 = effect_lines.join("\n")
+	
 	#WITHOUT EFFECT: [card_type] can fuse with [fusion_friends]
-	if card_on_CardList.effect.size() == 0:
+	elif card_on_CardList.effect.size() == 0:
 		var ignored_ids = ["01810", "01811", "01812", "01813", "01814"]  # example IDs to ignore
 		if card_id in ignored_ids:
 			line1 = "Get all 5 Forbidden One pieces in your hand and you win the duel."
@@ -304,6 +315,10 @@ func get_card_text(card_id : String):
 							var value = String(card_on_CardList.effect[2])
 							line1 = GameLanguage.on_summon_first[PlayerData.game_language] + GameLanguage.debuff_for_graveyard.part1[PlayerData.game_language] + value + GameLanguage.debuff_for_graveyard.part2[PlayerData.game_language]
 						
+	
+	#When asked for the text of one effect of a card with multiple effects, that's all that's needed
+	if single_effect != null:
+		return line1
 	
 	#For ritual summoned monsters on the field, make their line2 be their "secret ritual effect"
 	var is_line2_ritual = false

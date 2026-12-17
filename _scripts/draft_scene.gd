@@ -132,8 +132,11 @@ func build_intro_screen():
 		"won":
 			last_text = DraftMode.text("champion")
 		"lost":
-			var opponent = DraftMode.get_current_opponent()
-			last_text = DraftMode.text("defeat") + " - " + DraftMode.npc_display_name(String(opponent.get("name", "")))
+			if DraftMode.was_retired():
+				last_text = DraftMode.text("last_draft") + ": " + DraftMode.text("retired")
+			else:
+				var opponent = DraftMode.get_current_opponent()
+				last_text = DraftMode.text("defeat") + " - " + DraftMode.npc_display_name(String(opponent.get("name", "")))
 	if last_text != "":
 		var last = DraftUI.label(last_text, 20, false, Color(0.8, 0.8, 0.8))
 		last.align = Label.ALIGN_CENTER
@@ -247,9 +250,15 @@ func build_picking_screen():
 	deck_subheader.rect_position = Vector2(12, 38)
 	deck_subheader.rect_size = Vector2(306, 20)
 	deck_panel.add_child(deck_subheader)
-	deck_list = DraftUI.deck_list(Rect2(8, 64, 314, 453))
+	deck_list = DraftUI.deck_list(Rect2(8, 64, 314, 391))
 	deck_list.connect("item_selected", self, "_on_deck_item_selected")
 	deck_panel.add_child(deck_list)
+	
+	#Give up on this draft (asks first)
+	var retire_button = DraftUI.button(DraftMode.text("retire"), Vector2(290, 50), 26)
+	retire_button.rect_position = Vector2(17, 462)
+	retire_button.connect("pressed", self, "_on_retire_pressed")
+	deck_panel.add_child(retire_button)
 
 	#Shown while the NPCs draft their decks after the last pick
 	busy_label = DraftUI.label(DraftMode.text("preparing"), 34, true, DraftUI.GOLD)
@@ -355,3 +364,18 @@ func _on_back_pressed():
 	SoundControl.play_sound("poc_decide")
 	#Nothing to save here: every pick is saved the moment it's made
 	$scene_transitioner.scene_transition("main_menu")
+
+#---------------------------------------------------------------------------------------------------
+func _on_retire_pressed():
+	if busy:
+		return
+	SoundControl.play_sound("poc_decide")
+	DraftUI.confirm_popup($overlay, DraftMode.text("retire_confirm"), DraftMode.text("retire"), DraftMode.text("cancel"), self, "_on_retire_confirmed")
+
+func _on_retire_confirmed():
+	if busy:
+		return
+	busy = true
+	SoundControl.play_sound("poc_decide")
+	DraftMode.retire()
+	$scene_transitioner.scene_transition("draft_scene") #back to the Draft start screen

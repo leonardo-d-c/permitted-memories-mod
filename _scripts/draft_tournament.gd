@@ -106,9 +106,17 @@ func build_screen():
 	deck_subheader.rect_position = Vector2(12, 38)
 	deck_subheader.rect_size = Vector2(306, 20)
 	deck_panel.add_child(deck_subheader)
-	deck_list = DraftUI.deck_list(Rect2(8, 64, 314, 453))
+	var still_playing = DraftMode.get_state() == "tournament"
+	deck_list = DraftUI.deck_list(Rect2(8, 64, 314, 391 if still_playing else 453))
 	deck_list.connect("item_selected", self, "_on_deck_item_selected", [false])
 	deck_panel.add_child(deck_list)
+	
+	#Give up on this draft between duels (asks first)
+	if still_playing:
+		var retire_button = DraftUI.button(DraftMode.text("retire"), Vector2(290, 50), 26)
+		retire_button.rect_position = Vector2(17, 462)
+		retire_button.connect("pressed", self, "_on_retire_pressed")
+		deck_panel.add_child(retire_button)
 	deck_list_ids = DraftUI.fill_deck_list(deck_list, s.get("player_deck", []), s.get("player_deck_rarity", []))
 
 #Opponent faces, names and status
@@ -300,3 +308,18 @@ func _on_deck_item_selected(index : int, from_reward : bool):
 	SoundControl.play_sound("poc_cursor")
 	info_proxy.this_card_id = ids[index]
 	card_info_box.update_user_interface(info_proxy)
+
+#---------------------------------------------------------------------------------------------------
+func _on_retire_pressed():
+	if busy:
+		return
+	SoundControl.play_sound("poc_decide")
+	DraftUI.confirm_popup($overlay, DraftMode.text("retire_confirm"), DraftMode.text("retire"), DraftMode.text("cancel"), self, "_on_retire_confirmed")
+
+func _on_retire_confirmed():
+	if busy:
+		return
+	busy = true
+	SoundControl.play_sound("poc_decide")
+	DraftMode.retire()
+	$scene_transitioner.scene_transition("draft_scene") #back to the Draft start screen

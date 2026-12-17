@@ -623,6 +623,26 @@ func record_duel_result(player_won : bool):
 		s.state = "lost"
 	save_now()
 
+#The player gives up on the draft (picking or between duels). It ends like a loss: no reward,
+#the drafted deck and the opponents are thrown away, and a new draft can be started.
+func retire() -> bool:
+	if not is_in_progress():
+		return false
+	var s = session()
+	s.state = "lost"
+	s.retired = true
+	s.in_duel = false
+	s.last_result = ""
+	s.options = []
+	s.options_rarity = []
+	s.opponents = []
+	s.opponent_index = 0
+	save_now()
+	return true
+
+func was_retired() -> bool:
+	return bool(session().get("retired", false))
+
 #The results screen of the last duel was seen
 func acknowledge_result():
 	var s = session()

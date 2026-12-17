@@ -538,6 +538,26 @@ var draft_mode = {
 	"abandon_hint" : {
 		"en" : "Your progress is saved after every pick and duel.",
 		"pt" : "Seu progresso é salvo a cada escolha e duelo."
+	},
+	"retire" : {
+		"en" : "Retire",
+		"pt" : "Desistir"
+	},
+	"retire_confirm" : {
+		"en" : "Retire from this draft?\nYou'll lose your drafted deck and won't get any reward.",
+		"pt" : "Desistir deste draft?\nVocê perderá o deck do draft e não ganhará nenhuma recompensa."
+	},
+	"cancel" : {
+		"en" : "Cancel",
+		"pt" : "Cancelar"
+	},
+	"last_draft" : {
+		"en" : "Last draft",
+		"pt" : "Último draft"
+	},
+	"retired" : {
+		"en" : "Retired",
+		"pt" : "Desistiu"
 	}
 }
 

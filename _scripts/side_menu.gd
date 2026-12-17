@@ -6,13 +6,15 @@ var position_out = Vector2(-310,0)
 var list_of_fusions_in_this_duel = [] #populated by player_logic and enemy_logic when they do fusions
 
 func _ready():
-	#Only show the Speed Up and forfeit button if it's a Free Duel. TUDO TEM LIMITE NESSA BUDEGA.
-	if PlayerData.scene_to_return_after_duel != "free_duel":
+	#Only show the Speed Up and forfeit button in Free Duels and Draft Mode duels. TUDO TEM LIMITE NESSA BUDEGA.
+	#In Draft Mode, forfeiting counts as a loss and ends the draft tournament (see draft_mode.gd)
+	var has_speed_and_forfeit = PlayerData.scene_to_return_after_duel in ["free_duel", "draft_tournament"]
+	if not has_speed_and_forfeit:
 		$top_row/buttons.hide()
 		Engine.set_time_scale(1.0) #just to be safe
 	
-	#Start free duels with the registered speed up
-	if PlayerData.scene_to_return_after_duel == "free_duel":
+	#Start these duels with the registered speed up
+	if has_speed_and_forfeit:
 		Engine.set_time_scale(PlayerData.registered_freeduel_speed)
 		$top_row/buttons/button_speed/label.text = String(PlayerData.registered_freeduel_speed) + "X"
 	

@@ -25143,5 +25143,19 @@ const card_list = {
 	  "des_counterblow"
 	],
 	"passcode": "39131963"
+  },
+  "01976": {
+	"card_name": "Underworld Goddess of the Closed World",
+	"attribute": "light",
+	"level": 0,
+	"atk": 3000,
+	"def": 0,
+	"type": "spellcaster",
+	"count_as": "link",
+	"effect": [
+		"on_summon",
+		"ignore_effects"
+	],
+	"passcode": "98127546"
   }
 }

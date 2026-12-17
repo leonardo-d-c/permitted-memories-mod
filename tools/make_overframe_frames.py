@@ -10,7 +10,7 @@ The overlay keeps only the card's outer border and the name / text / ATK-DEF box
 monster frame, with the type's colour texture behind those boxes, so the rest of the card is art.
 """
 import os
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 DESIGN = "_resources/card_design/"
 OUT = DESIGN + "overframe/"
@@ -28,24 +28,28 @@ TYPES = {
     "token":   ("texture_gray.png",   "frame_monster.png"),
 }
 
-# Boxes that stay on top of the art, in frame pixels (x0, y0, x1, y1)
+# Boxes that stay on top of the art, in frame pixels (x0, y0, x1, y1), with how opaque the type colour is.
+# The name bar is mostly see-through so it blends with the art (the gold name has its own outline).
 BOXES = [
-    (32, 26, 318, 83),    # card name
-    (31, 397, 200, 469),  # text box
-    (203, 397, 319, 469), # ATK / DEF
+    ((32, 26, 318, 83), 0.40),    # card name
+    ((31, 397, 200, 469), 0.90),  # text box
+    ((203, 397, 319, 469), 0.90), # ATK / DEF
 ]
-BOX_OPACITY = 0.90
+NAME_BAR_BEVEL_OPACITY = 0.55  # the name bar's light bevel, toned down for the same reason
 # Inside this rect the frame is dropped (outside it is the card's outer border)
 INNER = (22, 24, 328, 480)
 # Where the 329x480 background texture lands on the frame (card_design: frame is scaled 1.01)
 TEX_POS, TEX_SIZE = (11, 12), (326, 476)
 
 
-def box_mask(grow=0, radius=6):
+def box_mask(grow=0, radius=6, use_opacity=False, only=None):
     m = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(m)
-    for x0, y0, x1, y1 in BOXES:
-        d.rounded_rectangle((x0 - grow, y0 - grow, x1 + grow, y1 + grow), radius + grow, fill=255)
+    for i, ((x0, y0, x1, y1), opacity) in enumerate(BOXES):
+        if only is not None and i not in only:
+            continue
+        value = int(255 * opacity) if use_opacity else 255
+        d.rounded_rectangle((x0 - grow, y0 - grow, x1 + grow, y1 + grow), radius + grow, fill=value)
     return m
 
 
@@ -58,23 +62,27 @@ def ring_mask():
 def build(texture, frame_file):
     frame = Image.open(DESIGN + frame_file).convert("RGBA")
     tex = Image.open(DESIGN + texture).convert("RGBA").resize(TEX_SIZE, Image.LANCZOS)
-    boxes = box_mask().filter(ImageFilter.GaussianBlur(0.8))
+    boxes = box_mask().filter(ImageFilter.GaussianBlur(0.8))  # where the frame is kept
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
-    # soft shadow so the boxes read well on top of any art
-    shadow = box_mask(grow=3).filter(ImageFilter.GaussianBlur(4)).point(lambda v: int(v * 0.55))
+    # soft shadow so the boxes read well on top of any art (lighter one for the name bar)
+    shadow = box_mask(grow=3, only=[1, 2]).filter(ImageFilter.GaussianBlur(4)).point(lambda v: int(v * 0.55))
+    name_shadow = box_mask(grow=1, only=[0]).filter(ImageFilter.GaussianBlur(6)).point(lambda v: int(v * 0.30))
+    shadow = ImageChops.lighter(shadow, name_shadow)
     out.alpha_composite(Image.merge("RGBA", (*[Image.new("L", (W, H), 0)] * 3, shadow)))
 
     # type colour behind the boxes
     fill = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     fill.paste(tex, TEX_POS)
-    fill.putalpha(boxes.point(lambda v: int(v * BOX_OPACITY)))
+    fill.putalpha(box_mask(use_opacity=True).filter(ImageFilter.GaussianBlur(0.8)))
     out.alpha_composite(fill)
 
     # the frame's own bevels / text box art, only inside the boxes, plus the outer border
     keep = Image.composite(Image.new("L", (W, H), 255), boxes, ring_mask())
     fr = frame.copy()
     fr.putalpha(Image.composite(frame.getchannel("A"), Image.new("L", (W, H), 0), keep))
+    name_area = box_mask(only=[0])
+    fr.putalpha(Image.composite(fr.getchannel("A").point(lambda v: int(v * NAME_BAR_BEVEL_OPACITY)), fr.getchannel("A"), name_area))
     out.alpha_composite(fr)
     return out
 

@@ -151,12 +151,16 @@ func get_card_text(card_id : String, single_effect = null): #'single_effect' is 
 		elif card_on_CardList.type == "trap":
 			match card_on_CardList.effect[0]:
 				#Battle interrupters
-				"negate_attacker", "mirror_force", "magic_cylinder", "ring_of_destruction", "copy_as_token", "transform_in_token", "fire_darts", "enchanted_javelin", "torrential_tribute": #looks for it's own identifier in the language list
+				"negate_attacker", "mirror_force", "magic_cylinder", "ring_of_destruction", "copy_as_token", "transform_in_token", "fire_darts", "enchanted_javelin", "torrential_tribute", "pyramid_of_light", "des_counterblow": #looks for it's own identifier in the language list
 					line1 = GameLanguage[card_on_CardList.effect[0]][PlayerData.game_language]
 				#Non-battle interrupters
 				"fortify_tokens", "waboku", "gift_of_elf", "reveal_face_down": #looks for it's own identifier in the language list + extra info about not interrupting battle
 					line1 = GameLanguage[card_on_CardList.effect[0]][PlayerData.game_language] + GameLanguage.trap_non_interrupt_extra_text[PlayerData.game_language]
 				#Effects that have variants
+				"soul_drain", "soul_absorption", "chthonian_blast": #the effect's number goes between the two parts of the text
+					line1 = GameLanguage[card_on_CardList.effect[0]].part1[PlayerData.game_language] + String(card_on_CardList.effect[1]) + GameLanguage[card_on_CardList.effect[0]].part2[PlayerData.game_language]
+				"nutrient_z":
+					line1 = GameLanguage.nutrient_z.part1[PlayerData.game_language] + String(card_on_CardList.effect[1]) + GameLanguage.nutrient_z.part2[PlayerData.game_language] + String(card_on_CardList.effect[2]) + GameLanguage.nutrient_z.part3[PlayerData.game_language]
 				"destroy_attacker":
 					line1 = GameLanguage.destroy_attacker.basic_destroy[PlayerData.game_language] + "."
 					if card_on_CardList.effect[1] != 9999:

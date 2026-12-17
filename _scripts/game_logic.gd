@@ -22,6 +22,11 @@ func effect_activation(card_node : Node, type_of_activation : String, only_names
 	return effect_return 
 
 func check_for_trap_cards(attacking_card : Node):
+	#Pyramid of Light: against a Divine attacker it goes first, even past ignore_spelltrap / ignore_effects_gods
+	var pyramid_of_light = find_pyramid_of_light(attacking_card)
+	if pyramid_of_light != null:
+		return pyramid_of_light
+	
 	#If the attacking has the ignore_spelltrap effect, return null
 	if ((CardList.has_effect(attacking_card.this_card_id, 1, ["ignore_spelltrap"])) if CardList.has_multiple_effects(attacking_card.this_card_id) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] == "ignore_spelltrap")):
 		return null
@@ -37,8 +42,23 @@ func check_for_trap_cards(attacking_card : Node):
 	for i in range(5):
 		var card_to_check = side_to_check.get_node("spelltrap_" + String(i))
 		if card_to_check.is_visible() and CardList.card_list[card_to_check.this_card_id].attribute == "trap":
+			if CardList.card_list[card_to_check.this_card_id].effect[0] == "pyramid_of_light":
+				continue #Pyramid of Light stays set unless the attacker is Divine (handled above)
 			return card_to_check #Node
 	
+	return null
+
+func find_pyramid_of_light(attacking_card : Node):
+	if CardList.card_list[attacking_card.this_card_id].attribute != "divine":
+		return null
+	var trap_side : String = "enemy"
+	if attacking_card.get_parent().get_name().find("player") != 0:
+		trap_side = "player"
+	var side_to_check = get_node("../duel_field/" + trap_side + "_side_zones")
+	for i in range(5):
+		var card_to_check = side_to_check.get_node("spelltrap_" + String(i))
+		if card_to_check.is_visible() and CardList.card_list[card_to_check.this_card_id].attribute == "trap" and CardList.card_list[card_to_check.this_card_id].effect[0] == "pyramid_of_light":
+			return card_to_check
 	return null
 
 #------------------------------------------------------------------------------

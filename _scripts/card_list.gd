@@ -25060,5 +25060,88 @@ const card_list = {
 	  3
 	],
 	"passcode": "72302403"
+  },
+  "01970": {
+	"card_name": "Pyramid of Light",
+	"attribute": "trap",
+	"level": null,
+	"atk": null,
+	"def": null,
+	"type": "trap",
+	"count_as": null,
+	"effect": [
+	  "pyramid_of_light"
+	],
+	"passcode": "53569894"
+  },
+  "01971": {
+	"card_name": "Soul Drain",
+	"attribute": "trap",
+	"level": null,
+	"atk": null,
+	"def": null,
+	"type": "trap",
+	"count_as": null,
+	"effect": [
+	  "soul_drain",
+	  1000
+	],
+	"passcode": "73599290"
+  },
+  "01972": {
+	"card_name": "Soul Absorption",
+	"attribute": "trap",
+	"level": null,
+	"atk": null,
+	"def": null,
+	"type": "trap",
+	"count_as": null,
+	"effect": [
+	  "soul_absorption",
+	  300
+	],
+	"passcode": "68073522"
+  },
+  "01973": {
+	"card_name": "Nutrient Z",
+	"attribute": "trap",
+	"level": null,
+	"atk": null,
+	"def": null,
+	"type": "trap",
+	"count_as": null,
+	"effect": [
+	  "nutrient_z",
+	  3000,
+	  350
+	],
+	"passcode": "29267084"
+  },
+  "01974": {
+	"card_name": "Chthonian Blast",
+	"attribute": "trap",
+	"level": null,
+	"atk": null,
+	"def": null,
+	"type": "trap",
+	"count_as": null,
+	"effect": [
+	  "chthonian_blast",
+	  350
+	],
+	"passcode": "18271561"
+  },
+  "01975": {
+	"card_name": "Des Counterblow",
+	"attribute": "trap",
+	"level": null,
+	"atk": null,
+	"def": null,
+	"type": "trap",
+	"count_as": null,
+	"effect": [
+	  "des_counterblow"
+	],
+	"passcode": "39131963"
   }
 }

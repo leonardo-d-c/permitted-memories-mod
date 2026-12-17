@@ -185,6 +185,13 @@ func enemy_choosing_card_to_play():
 			#Sword of Revealing Light: COM is behind on the field, so stop the player's attacks for a while
 			if not GAME_LOGIC.is_attack_locked("player"):
 				acceptable_agressive_spelltraps.push_front("Sword of Revealing Light")
+			#New attacker-destroying traps
+			acceptable_agressive_spelltraps.append_array(["Soul Drain", "Soul Absorption", "Nutrient Z", "Chthonian Blast", "Des Counterblow"])
+			#Pyramid of Light only matters if the player has a Divine monster out
+			for player_monster in player_monster_list:
+				if CardList.card_list[player_monster.this_card_id].attribute == "divine":
+					acceptable_agressive_spelltraps.push_front("Pyramid of Light")
+					break
 			
 			for card in enemy_hand: #cards are 'id : String' while in 'enemy_hand'
 				if CardList.card_list[card].attribute in ["spell", "trap"] and CardList.card_list[card].card_name in acceptable_agressive_spelltraps:

@@ -1034,6 +1034,36 @@ func activate_trap(card_node : Node):
 				current_defender.this_card_flags[status_to_increase] += 500
 				current_defender.update_card_information(current_defender.this_card_id)
 		
+		#NEW TRAPS: all of these destroy the attacker. Read its ATK and Level before destroying it, since destroying wipes the node
+		"pyramid_of_light": #only ever chosen against Divine attackers (see check_for_trap_cards), ignores ignore_effects_gods
+			GAME_LOGIC.destroy_a_card(current_attacker)
+		
+		"soul_drain": #destroy the attacker and gain a flat amount of LP
+			GAME_LOGIC.destroy_a_card(current_attacker)
+			GAME_LOGIC.change_lifepoints(caller_and_target[0], CardList.card_list[card_node.this_card_id].effect[1], true)
+		
+		"soul_absorption": #destroy the attacker and gain LP for each of its Level stars
+			var attacker_level = trap_attacker_level(current_attacker)
+			GAME_LOGIC.destroy_a_card(current_attacker)
+			GAME_LOGIC.change_lifepoints(caller_and_target[0], CardList.card_list[card_node.this_card_id].effect[1] * attacker_level, true)
+		
+		"chthonian_blast": #destroy the attacker and burn the attacker's owner for each of its Level stars
+			var attacker_level = trap_attacker_level(current_attacker)
+			GAME_LOGIC.destroy_a_card(current_attacker)
+			GAME_LOGIC.change_lifepoints(caller_and_target[1], CardList.card_list[card_node.this_card_id].effect[1] * attacker_level)
+		
+		"nutrient_z": #destroy the attacker; if its ATK was at least effect[1], also burn effect[2] for each of its Level stars
+			var attacker_attack = int(current_attacker.get_node("card_design/monster_features/atk_def/atk").text)
+			var attacker_level = trap_attacker_level(current_attacker)
+			GAME_LOGIC.destroy_a_card(current_attacker)
+			if attacker_attack >= CardList.card_list[card_node.this_card_id].effect[1]:
+				GAME_LOGIC.change_lifepoints(caller_and_target[1], CardList.card_list[card_node.this_card_id].effect[2] * attacker_level)
+		
+		"des_counterblow": #destroy the attacker and burn half of its current ATK
+			var attacker_attack = int(current_attacker.get_node("card_design/monster_features/atk_def/atk").text)
+			GAME_LOGIC.destroy_a_card(current_attacker)
+			GAME_LOGIC.change_lifepoints(caller_and_target[1], int(attacker_attack / 2))
+		
 		"reveal_face_down": #flip monsters that are face down, without calling their effects
 			var target_side_of_field = GAME_LOGIC.get_parent().get_node("duel_field/" + caller_and_target[1] + "_side_zones")
 			for i in range(5):
@@ -1043,6 +1073,13 @@ func activate_trap(card_node : Node):
 					card_being_checked.update_card_information(card_being_checked.this_card_id)
 	
 	return "trapped!"
+
+#The printed Level of the attacking monster (0 if it has none)
+func trap_attacker_level(attacker : Node) -> int:
+	var level = CardList.card_list[attacker.this_card_id].level
+	if typeof(level) != TYPE_INT and typeof(level) != TYPE_REAL:
+		return 0
+	return int(level)
 
 ####################################################################################################
 # MONSTER CARDS

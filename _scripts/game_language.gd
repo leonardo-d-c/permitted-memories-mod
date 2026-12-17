@@ -1020,6 +1020,58 @@ var ring_of_destruction = {
 	"en" : "Destroy the opposing attacking Monster and deals Life Point Damage to the attacker equal to that monster's ATK.",
 	"pt" : "Destrói o Monstro adversário atacante e reduz os Pontos de Vida do atacante pelo ATK desse monstro."
 }
+var pyramid_of_light = {
+	"en" : "Destroy an opposing attacking Divine Monster, even one that ignores effects. Only activates against Divine Monsters.",
+	"pt" : "Destrói um Monstro Divino adversário atacante, mesmo um que ignora efeitos. Só ativa contra Monstros Divinos."
+}
+var soul_drain = {
+	"part1" : {
+		"en" : "Destroy the opposing attacking Monster and gain ",
+		"pt" : "Destrói o Monstro adversário atacante e ganha "
+	},
+	"part2" : {
+		"en" : " Life Points.",
+		"pt" : " Pontos de Vida."
+	},
+}
+var soul_absorption = {
+	"part1" : {
+		"en" : "Destroy the opposing attacking Monster and gain ",
+		"pt" : "Destrói o Monstro adversário atacante e ganha "
+	},
+	"part2" : {
+		"en" : " Life Points for each Level star it has.",
+		"pt" : " Pontos de Vida para cada estrela de Nível dele."
+	},
+}
+var chthonian_blast = {
+	"part1" : {
+		"en" : "Destroy the opposing attacking Monster and your opponent loses ",
+		"pt" : "Destrói o Monstro adversário atacante e seu oponente perde "
+	},
+	"part2" : {
+		"en" : " Life Points for each Level star it has.",
+		"pt" : " Pontos de Vida para cada estrela de Nível dele."
+	},
+}
+var nutrient_z = {
+	"part1" : {
+		"en" : "Destroy the opposing attacking Monster. If it had ",
+		"pt" : "Destrói o Monstro adversário atacante. Se ele tinha "
+	},
+	"part2" : {
+		"en" : " or more ATK, your opponent also loses ",
+		"pt" : " ou mais de ATK, seu oponente também perde "
+	},
+	"part3" : {
+		"en" : " Life Points for each Level star it has.",
+		"pt" : " Pontos de Vida para cada estrela de Nível dele."
+	},
+}
+var des_counterblow = {
+	"en" : "Destroy the opposing attacking Monster and your opponent loses Life Points equal to half of its ATK.",
+	"pt" : "Destrói o Monstro adversário atacante e seu oponente perde Pontos de Vida iguais à metade do ATK dele."
+}
 var destroy_attacker = {
 	"basic_destroy" : {
 		"en" : "Destroy the opposing attacking Monster",

@@ -25115,7 +25115,7 @@ const card_list = {
 	  3000,
 	  350
 	],
-	"passcode": "29267084"
+	"passcode": "29389368"
   },
   "01974": {
 	"card_name": "Chthonian Blast",

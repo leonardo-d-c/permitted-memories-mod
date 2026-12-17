@@ -11,7 +11,7 @@ const RARITY_COLORS = {
 	"R"  : Color(0.45, 0.75, 1.0),
 	"SR" : Color(1.0, 0.82, 0.3),
 	"UR" : Color(1.0, 0.45, 0.95),
-	"MR" : Color(1.0, 0.62, 0.12),
+	"MR" : Color(1.0, 0.32, 0.32),
 }
 const RARITY_NAMES = {
 	"C"  : {"en" : "Common", "pt" : "Comum"},

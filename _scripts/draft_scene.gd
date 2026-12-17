@@ -110,18 +110,20 @@ func build_intro_screen():
 	var total = 0.0
 	for rarity in DraftMode.RARITIES:
 		total += max(0.0, float(weights.get(rarity, 0)))
-	var x = 85
+	#One column per rarity, spread evenly across the panel (800 wide, 20 of margin on each side)
+	var column_width = 760.0 / DraftMode.RARITIES.size()
+	var x = 20.0
 	for rarity in DraftMode.RARITIES:
 		var badge = DraftUI.rarity_badge(rarity, 2.5)
-		badge.rect_position = Vector2(x + 50, 195)
+		badge.rect_position = Vector2(x + (column_width - badge.rect_size.x) / 2.0, 195)
 		box.add_child(badge)
 		var percent = 0.0 if total <= 0 else float(weights.get(rarity, 0)) * 100.0 / total
 		var odds = DraftUI.label(DraftUI.rarity_name(rarity) + "\n" + String(stepify(percent, 0.1)) + "%", 18, false, DraftUI.RARITY_COLORS[rarity])
 		odds.align = Label.ALIGN_CENTER
 		odds.rect_position = Vector2(x, 240)
-		odds.rect_size = Vector2(175, 50)
+		odds.rect_size = Vector2(column_width, 50)
 		box.add_child(odds)
-		x += 160
+		x += column_width
 
 	#How the last draft ended
 	var last_text = ""

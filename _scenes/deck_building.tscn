@@ -873,7 +873,6 @@ flat = true
 [node name="UI_tween" type="Tween" parent="user_interface"]
 
 [node name="DebugAddAll" type="Button" parent="."]
-visible = false
 margin_left = 62.0
 margin_top = 5.0
 margin_right = 193.0
@@ -1284,10 +1283,10 @@ scale = Vector2( 10, 5.63281 )
 texture = ExtResource( 3 )
 
 [node name="ColorPicker" type="ColorPicker" parent="customize_deckbox/panel/color_label/color_pick_window"]
-margin_left = 99.0
-margin_top = 95.0
-margin_right = 407.0
-margin_bottom = 507.0
+margin_left = 103.0
+margin_top = 99.0
+margin_right = 411.0
+margin_bottom = 511.0
 edit_alpha = false
 presets_enabled = false
 presets_visible = false

@@ -27,8 +27,8 @@ SoundControl="*res://_scenes/sound_control.tscn"
 GameLanguage="*res://_scripts/game_language.gd"
 GuardianStars="*res://_scripts/guardian_stars.gd"
 AltCards="*res://_scripts/alt_cards.gd"
-Overframes="*res://_scripts/overframes.gd"
 DraftMode="*res://_scripts/draft_mode.gd"
+Overframes="*res://_scripts/overframes.gd"
 CardViewer="*res://_scripts/card_viewer.gd"
 
 [debug]

@@ -794,6 +794,7 @@ func activate_spell_generic(card_node : Node):
 		"revealing_light": #Sword of Revealing Light: the opponent can't attack for its next X turns
 			var lock_turns : int = CardList.card_list[card_node.this_card_id].effect[1]
 			GAME_LOGIC.start_attack_lock(caller_and_target[1], lock_turns, card_node.this_card_id)
+			GAME_LOGIC.reveal_face_down_monsters(caller_and_target[1])
 			return "attack locked"
 		
 		"special_description": #Magic Cards that are supposed to be used only for fusions, i.e. Metalmorph, Level Up, Toon World, Mask Change ...

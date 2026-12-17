@@ -933,8 +933,8 @@ var change_monster_position = {
 	},
 }
 var revealing_light = {
-	"en" : "The opponent can't attack for 3 of their turns.",
-	"pt" : "O oponente não pode atacar por 3 de seus turnos."
+	"en" : "For 3 of the opponent's turns, they can't attack and all their monsters are face up.",
+	"pt" : "Por 3 turnos do oponente, ele não pode atacar e todos os seus monstros ficam com a face para cima."
 }
 var revealing_light_banner = {
 	"one" : {

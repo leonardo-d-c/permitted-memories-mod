@@ -276,6 +276,9 @@ func _on_card_node_button_up():
 				$summon_controls.show()
 				if CardList.card_list[this_card_id].attribute == "trap": $summon_controls/faceup_summon.hide()
 				else: $summon_controls/faceup_summon.show()
+				#Sword of Revealing Light: monsters can only be summoned face up (spells/traps can still be set)
+				if is_facedown_summon_blocked(): $summon_controls/facedown_summon.modulate = Color(1, 1, 1, 0.3)
+				else: $summon_controls/facedown_summon.modulate = Color(1, 1, 1, 1)
 				
 				#Move card to the middle of the screen, darken background and show summoning options
 				get_node("../darken_screen").show()
@@ -597,7 +600,13 @@ func _on_faceup_summon_button_up():
 	
 	PLAYER_LOGIC.get_field_slot_for_new_card(card_to_summon)
 
+func is_facedown_summon_blocked() -> bool:
+	return GAME_LOGIC.is_revealed("player") and not CardList.card_list[this_card_id].attribute in ["spell", "trap"]
+
 func _on_facedown_summon_button_up():
+	if is_facedown_summon_blocked():
+		SoundControl.play_sound("poc_unable")
+		return #Sword of Revealing Light: only face-up summons
 	SoundControl.play_sound("poc_decide")
 	var card_to_summon : Node = self
 	this_card_flags.is_facedown = true #at first, it's flagged to be faced down. If it is or not by the end is decided by player_logic.gd

@@ -454,6 +454,9 @@ func enemy_play_that_card(card_to_play_array : Array):
 				if ((CardList.has_effect(field_node_to_use.this_card_id, 0, ["on_summon"])) if CardList.has_multiple_effects(field_node_to_use.this_card_id) else (CardList.card_list[field_node_to_use.this_card_id].effect.size() > 0 and CardList.card_list[field_node_to_use.this_card_id].effect[0] in ["on_summon"])):
 					force_facedown = false
 				
+				if GAME_LOGIC.is_revealed("enemy"): #Sword of Revealing Light: COM only summons face up
+					force_facedown = false
+				
 				if force_facedown == true:
 					field_node_to_use.this_card_flags.is_facedown = true
 				else:

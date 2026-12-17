@@ -468,6 +468,9 @@ func summon_final_card(final_card_to_summon, field_slot_to_summon):
 	#Force traps to always be facedown!
 	if CardList.card_list[final_card_to_summon.this_card_id].attribute == "trap":
 		final_card_to_summon.this_card_flags.is_facedown = true
+	#Sword of Revealing Light: monsters of a revealed player always land face up (fusion materials set face down included)
+	elif kind_of_card == "monster" and GAME_LOGIC.is_revealed("player"):
+		final_card_to_summon.this_card_flags.is_facedown = false
 	
 	#Change the necessary flags to reflect the new card
 	node_slot_to_change.this_card_flags = final_card_to_summon.this_card_flags

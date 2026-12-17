@@ -117,6 +117,18 @@ var attack_lock_card : Dictionary = {"player": "", "enemy": ""} #card_id that st
 func is_attack_locked(side : String) -> bool:
 	return attack_lock_turns[side] > 0
 
+#While the lock is active that side's monsters are also revealed: no face-down monsters, every new summon lands face up
+func is_revealed(side : String) -> bool:
+	return is_attack_locked(side)
+
+func reveal_face_down_monsters(side : String): #flips them without calling their flip effects (same as Shadow of Eyes)
+	for i in range(5):
+		var monster = get_node("../duel_field/" + side + "_side_zones/monster_" + String(i))
+		if monster.is_visible() and monster.this_card_flags.is_facedown == true:
+			monster.this_card_flags.is_facedown = false
+			monster.get_node("card_design/card_back").modulate = Color(1, 1, 1, 1)
+			monster.update_card_information(monster.this_card_id)
+
 func start_attack_lock(side : String, turns : int, card_id : String):
 	attack_lock_card[side] = card_id
 	attack_lock_turns[side] = turns #playing another one resets the counter, it doesn't stack

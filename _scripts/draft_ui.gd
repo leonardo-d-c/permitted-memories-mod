@@ -65,18 +65,65 @@ static func panel(rect : Rect2) -> Panel:
 	p.add_stylebox_override("panel", style(PANEL_BG, Color(GOLD.r, GOLD.g, GOLD.b, 0.6)))
 	return p
 
+#Same silver button and font as the main menu buttons (big_menu_button.png + BankGothic with outline)
+const MENU_BUTTON_TEXTURE = "res://_resources/menu_screen/big_menu_button.png"
+const MENU_BUTTON_MARGIN = 22 #keeps the cut corners of the texture from stretching
+
+static func menu_button_style(tint : Color) -> StyleBoxTexture:
+	var s = StyleBoxTexture.new()
+	s.texture = load(MENU_BUTTON_TEXTURE)
+	s.margin_left = MENU_BUTTON_MARGIN
+	s.margin_right = MENU_BUTTON_MARGIN
+	s.margin_top = MENU_BUTTON_MARGIN
+	s.margin_bottom = MENU_BUTTON_MARGIN
+	s.modulate_color = tint
+	#The texture margins would otherwise also pad the text and make the button grow
+	s.content_margin_left = 12
+	s.content_margin_right = 12
+	s.content_margin_top = 2
+	s.content_margin_bottom = 2
+	return s
+
 static func button(text : String, size : Vector2, font_size : int = 26) -> Button:
 	var b = Button.new()
 	b.text = text
 	b.rect_min_size = size
 	b.rect_size = size
+	b.rect_pivot_offset = size / 2
 	b.focus_mode = Control.FOCUS_NONE
-	b.add_font_override("font", font(font_size, true))
-	b.add_stylebox_override("normal", style(Color(0.1, 0.13, 0.3, 0.95), GOLD))
-	b.add_stylebox_override("hover", style(Color(0.18, 0.22, 0.45, 0.95), Color(1, 0.9, 0.5)))
-	b.add_stylebox_override("pressed", style(Color(0.06, 0.08, 0.2, 0.95), Color(1, 0.9, 0.5)))
-	b.add_stylebox_override("disabled", style(Color(0.1, 0.1, 0.12, 0.8), Color(0.4, 0.4, 0.4)))
-	b.add_color_override("font_color_disabled", Color(0.5, 0.5, 0.5))
+	
+	var f = font(font_size)
+	f.outline_size = 2
+	f.outline_color = Color(0, 0, 0, 1)
+	f.extra_spacing_char = -1
+	b.add_font_override("font", f)
+	b.add_color_override("font_color", Color(1, 1, 1))
+	b.add_color_override("font_color_hover", Color(1, 1, 1))
+	b.add_color_override("font_color_pressed", Color(0.9, 0.9, 0.9))
+	b.add_color_override("font_color_disabled", Color(0.6, 0.6, 0.6))
+	b.add_stylebox_override("normal", menu_button_style(Color(1, 1, 1)))
+	b.add_stylebox_override("hover", menu_button_style(Color(1.25, 1.25, 1.25)))
+	b.add_stylebox_override("pressed", menu_button_style(Color(0.85, 0.85, 0.85)))
+	b.add_stylebox_override("disabled", menu_button_style(Color(0.5, 0.5, 0.5)))
+	
+	#Black shadow behind it, like the main menu buttons
+	var shadow = NinePatchRect.new()
+	shadow.texture = load(MENU_BUTTON_TEXTURE)
+	shadow.patch_margin_left = MENU_BUTTON_MARGIN
+	shadow.patch_margin_right = MENU_BUTTON_MARGIN
+	shadow.patch_margin_top = MENU_BUTTON_MARGIN
+	shadow.patch_margin_bottom = MENU_BUTTON_MARGIN
+	shadow.modulate = Color(0, 0, 0, 1)
+	shadow.show_behind_parent = true
+	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shadow.rect_position = Vector2(6, 6)
+	shadow.rect_size = size
+	b.add_child(shadow)
+	
+	#Same click "squish" as the other menus
+	b.connect("button_down", b, "set_scale", [Vector2(0.92, 0.92)])
+	b.connect("button_up", b, "set_scale", [Vector2(1, 1)])
+	b.connect("mouse_exited", b, "set_scale", [Vector2(1, 1)])
 	return b
 
 static func rarity_name(rarity : String) -> String:

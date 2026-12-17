@@ -217,7 +217,7 @@ func refresh():
 			for card_id in added.keys():
 				for _i in range(int(added[card_id])):
 					added_deck.append(card_id)
-			reward_list = DraftUI.deck_list(Rect2(20, 108, 865, 128))
+			reward_list = DraftUI.deck_list(Rect2(20, 106, 865, 118))
 			reward_list.max_columns = 3
 			reward_list.same_column_width = true
 			reward_list.connect("item_selected", self, "_on_deck_item_selected", [true])
@@ -242,15 +242,15 @@ func add_message_text(text : String, font_size : int = 20) -> Label:
 	return l
 
 func add_message_button(text : String, method : String, position : Vector2) -> Button:
-	var b = DraftUI.button(text, Vector2(300, 60), 30)
+	var b = DraftUI.button(text, Vector2(300, 56), 28)
 	b.rect_position = position
 	b.connect("pressed", self, method)
 	message_panel.add_child(b)
 	return b
 
 func add_end_buttons():
-	add_message_button(DraftMode.text("back_to_menu"), "_on_main_menu_pressed", Vector2(130, 245)).rect_size = Vector2(300, 50)
-	add_message_button(DraftMode.text("new_draft"), "_on_new_draft_pressed", Vector2(475, 245)).rect_size = Vector2(300, 50)
+	add_message_button(DraftMode.text("back_to_menu"), "_on_main_menu_pressed", Vector2(130, 232))
+	add_message_button(DraftMode.text("new_draft"), "_on_new_draft_pressed", Vector2(475, 232))
 
 #---------------------------------------------------------------------------------------------------
 func _on_continue_pressed():

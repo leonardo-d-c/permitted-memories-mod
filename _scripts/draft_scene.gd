@@ -139,8 +139,8 @@ func build_intro_screen():
 		last.rect_size = Vector2(800, 30)
 		box.add_child(last)
 
-	var start = DraftUI.button(DraftMode.text("new_draft") if DraftMode.has_session() else DraftMode.text("start_draft"), Vector2(300, 60), 30)
-	start.rect_position = Vector2(250, 370)
+	var start = DraftUI.button(DraftMode.text("new_draft") if DraftMode.has_session() else DraftMode.text("start_draft"), Vector2(320, 64), 32)
+	start.rect_position = Vector2(240, 362)
 	start.connect("pressed", self, "_on_start_pressed")
 	box.add_child(start)
 
@@ -228,8 +228,8 @@ func build_picking_screen():
 	hint_label.rect_size = Vector2(905, 20)
 	ui.add_child(hint_label)
 
-	pick_button = DraftUI.button(DraftMode.text("pick_card"), Vector2(300, 46), 26)
-	pick_button.rect_position = Vector2(20 + 905 / 2 - 150, 532)
+	pick_button = DraftUI.button(DraftMode.text("pick_card"), Vector2(320, 52), 26)
+	pick_button.rect_position = Vector2(20 + 905 / 2 - 160, 522)
 	pick_button.connect("pressed", self, "_on_pick_pressed")
 	pick_button.hide()
 	ui.add_child(pick_button)

@@ -254,8 +254,9 @@ func build_card_pool(cfg : Dictionary = {}):
 			card_rarity.erase(card_id)
 			continue
 		cards_by_rarity[rarity].append(card_id)
-		#Cards with an overframe can also be offered as Mega Rares
-		if Overframes.can_be_overframe(card_id):
+	#Mega Rares: EVERY card with an overframe (see overframes.gd), even if no NPC lists it, unless excluded
+	for card_id in Overframes.get_all_overframe_ids():
+		if not card_id in excluded:
 			cards_by_rarity[Overframes.RARITY].append(card_id)
 	for rarity in RARITIES:
 		cards_by_rarity[rarity].sort()

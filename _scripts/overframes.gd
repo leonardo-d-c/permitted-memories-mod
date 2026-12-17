@@ -1,15 +1,16 @@
 extends Node
 
 #OVERFRAME CARDS + MEGA RARE (autoload "Overframes")
-#An "overframe" is a version of a monster card whose artwork covers the whole card, borders included:
-#only the text box and the ATK/DEF box (one overlay per card type, in OVERLAY_FOLDER) and the card's
-#texts (name in gold, attribute, level stars, ATK/DEF) stay on top of it. Where the art is transparent
-#the normal card shows through. Spells and traps never have overframes.
+#An "overframe" is a version of a monster card where a render of the monster (a transparent PNG)
+#pops out of the normal card, over its frame. Only the text box and ATK/DEF box (one overlay per card
+#type, in OVERLAY_FOLDER) and the card's texts (name in gold, attribute, level stars, ATK/DEF) stay on
+#top of it. Spells and traps never have overframes.
 #Overframes are their own rarity, MEGA RARE ("MR"), above Ultra Rare.
 #
-#HOW TO ADD AN OVERFRAME: put its full-card artwork in ARTWORK_FOLDER named after the card ID
-#(e.g. "00240.png" for Blue-Eyes White Dragon) and open the project in Godot once so it gets imported.
-#Use a 329:480 image, ideally 658x960 (tools/overframe_art_template.png shows what gets covered).
+#HOW TO ADD AN OVERFRAME: put its render in ARTWORK_FOLDER named after the card ID (e.g. "00240.png"
+#for Blue-Eyes White Dragon) and open the project in Godot once so it gets imported. The render is a
+#TRANSPARENT PNG the size of the whole card, 329:480, ideally 658x960: the monster placed where it
+#should be, no background (tools/overframe_art_template.png shows the card under it).
 #That's all: the card becomes a Mega Rare drop for every NPC that has it in its lists (npc_decks.gd),
 #shows up in their Free Duel card list, and can be offered in Draft Mode.
 #
@@ -105,58 +106,58 @@ func mr_chance_from_ur(ur_chance : float) -> float:
 #of update_card_information(), after the normal textures and colours were set. 'card_design' is the
 #Control that holds background_texture, artwork, card_frame and card_name (same in every card scene).
 #
-#An overframe is drawn in layers, from the bottom:
-#	1. the normal card (type background + normal frame), only seen where the art is transparent
-#	2. the overframe art, covering the WHOLE card, borders included
-#	3. the text box and ATK/DEF box of the card type (OVERLAY_FOLDER), on top of the art
+#An overframe is the normal card with a "render" (a transparent PNG of the monster) popping out of it.
+#Layers, from the bottom:
+#	1. the normal card: type background, normal artwork in its window, normal frame and name bar
+#	2. the render, a full-card transparent PNG, so the monster spills over the frame
+#	3. the text box and ATK/DEF box of the card type (OVERLAY_FOLDER), so they stay readable
 #	4. name (gold), attribute, level stars and ATK/DEF numbers, on top of everything
 func apply_design(card_design : Node, card_id : String, is_overframe : bool):
 	var background : Sprite = card_design.get_node("background_texture")
-	var artwork : Sprite = card_design.get_node("artwork")
 	var frame : Sprite = card_design.get_node("card_frame")
 	var card_name : Label = card_design.get_node("card_name")
 	
-	#Remember the scene's own values the first time, to restore them on normal cards
+	#Remember the scene's own name font the first time, to restore it on normal cards
 	if not card_design.has_meta("of_saved"):
 		card_design.set_meta("of_saved", true)
-		card_design.set_meta("of_art_scale", artwork.scale)
-		card_design.set_meta("of_art_position", artwork.position)
-		card_design.set_meta("of_art_index", artwork.get_index())
 		card_design.set_meta("of_name_font", card_name.get_font("font"))
 	
+	var render : Sprite = card_design.get_node_or_null("overframe_render")
 	var boxes : Sprite = card_design.get_node_or_null("overframe_boxes")
 	
 	if not is_overframe or not can_be_overframe(card_id):
 		if card_design.get_meta("of_on", false):
 			card_design.set_meta("of_on", false)
-			card_design.move_child(artwork, card_design.get_meta("of_art_index"))
-			artwork.scale = card_design.get_meta("of_art_scale")
-			artwork.position = card_design.get_meta("of_art_position")
-			if boxes != null:
-				boxes.hide()
+			render.hide()
+			boxes.hide()
+			card_design.get_node("artwork").modulate = Color(1, 1, 1)
 			card_name.material = null
 			card_name.add_font_override("font", card_design.get_meta("of_name_font"))
 		return
 	
-	#Layer 2: the art goes above the normal frame and covers the whole card (the background's area,
-	#329x480, plus a pixel so the frame's outer border is fully covered)
-	var art : Texture = get_artwork(card_id)
-	artwork.texture = art
-	artwork.material = null
-	artwork.position = background.position
-	artwork.scale = background.scale * Vector2(COVER_SIZE.x / art.get_width(), COVER_SIZE.y / art.get_height())
-	card_design.move_child(artwork, frame.get_index())
-	
-	#Layer 3: text box + ATK/DEF box of this card's type, picked from the background the card was given
-	if boxes == null:
+	#Layer 2: the render, right above the normal frame, sized to the whole card
+	if render == null:
+		render = Sprite.new()
+		render.name = "overframe_render"
+		card_design.add_child(render)
+		card_design.move_child(render, frame.get_index() + 1)
 		boxes = Sprite.new()
 		boxes.name = "overframe_boxes"
 		card_design.add_child(boxes)
+		card_design.move_child(boxes, render.get_index() + 1)
+	var art : Texture = get_artwork(card_id)
+	render.texture = art
+	render.position = background.position
+	render.scale = background.scale * Vector2(COVER_SIZE.x / art.get_width(), COVER_SIZE.y / art.get_height())
+	render.show()
+	#the normal artwork stays in its window, dimmed so the render stands out in front of it
+	card_design.get_node("artwork").modulate = WINDOW_ART_TINT
+	
+	#Layer 3: text box + ATK/DEF box of this card's type, picked from the background the card was given
 	var background_name : String = background.texture.resource_path.get_file().get_basename() if background.texture != null else ""
 	boxes.texture = get_overlay(OVERLAY_FOR_BACKGROUND.get(background_name, "effect"))
 	boxes.position = frame.position
 	boxes.scale = frame.scale
-	card_design.move_child(boxes, artwork.get_index() + 1)
 	boxes.show()
 	
 	#Layer 4 is already on top. Golden name, for every card type
@@ -165,6 +166,7 @@ func apply_design(card_design : Node, card_id : String, is_overframe : bool):
 	card_name.material = get_gold_material()
 	card_design.set_meta("of_on", true)
 
+const WINDOW_ART_TINT : Color = Color(0.55, 0.55, 0.62)
 const COVER_SIZE : Vector2 = Vector2(331, 483) #card area covered by the art, in card_design pixels
 
 var _overlay_cache : Dictionary = {}

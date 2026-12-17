@@ -29,12 +29,13 @@ TYPES = {
     "token":   ("texture_gray.png",   "frame_monster.png"),
 }
 
-# Boxes that stay on top of the art, in frame pixels (x0, y0, x1, y1), with how opaque the type colour is.
-# The name has no box: it is written straight on the art.
+# Boxes that stay on top of the render, in frame pixels (x0, y0, x1, y1), with how opaque the type colour
+# is. They are half see-through so the render keeps showing behind them.
 BOXES = [
-    ((31, 397, 200, 469), 0.95),  # text box
-    ((203, 397, 319, 469), 0.95), # ATK / DEF
+    ((31, 397, 200, 469), 0.45),  # text box
+    ((203, 397, 319, 469), 0.45), # ATK / DEF
 ]
+BOX_FRAME_OPACITY = 0.70  # the frame's own text box art and bevels inside the boxes
 # Where the 329x480 background texture lands on the frame (card_design: frame is scaled 1.01)
 TEX_POS, TEX_SIZE = (11, 12), (326, 476)
 
@@ -57,7 +58,7 @@ def build(texture, frame_file):
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
     # soft shadow so the boxes read well on top of any art
-    shadow = box_mask(grow=3).filter(ImageFilter.GaussianBlur(4)).point(lambda v: int(v * 0.55))
+    shadow = box_mask(grow=3).filter(ImageFilter.GaussianBlur(4)).point(lambda v: int(v * 0.25))
     out.alpha_composite(Image.merge("RGBA", (*[Image.new("L", (W, H), 0)] * 3, shadow)))
 
     # type colour behind the boxes
@@ -68,7 +69,7 @@ def build(texture, frame_file):
 
     # the frame's own bevels / text box art, only inside the boxes
     fr = frame.copy()
-    fr.putalpha(Image.composite(frame.getchannel("A"), Image.new("L", (W, H), 0), boxes))
+    fr.putalpha(Image.composite(frame.getchannel("A"), Image.new("L", (W, H), 0), boxes).point(lambda v: int(v * BOX_FRAME_OPACITY)))
     out.alpha_composite(fr)
     return out
 

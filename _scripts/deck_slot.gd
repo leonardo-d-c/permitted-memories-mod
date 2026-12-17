@@ -44,11 +44,13 @@ func _on_deck_slot_button_up():
 		#First, save current deck as is
 		PlayerData.list_of_player_decks[main_deck_icon_ref.get_node("deck_name").get_text()].deck = PlayerData.player_deck
 		PlayerData.list_of_player_decks[main_deck_icon_ref.get_node("deck_name").get_text()].alt = PlayerData.player_deck_alt #alternate copies, see alt_cards.gd
+		PlayerData.list_of_player_decks[main_deck_icon_ref.get_node("deck_name").get_text()].of = PlayerData.player_deck_of #overframe copies, see overframes.gd
 		
 		#Second, load the clicked deck
 		var clicked_deck_name = $deck_name.text
 		PlayerData.player_deck = PlayerData.list_of_player_decks[clicked_deck_name].deck
 		PlayerData.player_deck_alt = Dictionary(PlayerData.list_of_player_decks[clicked_deck_name].get("alt", {})).duplicate()
+		PlayerData.player_deck_of = Dictionary(PlayerData.list_of_player_decks[clicked_deck_name].get("of", {})).duplicate()
 		AltCards.sanitize_deck_alt()
 		PlayerData.active_deck_name = clicked_deck_name
 		#Update panels
@@ -86,7 +88,7 @@ func _on_new_deck_button_up():
 	create_deck_box(new_deck_name, new_deck_color)
 	
 	#Register the New deck as a Valid one in PlayerData
-	PlayerData.list_of_player_decks[new_deck_name] = {"deck":[], "color":new_deck_color, "alt":{}}
+	PlayerData.list_of_player_decks[new_deck_name] = {"deck":[], "color":new_deck_color, "alt":{}, "of":{}}
 
 #Animate the mouse over "New Deck"
 func _on_new_deck_mouse_entered():
@@ -170,7 +172,7 @@ func _on_customize_darken_screen_button_up():
 	var player_input_color : Color = deck_building_root.get_node("customize_deckbox/panel/color_label/color_button/color_panel").self_modulate
 	
 	#Create a copy of the Active deck with the new information
-	PlayerData.list_of_player_decks[player_input_name] = {"deck":PlayerData.player_deck, "color":player_input_color, "alt":PlayerData.player_deck_alt}
+	PlayerData.list_of_player_decks[player_input_name] = {"deck":PlayerData.player_deck, "color":player_input_color, "alt":PlayerData.player_deck_alt, "of":PlayerData.player_deck_of}
 	if player_input_name != PlayerData.active_deck_name:
 		#Delete the "original" deck and set the new one as the active
 		var _erased = PlayerData.list_of_player_decks.erase(PlayerData.active_deck_name)

@@ -35,6 +35,7 @@ const RARITY_WEIGHTS : Dictionary = {
 	"R"  : 60,
 	"SR" : 12,
 	"UR" : 3,
+	"MR" : 1, #Mega Rare = the overframe version of a card (only cards with an overframe, see overframes.gd)
 }
 
 #---------------------------------------------------------------------------------------------------

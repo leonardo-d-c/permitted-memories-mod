@@ -11,12 +11,14 @@ const RARITY_COLORS = {
 	"R"  : Color(0.45, 0.75, 1.0),
 	"SR" : Color(1.0, 0.82, 0.3),
 	"UR" : Color(1.0, 0.45, 0.95),
+	"MR" : Color(1.0, 0.62, 0.12),
 }
 const RARITY_NAMES = {
 	"C"  : {"en" : "Common", "pt" : "Comum"},
 	"R"  : {"en" : "Rare", "pt" : "Rara"},
 	"SR" : {"en" : "Super Rare", "pt" : "Super Rara"},
 	"UR" : {"en" : "Ultra Rare", "pt" : "Ultra Rara"},
+	"MR" : {"en" : "Mega Rare", "pt" : "Mega Rara"},
 }
 
 const GOLD = Color(0.9, 0.75, 0.35)
@@ -141,25 +143,33 @@ static func rarity_badge(rarity : String, scale : float = 2.0) -> TextureRect:
 
 #Fills an ItemList with a deck: one line per card with its artwork, copies, name, rarity and stats.
 #Monsters first (highest ATK first), then spells and traps. Returns the card ID of each line.
+#Mega Rare copies (overframes) get a line of their own, marked "(MR)".
 static func fill_deck_list(list : ItemList, deck : Array, rarities : Array) -> Array:
 	list.clear()
-	var counts : Dictionary = {}
+	var counts : Dictionary = {} #line key ("ID" or "ID_of") -> copies
 	var card_rarity : Dictionary = {}
 	for i in range(deck.size()):
-		counts[deck[i]] = int(counts.get(deck[i], 0)) + 1
-		card_rarity[deck[i]] = rarities[i] if i < rarities.size() else DraftMode.get_rarity(deck[i])
+		var rarity = rarities[i] if i < rarities.size() else DraftMode.get_rarity(deck[i])
+		var key = deck[i] + "_of" if rarity == "MR" else deck[i]
+		counts[key] = int(counts.get(key, 0)) + 1
+		card_rarity[key] = rarity
 
-	var ids : Array = counts.keys()
-	ids.sort_custom(DeckSorter.new(), "sort")
-	for card_id in ids:
+	var keys : Array = counts.keys()
+	keys.sort_custom(DeckSorter.new(), "sort")
+	var ids : Array = []
+	for key in keys:
+		var card_id = AltCards.base_id(key)
 		var card = CardList.card_list[card_id]
-		var line = String(counts[card_id]) + "x  " + card.card_name
-		var tooltip = card.card_name + "\n" + rarity_name(card_rarity[card_id])
+		var line = String(counts[key]) + "x  " + card.card_name
+		if card_rarity[key] == "MR":
+			line += "  (MR)"
+		var tooltip = card.card_name + "\n" + rarity_name(card_rarity[key])
 		if not card.attribute in ["spell", "trap"]:
 			tooltip += "\nATK " + String(card.atk) + " / DEF " + String(card.def)
 		list.add_item(line, CardSorter.get_artwork(card_id))
-		list.set_item_custom_fg_color(list.get_item_count() - 1, RARITY_COLORS.get(card_rarity[card_id], Color(1, 1, 1)))
+		list.set_item_custom_fg_color(list.get_item_count() - 1, RARITY_COLORS.get(card_rarity[key], Color(1, 1, 1)))
 		list.set_item_tooltip(list.get_item_count() - 1, tooltip)
+		ids.append(card_id)
 	return ids
 
 static func deck_list(rect : Rect2) -> ItemList:
@@ -177,15 +187,17 @@ static func deck_list(rect : Rect2) -> ItemList:
 
 class DeckSorter:
 	func sort(a, b) -> bool:
-		var card_a = CardList.card_list[a]
-		var card_b = CardList.card_list[b]
+		var card_a = CardList.card_list[AltCards.base_id(a)]
+		var card_b = CardList.card_list[AltCards.base_id(b)]
 		var a_monster = not card_a.attribute in ["spell", "trap"]
 		var b_monster = not card_b.attribute in ["spell", "trap"]
 		if a_monster != b_monster:
 			return a_monster
 		if a_monster and card_a.atk != card_b.atk:
 			return card_a.atk > card_b.atk
-		return card_a.card_name < card_b.card_name
+		if card_a.card_name != card_b.card_name:
+			return card_a.card_name < card_b.card_name
+		return a < b #normal copies before the Mega Rare ones
 
 #Something card_info_box.update_user_interface() can read, for cards that aren't on screen as a card node
 class InfoProxy extends Node:

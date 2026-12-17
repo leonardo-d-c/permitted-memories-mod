@@ -16,7 +16,7 @@ var this_card_flags : Dictionary = {
 }
 
 #-------------------------------------------------------------------------------
-func update_card_information(card_id : String):
+func update_card_information(card_id : String, variant : String = ""):
 	#Get from the CardList Dictionary 'this_card' information, based on passed 'card_id'
 	var this_card : Dictionary = CardList.card_list[card_id]
 	
@@ -99,6 +99,9 @@ func update_card_information(card_id : String):
 			#Show ATK and DEF
 			$z_indexer/card_design/monster_features/atk_def/atk.text = String(this_card.atk)
 			$z_indexer/card_design/monster_features/atk_def/def.text = String(this_card.def)
+	
+	#Overframe design (or back to the normal one), see overframes.gd
+	Overframes.apply_design($z_indexer/card_design, card_id, variant == AltCards.VARIANT_OF)
 
 
 #---------------------------------------------------------------------------------------------------

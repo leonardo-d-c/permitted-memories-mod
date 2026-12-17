@@ -13,7 +13,7 @@ var duel_fusion_count :int #= 22
 var duel_effect_count : int #= 22
 var duel_spelltrap_count : int #= 5
 var defeated_duelist : String #= PlayerData.going_to_duel
-var last_rewards_alt : Array = [false, false, false] #which of the 3 rewards are alternates (see alt_cards.gd)
+var last_rewards_variant : Array = ["", "", ""] #variant of each of the 3 rewards: "", "alt" (alternate) or "of" (overframe / Mega Rare), see alt_cards.gd
 var horakhty_condition = false
 
 var final_turn_count : int
@@ -276,6 +276,24 @@ func get_card_rewards():
 	randomize()
 	var random_card_index_3 = randi()%pool_for_reward_3.size()
 	reward_3 = pool_for_reward_3[random_card_index_3].pad_zeros(5)
+	
+	#MEGA RARE (see overframes.gd): the third reward can be one of this NPC's overframes, with 1/3 of the
+	#chance it had of being an Ultra Rare (the other rarities give up that share proportionally)
+	var reward_3_is_mega_rare : bool = false
+	var mega_rare_pool : Array = Overframes.npc_mr_pool(npc_card_pool)
+	if mega_rare_pool.size() > 0:
+		var ur_chance : float = 0.0
+		var ur_count : float = npc_card_pool.UR.size()
+		var sr_count : float = npc_card_pool.SR.size()
+		match $rank_info/rank_letter.text:
+			"S":
+				if ur_count > 0:
+					ur_chance = 0.8 * ur_count / (sr_count + ur_count) #80% of the time the UR are mixed with the SR
+			"S+":
+				ur_chance = 1.0
+		if randf() < Overframes.mr_chance_from_ur(ur_chance):
+			reward_3 = mega_rare_pool[randi() % mega_rare_pool.size()]
+			reward_3_is_mega_rare = true
 	$cards_reward/HBoxContainer/reward_3.update_card_information(reward_3)
 	$cards_reward/HBoxContainer/reward_3/card_design/card_back.show()
 	
@@ -287,17 +305,22 @@ func get_card_rewards():
 #		reward_2 = pool_for_reward_2[randi()%pool_for_reward_2.size()].pad_zeros(5)
 	
 	#ALTERNATE CARDS (see alt_cards.gd): after a card is picked, it can still roll to be the alternate version
+	#(Mega Rares are overframes, never alternates)
 	var rewards : Array = [reward_1, reward_2, reward_3]
-	last_rewards_alt = [false, false, false]
+	last_rewards_variant = ["", "", "of" if reward_3_is_mega_rare else ""]
 	for i in range(rewards.size()):
-		last_rewards_alt[i] = AltCards.roll_alt(rewards[i])
-	#For testing (see alt_cards.gd): this duelist always gives the test card as the first reward
+		if last_rewards_variant[i] == "" and AltCards.roll_alt(rewards[i]):
+			last_rewards_variant[i] = AltCards.VARIANT_ALT
+	#For testing (see alt_cards.gd / overframes.gd): these duelists always give the test card as the first reward
 	if AltCards.TEST_DUELIST != "" and defeated_duelist == AltCards.TEST_DUELIST:
 		rewards[0] = AltCards.TEST_CARD
-		last_rewards_alt[0] = AltCards.TEST_AS_ALTERNATE and AltCards.can_be_alt(AltCards.TEST_CARD)
+		last_rewards_variant[0] = AltCards.VARIANT_ALT if AltCards.TEST_AS_ALTERNATE and AltCards.can_be_alt(AltCards.TEST_CARD) else ""
+	if Overframes.TEST_DUELIST != "" and defeated_duelist == Overframes.TEST_DUELIST:
+		rewards[0] = Overframes.TEST_CARD
+		last_rewards_variant[0] = AltCards.VARIANT_OF if Overframes.can_be_overframe(Overframes.TEST_CARD) else ""
 	for i in range(rewards.size()):
 		var reward_node = get_node("cards_reward/HBoxContainer/reward_" + String(i + 1))
-		reward_node.update_card_information(rewards[i], last_rewards_alt[i])
+		reward_node.update_card_information(rewards[i], last_rewards_variant[i])
 		reward_node.get_node("card_design/card_back").show()
 	
 	return rewards
@@ -497,15 +520,15 @@ func register_player_rewards(starchips : int, array_of_3 : Array):
 	for i in range(array_of_3.size()):
 		var card_reward = array_of_3[i]
 		
-		#Alternates have their own count, separate from the normal copies (see alt_cards.gd)
-		if i < last_rewards_alt.size() and last_rewards_alt[i]:
-			var alt_key = AltCards.make_key(card_reward, true)
-			PlayerData.last_reward_cards.append(alt_key)
-			if AltCards.alt_owned(card_reward) >= AltCards.MAX_COPIES:
+		#Alternates and overframes have their own count, separate from the normal copies (see alt_cards.gd)
+		var variant : String = last_rewards_variant[i] if i < last_rewards_variant.size() else ""
+		if variant != "":
+			PlayerData.last_reward_cards.append(AltCards.make_key(card_reward, variant))
+			if AltCards.owned(card_reward, variant) >= AltCards.MAX_COPIES:
 				# Card is discarded, give 10 Starchips instead
 				PlayerData.player_starchips += 10
 			else:
-				PlayerData.player_alt_trunk[card_reward] = AltCards.alt_owned(card_reward) + 1
+				AltCards.variant_trunk(variant)[card_reward] = AltCards.owned(card_reward, variant) + 1
 			continue
 		
 		#append each new card to the list

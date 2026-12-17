@@ -1,6 +1,6 @@
 extends Button
 var this_card_id : String = String(101).pad_zeros(5)
-var this_card_is_alt : bool = false #alternate (rainbow) copy, see alt_cards.gd
+var this_card_variant : String = "" #"alt" = alternate (rainbow) copy, "of" = overframe. See alt_cards.gd
 
 #This card personal flags
 var this_card_flags : Dictionary = {
@@ -17,13 +17,14 @@ var this_card_flags : Dictionary = {
 }
 
 #-------------------------------------------------------------------------------
-func update_card_information(card_id : String, is_alt : bool = false):
+func update_card_information(card_id : String, variant : String = ""):
 	#Get from the CardList Dictionary 'this_card' information, based on passed 'card_id'
 	var this_card : Dictionary = CardList.card_list[card_id]
 	
 	#Set the global variable on this script
 	this_card_id = card_id
-	this_card_is_alt = is_alt
+	this_card_variant = variant
+	var is_alt : bool = variant == AltCards.VARIANT_ALT
 	
 	#The only basic ones are setting the card Artwork and Attribute
 	$z_indexer/card_design/artwork.texture = AltCards.get_artwork(card_id, is_alt) #cached between scenes
@@ -136,6 +137,9 @@ func update_card_information(card_id : String, is_alt : bool = false):
 			else:
 				$z_indexer/card_design/monster_features/atk_def/atk.add_color_override("font_color", Color(0,0,0))
 				$z_indexer/card_design/monster_features/atk_def/def.add_color_override("font_color", Color(0,0,0))
+	
+	#Overframe design (or back to the normal one), see overframes.gd
+	Overframes.apply_design($z_indexer/card_design, card_id, variant == AltCards.VARIANT_OF)
 
 #---------------------------------------------------------------------------------------------------
 onready var deck_building_root = get_node("/root/deck_building")
@@ -169,21 +173,18 @@ func _on_0175card_button_up():
 				SoundControl.play_sound("poc_move")
 				#Remove the card and update the visual list
 				PlayerData.player_deck.erase(this_card_id)
-				if this_card_is_alt and AltCards.alt_in_deck(this_card_id) > 0:
-					PlayerData.player_deck_alt[this_card_id] = AltCards.alt_in_deck(this_card_id) - 1
-					if PlayerData.player_deck_alt[this_card_id] == 0:
-						PlayerData.player_deck_alt.erase(this_card_id)
+				if this_card_variant != "" and AltCards.in_deck(this_card_id, this_card_variant) > 0:
+					AltCards.change_in_deck(this_card_id, this_card_variant, -1)
 			
 		else: #Left side, click should add to deck if possible
 			var allowed = true
 			if this_card_id in CardList.deck_limited_ids and PlayerData.player_deck.count(this_card_id) >= 1:
 				allowed = false
-			#Max 3 copies per deck, normal and alternate combined
+			#Max 3 copies per deck, normal, alternate and overframe combined
 			if int($z_indexer/trunk_counter.text) > 0 and PlayerData.player_deck.size() < 40 and PlayerData.player_deck.count(this_card_id) < AltCards.MAX_COPIES and allowed:
 				SoundControl.play_sound("poc_move")
 				PlayerData.player_deck.append(this_card_id)
-				if this_card_is_alt:
-					PlayerData.player_deck_alt[this_card_id] = AltCards.alt_in_deck(this_card_id) + 1
+				AltCards.change_in_deck(this_card_id, this_card_variant, 1)
 			else:
 				SoundControl.play_sound("poc_unable")
 		
@@ -225,4 +226,4 @@ func reset_highlighted_card():
 		$card_self_tween2.start()
 		
 		card_info_box.current_highlighted_card.get_node("z_indexer/new_indicator").hide()
-		PlayerData.last_reward_cards.erase(AltCards.make_key(card_info_box.current_highlighted_card.this_card_id, card_info_box.current_highlighted_card.this_card_is_alt))
+		PlayerData.last_reward_cards.erase(AltCards.make_key(card_info_box.current_highlighted_card.this_card_id, card_info_box.current_highlighted_card.this_card_variant))

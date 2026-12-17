@@ -196,32 +196,42 @@ func update_duelist_cards(duelist_name):
 		containter_for_cards.get_child(i).show()
 	
 	#UPDATE CARD LIST
+	#Mega Rares (overframes, see overframes.gd) come first, in their own rows, only if the NPC has any
+	var card_lists : Dictionary = {"UR" : duelist_ref.UR, "SR" : duelist_ref.SR, "R" : duelist_ref.R, "C" : duelist_ref.C}
 	var rarities = ["UR", "SR", "R", "C"]
+	var mega_rares : Array = Overframes.npc_mr_pool(duelist_ref)
+	if mega_rares.size() > 0:
+		card_lists[Overframes.RARITY] = mega_rares
+		rarities.push_front(Overframes.RARITY)
+	
+	#Make sure there are enough card nodes for every row
+	var nodes_needed = 0
+	for rarity in rarities:
+		nodes_needed += int(max(1, ceil(float(card_lists[rarity].size()) / cards_per_line))) * cards_per_line
+	while containter_for_cards.get_child_count() < nodes_needed:
+		var extra_node = containter_for_cards.get_child(0).duplicate()
+		containter_for_cards.add_child(extra_node)
+		extra_node.show()
+	
 	var last_index_already_used = 0
 	for rarity in rarities:
-		var count_rarity = duelist_ref[rarity].size()
+		var count_rarity = card_lists[rarity].size()
+		var variant = AltCards.VARIANT_OF if rarity == Overframes.RARITY else ""
 		for i in range(count_rarity):
-			containter_for_cards.get_child(last_index_already_used + i).update_card_information(duelist_ref[rarity][i].pad_zeros(5))
+			var card_id = String(card_lists[rarity][i]).pad_zeros(5)
+			containter_for_cards.get_child(last_index_already_used + i).update_card_information(card_id, variant)
 			containter_for_cards.get_child(last_index_already_used + i).get_child(0).get_child(2).texture = load("res://_resources/free_duel/rarity_" + rarity + ".png")
 			containter_for_cards.get_child(last_index_already_used + i).get_child(0).show() #rarity_card.z_indexer
 			
 			#Darken cards that the player doesn't have
-			if PlayerData.player_trunk.has(duelist_ref[rarity][i].pad_zeros(5)):
+			if AltCards.owned(card_id, variant) > 0:
 				containter_for_cards.get_child(last_index_already_used + i).get_child(0).modulate = Color(1, 1, 1, 1)
 			else:
 				containter_for_cards.get_child(last_index_already_used + i).get_child(0).modulate = Color(0.3, 0.3, 0.3, 1)
 		
-		var remaining_on_line : int
-		if count_rarity <= 1*cards_per_line:
-			remaining_on_line = cards_per_line - count_rarity
-		elif count_rarity <= 2*cards_per_line:
-			remaining_on_line = 2*(cards_per_line) - count_rarity
-		elif count_rarity <= 3*cards_per_line:
-			remaining_on_line = 3*(cards_per_line) - count_rarity
-		elif count_rarity <= 4*cards_per_line:
-			remaining_on_line = 4*cards_per_line - count_rarity
-		elif count_rarity <= 5*cards_per_line:
-			remaining_on_line = 5*cards_per_line - count_rarity
+		#Fill the rest of the last row with hidden cards (an empty rarity still takes one row)
+		var rows_used = int(max(1, ceil(float(count_rarity) / cards_per_line)))
+		var remaining_on_line : int = rows_used * cards_per_line - count_rarity
 		
 		for i in range(remaining_on_line):
 			containter_for_cards.get_child(last_index_already_used + count_rarity + i).get_child(0).hide() #rarity_card.z_indexer

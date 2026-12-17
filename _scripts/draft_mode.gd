@@ -28,7 +28,9 @@ extends Node
 
 const DraftConfig = preload("res://_scripts/draft_config.gd")
 const SESSION_VERSION : int = 1
-const RARITIES : Array = ["C", "R", "SR", "UR"] #from lowest to highest
+const RARITIES : Array = ["C", "R", "SR", "UR", "MR"] #from lowest to highest
+const BASE_RARITIES : Array = ["C", "R", "SR", "UR"] #rarities the NPC lists use. "MR" (Mega Rare) is every
+#card of the pool that has an overframe (see overframes.gd): picking one gives its overframe version.
 const RETURN_SCENE : String = "draft_tournament" #PlayerData.scene_to_return_after_duel during draft duels
 
 #Built the first time it's needed (see build_card_pool)
@@ -208,7 +210,7 @@ func build_card_pool(cfg : Dictionary = {}):
 		if only_npcs.size() > 0 and not npc_name in only_npcs:
 			continue
 		var npc_lists : Dictionary = npc_decks.list_of_decks[npc_name]
-		for rarity in RARITIES:
+		for rarity in BASE_RARITIES:
 			if not npc_lists.has(rarity):
 				continue
 			var seen_in_this_list : Dictionary = {}
@@ -226,7 +228,7 @@ func build_card_pool(cfg : Dictionary = {}):
 	for card_id in rarity_votes.keys():
 		var best_rarity = ""
 		var best_votes = -1
-		for rarity in RARITIES: #lowest to highest, so '>=' makes ties go to the higher one
+		for rarity in BASE_RARITIES: #lowest to highest, so '>=' makes ties go to the higher one
 			var votes = int(rarity_votes[card_id].get(rarity, 0))
 			if votes > 0 and votes >= best_votes:
 				best_votes = votes
@@ -246,12 +248,15 @@ func build_card_pool(cfg : Dictionary = {}):
 		excluded.append(String(card_id).pad_zeros(5))
 	for card_id in card_rarity.keys():
 		var rarity = card_rarity[card_id]
-		if card_id in excluded or not CardList.card_list.has(card_id) or not rarity in RARITIES:
+		if card_id in excluded or not CardList.card_list.has(card_id) or not rarity in BASE_RARITIES:
 			if not CardList.card_list.has(card_id):
 				push_warning("DraftMode: card " + card_id + " from the NPC lists isn't in the card list, skipped")
 			card_rarity.erase(card_id)
 			continue
 		cards_by_rarity[rarity].append(card_id)
+		#Cards with an overframe can also be offered as Mega Rares
+		if Overframes.can_be_overframe(card_id):
+			cards_by_rarity[Overframes.RARITY].append(card_id)
 	for rarity in RARITIES:
 		cards_by_rarity[rarity].sort()
 		if cards_by_rarity[rarity].size() == 0:
@@ -583,8 +588,12 @@ func is_draft_return() -> bool:
 #Deck used by player_logic in a draft duel, same format as AltCards.get_deck_entries()
 func get_player_duel_deck_entries() -> Array:
 	var entries : Array = []
-	for card_id in session().get("player_deck", []):
-		entries.append([card_id, false]) #no alternates in drafts
+	var deck : Array = session().get("player_deck", [])
+	var rarities : Array = session().get("player_deck_rarity", [])
+	for i in range(deck.size()):
+		#no alternates in drafts; Mega Rare picks are overframes
+		var is_mega_rare = i < rarities.size() and rarities[i] == Overframes.RARITY
+		entries.append([deck[i], AltCards.VARIANT_OF if is_mega_rare else ""])
 	return entries
 
 func get_opponent_duel_deck() -> Array:
@@ -637,20 +646,27 @@ func grant_reward() -> bool:
 	var overflow = 0
 	var starchips = 0
 	var chips_per_copy = int(config().get("starchips_per_overflow_copy", DraftConfig.STARCHIPS_PER_OVERFLOW_COPY))
-	for card_id in s.player_deck:
+	var rarities : Array = s.get("player_deck_rarity", [])
+	for i in range(s.player_deck.size()):
+		var card_id = s.player_deck[i]
 		if not CardList.card_list.has(card_id):
 			push_warning("DraftMode: reward card " + String(card_id) + " doesn't exist, skipped")
 			continue
-		var owned = int(PlayerData.player_trunk.get(card_id, 0))
+		#Mega Rare picks are given as overframes, with their own 0-3 count (see overframes.gd)
+		var variant = ""
+		if i < rarities.size() and rarities[i] == Overframes.RARITY and Overframes.can_be_overframe(card_id):
+			variant = AltCards.VARIANT_OF
+		var key = AltCards.make_key(card_id, variant)
+		var owned = AltCards.owned(card_id, variant)
 		if owned >= AltCards.MAX_COPIES:
 			#Trunk is full for this card: same as the regular rewards, give Starchips instead
 			overflow += 1
 			starchips += chips_per_copy
 		else:
-			PlayerData.player_trunk[card_id] = owned + 1
-			added[card_id] = int(added.get(card_id, 0)) + 1
-			if not card_id in PlayerData.last_reward_cards:
-				PlayerData.last_reward_cards.append(card_id) #"New" tag in the deck builder
+			AltCards.variant_trunk(variant)[card_id] = owned + 1
+			added[key] = int(added.get(key, 0)) + 1
+			if not key in PlayerData.last_reward_cards:
+				PlayerData.last_reward_cards.append(key) #"New" tag in the deck builder
 	PlayerData.player_starchips += starchips
 
 	s.reward_granted = true

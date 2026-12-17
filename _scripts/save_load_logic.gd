@@ -11,6 +11,8 @@ func save_game():
 		"player_trunk" : PlayerData.player_trunk, #Dictionary
 		"player_alt_trunk" : PlayerData.player_alt_trunk, #Dictionary
 		"player_deck_alt" : PlayerData.player_deck_alt, #Dictionary
+		"player_of_trunk" : PlayerData.player_of_trunk, #Dictionary
+		"player_deck_of" : PlayerData.player_deck_of, #Dictionary
 		"player_starchips" : PlayerData.player_starchips, #Int
 		"password_bought_cards" : PlayerData.password_bought_cards, #Array
 		"recorded_duels" : PlayerData.recorded_duels, #Dictionary
@@ -61,6 +63,8 @@ func load_game():
 		["player_trunk", "dictionary"],
 		["player_alt_trunk", "dictionary"],
 		["player_deck_alt", "dictionary"],
+		["player_of_trunk", "dictionary"],
+		["player_deck_of", "dictionary"],
 		["player_starchips", "int"],
 		["password_bought_cards", "array"],
 		["recorded_duels", "dictionary"],

@@ -20,7 +20,7 @@ onready var trunk_grid : GridContainer = $panel_left/ScrollContainer/MarginConta
 onready var trunk_margin_top_base : int = trunk_margin.get("custom_constants/margin_top")
 onready var trunk_margin_bottom_base : int = trunk_margin.get("custom_constants/margin_bottom")
 
-#Trunk and deck entries are "keys": the card ID, or "ID_alt" for alternate copies (see alt_cards.gd)
+#Trunk and deck entries are "keys": the card ID, or "ID_alt" / "ID_of" for alternate / overframe copies (see alt_cards.gd)
 var left_panel_cards : Array = [] #the whole sorted trunk currently being displayed (keys)
 var left_panel_new_ids : Dictionary = {} #cards that get the "New" tag
 var left_panel_copies_in_deck : Dictionary = {} #key -> copies currently in the deck
@@ -125,16 +125,14 @@ func update_right_panel():
 	#Update the visual cards (only redraw slots whose card changed)
 	if right_panel_drawn_ids.size() < 40:
 		right_panel_drawn_ids.resize(40)
-	var alt_left : Dictionary = PlayerData.player_deck_alt.duplicate() #the first copies of a card are shown as the alternates
+	var variants_left : Dictionary = AltCards.new_variants_left() #the first copies of a card are shown as the overframes, then alternates
 	for i in range(PlayerData.player_deck.size()):
 		var visual_deck_card = $panel_right/deck_cards/MarginContainer/GridContainer.get_child(i)
 		var card_id = PlayerData.player_deck[i]
-		var is_alt = int(alt_left.get(card_id, 0)) > 0
-		if is_alt:
-			alt_left[card_id] -= 1
-		var key = AltCards.make_key(card_id, is_alt)
+		var variant = AltCards.deck_copy_variants(variants_left, card_id)
+		var key = AltCards.make_key(card_id, variant)
 		if right_panel_drawn_ids[i] != key:
-			visual_deck_card.update_card_information(card_id, is_alt)
+			visual_deck_card.update_card_information(card_id, variant)
 			right_panel_drawn_ids[i] = key
 		visual_deck_card.show()
 
@@ -175,10 +173,11 @@ func update_left_panel(player_trunk_as_array):
 	left_panel_copies_in_deck = {}
 	for card_id in PlayerData.player_deck:
 		left_panel_copies_in_deck[card_id] = left_panel_copies_in_deck.get(card_id, 0) + 1
-	for card_id in PlayerData.player_deck_alt.keys():
-		var alt_copies = AltCards.alt_in_deck(card_id)
-		left_panel_copies_in_deck[AltCards.make_key(card_id, true)] = alt_copies
-		left_panel_copies_in_deck[card_id] = left_panel_copies_in_deck.get(card_id, 0) - alt_copies
+	for variant in AltCards.VARIANTS:
+		for card_id in AltCards.variant_deck(variant).keys():
+			var variant_copies = AltCards.in_deck(card_id, variant)
+			left_panel_copies_in_deck[AltCards.make_key(card_id, variant)] = variant_copies
+			left_panel_copies_in_deck[card_id] = left_panel_copies_in_deck.get(card_id, 0) - variant_copies
 	
 	left_panel_cards = player_trunk_as_array
 	refresh_trunk_window(true)
@@ -248,7 +247,7 @@ func _draw_trunk_node(node, card_id):
 		node.get_node("z_indexer/trunk_counter").rect_position = Vector2(-1, 54)
 		card_info_box.current_highlighted_card = null
 	
-	node.update_card_information(AltCards.base_id(card_id), AltCards.is_alt_key(card_id))
+	node.update_card_information(AltCards.base_id(card_id), AltCards.key_variant(card_id))
 	left_panel_drawn_ids[node] = card_id
 
 func _update_trunk_node_counters(node, card_id):
@@ -263,10 +262,7 @@ func _update_trunk_node_counters(node, card_id):
 	
 	#Indicate the number of copies and visibility to add/remove to deck
 	var copies_owned : int
-	if AltCards.is_alt_key(card_id):
-		copies_owned = AltCards.alt_owned(AltCards.base_id(card_id))
-	else:
-		copies_owned = int(PlayerData.player_trunk.get(card_id, 0))
+	copies_owned = AltCards.owned(AltCards.base_id(card_id), AltCards.key_variant(card_id))
 	var copies_counter = copies_owned - left_panel_copies_in_deck.get(card_id, 0)
 	var trunk_counter_label = node.get_child(0).get_child(1)
 	trunk_counter_label.text = String(copies_counter)
@@ -308,6 +304,7 @@ func _on_clear_deck_button_up():
 	button_click_animation("panel_right/deck_buttons/button_clear")
 	PlayerData.player_deck.clear()
 	PlayerData.player_deck_alt = {}
+	PlayerData.player_deck_of = {}
 	update_right_panel()
 	var resorted_trunk = $panel_left/sortables.sort_trunk("new")
 	update_left_panel(resorted_trunk)
@@ -394,7 +391,8 @@ func _on_import_close_button_up():
 	
 	#Update the actual player Deck and screen visuals
 	PlayerData.player_deck = deck_to_be_generated
-	PlayerData.player_deck_alt = {} #deck codes don't carry alternates
+	PlayerData.player_deck_alt = {} #deck codes don't carry alternates or overframes
+	PlayerData.player_deck_of = {}
 	update_right_panel()
 	var resorted_trunk = $panel_left/sortables.sort_trunk("new")
 	update_left_panel(resorted_trunk)

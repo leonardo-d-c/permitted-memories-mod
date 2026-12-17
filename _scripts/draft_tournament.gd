@@ -214,15 +214,18 @@ func refresh():
 			#List of the cards that went to the trunk
 			var added : Dictionary = summary.get("added", {})
 			var added_deck : Array = []
-			for card_id in added.keys():
-				for _i in range(int(added[card_id])):
-					added_deck.append(card_id)
+			var added_rarities : Array = []
+			for key in added.keys():
+				for _i in range(int(added[key])):
+					added_deck.append(AltCards.base_id(key))
+					#overframes (Mega Rares) are saved as "ID_of"
+					added_rarities.append(Overframes.RARITY if AltCards.key_variant(key) == AltCards.VARIANT_OF else DraftMode.get_rarity(AltCards.base_id(key)))
 			reward_list = DraftUI.deck_list(Rect2(20, 106, 865, 118))
 			reward_list.max_columns = 3
 			reward_list.same_column_width = true
 			reward_list.connect("item_selected", self, "_on_deck_item_selected", [true])
 			message_panel.add_child(reward_list)
-			reward_list_ids = DraftUI.fill_deck_list(reward_list, added_deck, [])
+			reward_list_ids = DraftUI.fill_deck_list(reward_list, added_deck, added_rarities)
 			add_end_buttons()
 
 func add_message_title(text : String, color : Color) -> Label:

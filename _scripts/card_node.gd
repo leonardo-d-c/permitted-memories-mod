@@ -44,7 +44,8 @@ func update_card_information(card_id : String):
 	
 	#The only basic ones are setting the card Artwork and Attribute
 	#Alternate cards (see alt_cards.gd) get their own artwork, if any, and the rainbow shader
-	var is_alt : bool = AltCards.node_is_alt(self)
+	var variant : String = AltCards.node_variant(self)
+	var is_alt : bool = variant == AltCards.VARIANT_ALT
 	var artwork_texture : Texture = AltCards.get_artwork(card_id, is_alt)
 	$card_design/artwork.texture = artwork_texture
 	$summon_controls/faceup_summon/artwork.texture = artwork_texture
@@ -174,6 +175,9 @@ func update_card_information(card_id : String):
 			else:
 				$card_design/monster_features/atk_def/atk.add_color_override("font_color", Color(0,0,0))
 				$card_design/monster_features/atk_def/def.add_color_override("font_color", Color(0,0,0))
+	
+	#Overframe design (or back to the normal one), see overframes.gd
+	Overframes.apply_design($card_design, card_id, variant == AltCards.VARIANT_OF)
 	
 	#Show or hide card_back based on 'is_facedown' flag
 	if this_card_flags.is_facedown == true:

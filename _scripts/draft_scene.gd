@@ -274,7 +274,7 @@ func refresh_picking_screen():
 		var card = option_nodes[i]
 		if i < s.options.size():
 			var rarity = s.options_rarity[i] if i < s.options_rarity.size() else DraftMode.get_rarity(s.options[i])
-			card.update_card_information(s.options[i])
+			card.update_card_information(s.options[i], AltCards.VARIANT_OF if rarity == Overframes.RARITY else "") #Mega Rares are overframes
 			card.show()
 			card.modulate = Color(1, 1, 1, 1)
 			option_badges[i].texture = load("res://_resources/free_duel/rarity_" + rarity + ".png")

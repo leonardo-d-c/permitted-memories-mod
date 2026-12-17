@@ -18,14 +18,14 @@ extends Node
 #A deck can have at most 3 copies of a card, normal and alternate combined.
 #
 #Inside the deck building screen and in 'last_reward_cards' an alternate is written as a "key":
-#the card ID + KEY_SUFFIX (e.g. "00240_alt"). Use base_id() to get the card ID back.
+#the card ID + "_alt" (e.g. "00240_alt"). Use base_id() to get the card ID back.
+#Overframes (overframes.gd) work the same way with "_of"; see "Variants and keys" below.
 #
 #During a duel, a card node is an alternate when this_card_flags.alt_id == this_card_id.
 #Fusion results get a different ID, so they are never rainbow.
 
 const DROP_CHANCE : float = 0.05 #5% chance for a dropped monster to be the alternate version
 const MAX_COPIES : int = 3
-const KEY_SUFFIX : String = "_alt"
 
 #Cards that have an image here are the only ones with an alternate version (see above)
 const ALT_ARTWORK_FOLDER : String = "res://_resources/_card_artwork/alternate/"
@@ -38,19 +38,35 @@ const TEST_CARD : String = "00240" #Blue-Eyes White Dragon
 const TEST_AS_ALTERNATE : bool = true
 
 #---------------------------------------------------------------------------------------------------
-# Keys
+# Variants and keys
 #---------------------------------------------------------------------------------------------------
-func make_key(card_id : String, is_alt : bool) -> String:
-	if is_alt:
-		return card_id + KEY_SUFFIX
-	return card_id
+#Every special version of a card is a "variant", owned and put in decks the same way:
+#	""   -> the normal card
+#	"alt" -> alternate (rainbow), this script
+#	"of"  -> overframe (Mega Rare), see overframes.gd
+#In the deck builder and in 'last_reward_cards' a variant copy is written as "ID_alt" / "ID_of".
+const VARIANT_ALT : String = "alt"
+const VARIANT_OF : String = "of"
+const VARIANTS : Array = ["of", "alt"] #order in which deck copies get their variant (see get_deck_entries)
+
+func make_key(card_id : String, variant : String) -> String:
+	if variant == "":
+		return card_id
+	return card_id + "_" + variant
+
+func key_variant(key : String) -> String:
+	for variant in VARIANTS:
+		if key.ends_with("_" + variant):
+			return variant
+	return ""
 
 func is_alt_key(key : String) -> bool:
-	return key.ends_with(KEY_SUFFIX)
+	return key_variant(key) == VARIANT_ALT
 
 func base_id(key : String) -> String:
-	if key.ends_with(KEY_SUFFIX):
-		return key.left(key.length() - KEY_SUFFIX.length())
+	var variant = key_variant(key)
+	if variant != "":
+		return key.left(key.length() - variant.length() - 1)
 	return key
 
 #---------------------------------------------------------------------------------------------------
@@ -85,45 +101,114 @@ func roll_alt(card_id : String) -> bool:
 #---------------------------------------------------------------------------------------------------
 # Deck helpers
 #---------------------------------------------------------------------------------------------------
+#Copies of a variant owned / in the deck, {card_id : copies}
+func variant_trunk(variant : String) -> Dictionary:
+	match variant:
+		VARIANT_ALT: return PlayerData.player_alt_trunk
+		VARIANT_OF: return PlayerData.player_of_trunk
+	return PlayerData.player_trunk
+
+func variant_deck(variant : String) -> Dictionary:
+	if variant == VARIANT_OF:
+		return PlayerData.player_deck_of
+	return PlayerData.player_deck_alt
+
+func owned(card_id : String, variant : String) -> int:
+	return int(variant_trunk(variant).get(card_id, 0))
+
+func in_deck(card_id : String, variant : String) -> int:
+	if variant == "":
+		return PlayerData.player_deck.count(card_id)
+	return int(variant_deck(variant).get(card_id, 0))
+
+#Adds/removes one variant copy to the deck's variant count ('player_deck' itself is changed by the caller)
+func change_in_deck(card_id : String, variant : String, amount : int):
+	if variant == "":
+		return
+	var deck_variant : Dictionary = variant_deck(variant)
+	var copies = int(deck_variant.get(card_id, 0)) + amount
+	if copies > 0:
+		deck_variant[card_id] = copies
+	else:
+		deck_variant.erase(card_id)
+
 func alt_owned(card_id : String) -> int:
-	return int(PlayerData.player_alt_trunk.get(card_id, 0))
+	return owned(card_id, VARIANT_ALT)
 
 func alt_in_deck(card_id : String) -> int:
-	return int(PlayerData.player_deck_alt.get(card_id, 0))
+	return in_deck(card_id, VARIANT_ALT)
 
-#Make 'player_deck_alt' consistent with 'player_deck' and 'player_alt_trunk' (e.g. after loading a save
-#or switching decks): never more alternates than copies in the deck or alternates owned.
+#Make 'player_deck_alt' and 'player_deck_of' consistent with 'player_deck' and what is owned (e.g. after
+#loading a save or switching decks): never more variant copies than copies in the deck or copies owned.
 func sanitize_deck_alt():
 	if typeof(PlayerData.player_deck_alt) != TYPE_DICTIONARY:
 		PlayerData.player_deck_alt = {}
-	var fixed : Dictionary = {}
-	for card_id in PlayerData.player_deck_alt.keys():
-		var copies = int(min(int(PlayerData.player_deck_alt[card_id]), min(PlayerData.player_deck.count(card_id), alt_owned(card_id))))
-		if copies > 0:
-			fixed[card_id] = copies
-	PlayerData.player_deck_alt = fixed
+	if typeof(PlayerData.player_deck_of) != TYPE_DICTIONARY:
+		PlayerData.player_deck_of = {}
+	var used : Dictionary = {} #card_id -> deck copies already given a variant
+	for variant in VARIANTS:
+		var deck_variant : Dictionary = variant_deck(variant)
+		var fixed : Dictionary = {}
+		for card_id in deck_variant.keys():
+			var free_copies = PlayerData.player_deck.count(card_id) - int(used.get(card_id, 0))
+			var copies = int(min(int(deck_variant[card_id]), min(free_copies, owned(card_id, variant))))
+			if copies > 0:
+				fixed[card_id] = copies
+				used[card_id] = int(used.get(card_id, 0)) + copies
+		if variant == VARIANT_OF:
+			PlayerData.player_deck_of = fixed
+		else:
+			PlayerData.player_deck_alt = fixed
 
-#The player's deck for a duel, as [card_id, is_alt] pairs (alternate copies are marked first)
+#The variant of each copy of 'card_id' in the deck, in order: overframes first, then alternates, then normal
+func deck_copy_variants(variants_left : Dictionary, card_id : String) -> String:
+	for variant in VARIANTS:
+		var left : Dictionary = variants_left[variant]
+		if int(left.get(card_id, 0)) > 0:
+			left[card_id] -= 1
+			return variant
+	return ""
+
+#Copies of the variant counts, to be used up with deck_copy_variants()
+func new_variants_left() -> Dictionary:
+	return {VARIANT_OF : PlayerData.player_deck_of.duplicate(), VARIANT_ALT : PlayerData.player_deck_alt.duplicate()}
+
+#The player's deck for a duel, as [card_id, variant] pairs
 func get_deck_entries() -> Array:
 	sanitize_deck_alt()
-	var alt_left : Dictionary = PlayerData.player_deck_alt.duplicate()
+	var variants_left : Dictionary = new_variants_left()
 	var entries : Array = []
 	for card_id in PlayerData.player_deck:
-		var is_alt = int(alt_left.get(card_id, 0)) > 0
-		if is_alt:
-			alt_left[card_id] -= 1
-		entries.append([card_id, is_alt])
+		entries.append([card_id, deck_copy_variants(variants_left, card_id)])
 	return entries
 
 #---------------------------------------------------------------------------------------------------
 # Visuals
 #---------------------------------------------------------------------------------------------------
-#Is this duel card node showing an alternate?
-func node_is_alt(card_node) -> bool:
+#Which variant a duel card node is showing. The flags 'alt_id' / 'of_id' hold the card ID they apply to,
+#so a card that changes into another one (fusion, effects) goes back to normal.
+func node_variant(card_node) -> String:
 	if card_node == null or not ("this_card_flags" in card_node):
-		return false
+		return ""
+	var of_id = card_node.this_card_flags.get("of_id", "")
+	if of_id != "" and of_id == card_node.this_card_id:
+		return VARIANT_OF
 	var alt_id = card_node.this_card_flags.get("alt_id", "")
-	return alt_id != "" and alt_id == card_node.this_card_id
+	if alt_id != "" and alt_id == card_node.this_card_id:
+		return VARIANT_ALT
+	return ""
+
+func node_is_alt(card_node) -> bool:
+	return node_variant(card_node) == VARIANT_ALT
+
+func set_node_variant(card_node, card_id : String, variant : String):
+	card_node.this_card_flags["alt_id"] = card_id if variant == VARIANT_ALT else ""
+	card_node.this_card_flags["of_id"] = card_id if variant == VARIANT_OF else ""
+
+#Copies the variant flags of one duel card node to another
+func copy_node_variant(from_node, to_node):
+	to_node.this_card_flags["alt_id"] = from_node.this_card_flags.get("alt_id", "")
+	to_node.this_card_flags["of_id"] = from_node.this_card_flags.get("of_id", "")
 
 var _alt_artwork_cache : Dictionary = {}
 func get_artwork(card_id : String, is_alt : bool) -> Texture:

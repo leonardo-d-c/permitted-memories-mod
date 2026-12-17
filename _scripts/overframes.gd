@@ -1,9 +1,10 @@
 extends Node
 
 #OVERFRAME CARDS + MEGA RARE (autoload "Overframes")
-#An "overframe" is a version of a monster card whose artwork fills the whole card: only the outer
-#border, the name bar, the text box and the ATK/DEF box stay on top of it (one overlay per card type,
-#in OVERLAY_FOLDER), and its name is written in gold. Spells and traps never have overframes.
+#An "overframe" is a version of a monster card whose artwork covers the whole card, borders included:
+#only the text box and the ATK/DEF box (one overlay per card type, in OVERLAY_FOLDER) and the card's
+#texts (name in gold, attribute, level stars, ATK/DEF) stay on top of it. Where the art is transparent
+#the normal card shows through. Spells and traps never have overframes.
 #Overframes are their own rarity, MEGA RARE ("MR"), above Ultra Rare.
 #
 #HOW TO ADD AN OVERFRAME: put its full-card artwork in ARTWORK_FOLDER named after the card ID
@@ -103,44 +104,68 @@ func mr_chance_from_ur(ur_chance : float) -> float:
 #Turns a card's design into the overframe one, or back into the normal one. Call it at the very end
 #of update_card_information(), after the normal textures and colours were set. 'card_design' is the
 #Control that holds background_texture, artwork, card_frame and card_name (same in every card scene).
+#
+#An overframe is drawn in layers, from the bottom:
+#	1. the normal card (type background + normal frame), only seen where the art is transparent
+#	2. the overframe art, covering the WHOLE card, borders included
+#	3. the text box and ATK/DEF box of the card type (OVERLAY_FOLDER), on top of the art
+#	4. name (gold), attribute, level stars and ATK/DEF numbers, on top of everything
 func apply_design(card_design : Node, card_id : String, is_overframe : bool):
 	var background : Sprite = card_design.get_node("background_texture")
 	var artwork : Sprite = card_design.get_node("artwork")
 	var frame : Sprite = card_design.get_node("card_frame")
 	var card_name : Label = card_design.get_node("card_name")
-
+	
 	#Remember the scene's own values the first time, to restore them on normal cards
 	if not card_design.has_meta("of_saved"):
 		card_design.set_meta("of_saved", true)
-		card_design.set_meta("of_bg_scale", background.scale)
+		card_design.set_meta("of_art_scale", artwork.scale)
+		card_design.set_meta("of_art_position", artwork.position)
+		card_design.set_meta("of_art_index", artwork.get_index())
 		card_design.set_meta("of_name_font", card_name.get_font("font"))
-
+	
+	var boxes : Sprite = card_design.get_node_or_null("overframe_boxes")
+	
 	if not is_overframe or not can_be_overframe(card_id):
 		if card_design.get_meta("of_on", false):
 			card_design.set_meta("of_on", false)
-			background.scale = card_design.get_meta("of_bg_scale")
-			artwork.show()
+			card_design.move_child(artwork, card_design.get_meta("of_art_index"))
+			artwork.scale = card_design.get_meta("of_art_scale")
+			artwork.position = card_design.get_meta("of_art_position")
+			if boxes != null:
+				boxes.hide()
 			card_name.material = null
 			card_name.add_font_override("font", card_design.get_meta("of_name_font"))
 		return
-
-	#Overlay for this card's type, picked from the background the card was just given
-	var background_name : String = background.texture.resource_path.get_file().get_basename() if background.texture != null else ""
-	var overlay_type : String = OVERLAY_FOR_BACKGROUND.get(background_name, "effect")
-	frame.texture = get_overlay(overlay_type)
-
-	#The overframe artwork takes the background's place and size (329x480)
+	
+	#Layer 2: the art goes above the normal frame and covers the whole card (the background's area,
+	#329x480, plus a pixel so the frame's outer border is fully covered)
 	var art : Texture = get_artwork(card_id)
-	var base_scale : Vector2 = card_design.get_meta("of_bg_scale")
-	background.texture = art
-	background.scale = base_scale * Vector2(329.0 / art.get_width(), 480.0 / art.get_height())
-	artwork.hide()
-
-	#Golden name, for every card type
+	artwork.texture = art
+	artwork.material = null
+	artwork.position = background.position
+	artwork.scale = background.scale * Vector2(COVER_SIZE.x / art.get_width(), COVER_SIZE.y / art.get_height())
+	card_design.move_child(artwork, frame.get_index())
+	
+	#Layer 3: text box + ATK/DEF box of this card's type, picked from the background the card was given
+	if boxes == null:
+		boxes = Sprite.new()
+		boxes.name = "overframe_boxes"
+		card_design.add_child(boxes)
+	var background_name : String = background.texture.resource_path.get_file().get_basename() if background.texture != null else ""
+	boxes.texture = get_overlay(OVERLAY_FOR_BACKGROUND.get(background_name, "effect"))
+	boxes.position = frame.position
+	boxes.scale = frame.scale
+	card_design.move_child(boxes, artwork.get_index() + 1)
+	boxes.show()
+	
+	#Layer 4 is already on top. Golden name, for every card type
 	card_name.add_color_override("font_color", Color(1, 1, 1))
 	card_name.add_font_override("font", get_gold_font(card_design.get_meta("of_name_font")))
 	card_name.material = get_gold_material()
 	card_design.set_meta("of_on", true)
+
+const COVER_SIZE : Vector2 = Vector2(331, 483) #card area covered by the art, in card_design pixels
 
 var _overlay_cache : Dictionary = {}
 func get_overlay(overlay_type : String) -> Texture:

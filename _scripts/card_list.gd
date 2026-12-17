@@ -25046,5 +25046,19 @@ const card_list = {
 	   "set_atk_0"
 	],
 	"passcode": "21521304"
+  },
+  "01969": {
+	"card_name": "Sword of Revealing Light",
+	"attribute": "spell",
+	"level": null,
+	"atk": null,
+	"def": null,
+	"type": "spell",
+	"count_as": null,
+	"effect": [
+	  "revealing_light",
+	  3
+	],
+	"passcode": "72302403"
   }
 }

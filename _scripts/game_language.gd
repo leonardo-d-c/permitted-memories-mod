@@ -932,6 +932,20 @@ var change_monster_position = {
 		"pt" : "Muda todos os monstros do seu oponente em Posição de Defesa para Posição de Ataque."
 	},
 }
+var revealing_light = {
+	"en" : "The opponent can't attack for 3 of their turns.",
+	"pt" : "O oponente não pode atacar por 3 de seus turnos."
+}
+var revealing_light_banner = {
+	"one" : {
+		"en" : "1 turn",
+		"pt" : "1 turno"
+	},
+	"many" : {
+		"en" : " turns",
+		"pt" : " turnos"
+	},
+}
 var sword_shield = {
 	"en" : "Switch the ATK and DEF of all face-up Monsters on the Field.",
 	"pt" : "Troca o ATK e DEF de todos os Monstros com face para cima no Campo."

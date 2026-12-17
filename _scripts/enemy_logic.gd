@@ -97,6 +97,9 @@ func enemy_choosing_card_to_play():
 				acceptable_support_spells.push_front("Skull Dice")
 				acceptable_support_spells.push_front("Raigeki")
 				acceptable_support_spells.push_front("Crush Card Virus")
+			#Sword of Revealing Light: worth it when the player's strongest monster beats COM's strongest
+			if player_monster_list.size() >= 1 and not GAME_LOGIC.is_attack_locked("player") and int(player_monster_list[0].get_node("card_design/monster_features/atk_def/atk").text) > int(com_monster_list[0].get_node("card_design/monster_features/atk_def/atk").text):
+				acceptable_support_spells.push_front("Sword of Revealing Light")
 			for i in range(5):
 				if get_node("../../duel_field/player_side_zones/spelltrap_" + String(i)).is_visible():
 					acceptable_support_spells.push_front("Harpie's Feather Duster")
@@ -179,6 +182,9 @@ func enemy_choosing_card_to_play():
 				acceptable_agressive_spelltraps.push_front("Spellbinding Circle")
 				acceptable_agressive_spelltraps.append("Block Attack")
 				acceptable_agressive_spelltraps.append("Negate Attack")
+			#Sword of Revealing Light: COM is behind on the field, so stop the player's attacks for a while
+			if not GAME_LOGIC.is_attack_locked("player"):
+				acceptable_agressive_spelltraps.push_front("Sword of Revealing Light")
 			
 			for card in enemy_hand: #cards are 'id : String' while in 'enemy_hand'
 				if CardList.card_list[card].attribute in ["spell", "trap"] and CardList.card_list[card].card_name in acceptable_agressive_spelltraps:
@@ -512,133 +518,135 @@ func enemy_main_phase():
 	var list_of_player_monsters = get_field_monsters_array("player") #returns already sorted by ATK
 	var list_of_COM_monsters = get_field_monsters_array("enemy") ##returns already sorted by ATK
 	
-	#First check: for monsters that can Direct Attack and would Finish the Duel, or are very Strong and it's valuable to Direct Attack
-	for monster in list_of_COM_monsters:
-		if ((CardList.has_effect(monster.this_card_id, 1, ["can_direct", "toon"])) if CardList.has_multiple_effects(monster.this_card_id) else (CardList.card_list[monster.this_card_id].effect.size() > 1 and CardList.card_list[monster.this_card_id].effect[1] in ["can_direct", "toon"])):
-			var player_LP = int(get_node("../../user_interface/top_info_box/player_info/lifepoints").text)
-			var monster_atk_on_field = int(monster.get_node("card_design/monster_features/atk_def/atk").text)
-			if  monster_atk_on_field >= player_LP or monster_atk_on_field >= 2500:
-				COM_try_to_attack_with_monster(monster, null) #passing the target as Null makes the attack a Direct Attack
-				yield(self, "after_try_move_ahead")
-	
-	for _i in range(2): #loops 2 times, just to make sure no one is left behind
-		#Update the lists
-		list_of_player_monsters = get_field_monsters_array("player")
-		list_of_COM_monsters = get_field_monsters_array("enemy")
-		
-		#Second check: general COM monsters that can battle
-		var COM_monsters_available_for_battle : Array = []
+	#Sword of Revealing Light: when COM is locked it skips straight to the Final Check (it can still change positions)
+	if not GAME_LOGIC.is_attack_locked("enemy"):
+		#First check: for monsters that can Direct Attack and would Finish the Duel, or are very Strong and it's valuable to Direct Attack
 		for monster in list_of_COM_monsters:
-			if monster.this_card_flags.has_battled == false:
-				COM_monsters_available_for_battle.append(monster)
+			if ((CardList.has_effect(monster.this_card_id, 1, ["can_direct", "toon"])) if CardList.has_multiple_effects(monster.this_card_id) else (CardList.card_list[monster.this_card_id].effect.size() > 1 and CardList.card_list[monster.this_card_id].effect[1] in ["can_direct", "toon"])):
+				var player_LP = int(get_node("../../user_interface/top_info_box/player_info/lifepoints").text)
+				var monster_atk_on_field = int(monster.get_node("card_design/monster_features/atk_def/atk").text)
+				if  monster_atk_on_field >= player_LP or monster_atk_on_field >= 2500:
+					COM_try_to_attack_with_monster(monster, null) #passing the target as Null makes the attack a Direct Attack
+					yield(self, "after_try_move_ahead")
+	
+		for _i in range(2): #loops 2 times, just to make sure no one is left behind
+			#Update the lists
+			list_of_player_monsters = get_field_monsters_array("player")
+			list_of_COM_monsters = get_field_monsters_array("enemy")
 		
-		#if COM's strongest can beat Player Strongest, do the checks in inverse order for more final damage. It makes sense, belive me!
-		if list_of_player_monsters.size() > 0 and COM_monsters_available_for_battle.size() > 0: #Both sides have monsters to battle
-			if int(COM_monsters_available_for_battle[0].get_node("card_design/monster_features/atk_def/atk").text) > int(list_of_player_monsters[0].get_node("card_design/monster_features/atk_def/atk").text):
-				COM_monsters_available_for_battle.invert() #Reverse sorted by ATK, so COM looks for the first monster ENOUGH to attack
+			#Second check: general COM monsters that can battle
+			var COM_monsters_available_for_battle : Array = []
+			for monster in list_of_COM_monsters:
+				if monster.this_card_flags.has_battled == false:
+					COM_monsters_available_for_battle.append(monster)
+		
+			#if COM's strongest can beat Player Strongest, do the checks in inverse order for more final damage. It makes sense, belive me!
+			if list_of_player_monsters.size() > 0 and COM_monsters_available_for_battle.size() > 0: #Both sides have monsters to battle
+				if int(COM_monsters_available_for_battle[0].get_node("card_design/monster_features/atk_def/atk").text) > int(list_of_player_monsters[0].get_node("card_design/monster_features/atk_def/atk").text):
+					COM_monsters_available_for_battle.invert() #Reverse sorted by ATK, so COM looks for the first monster ENOUGH to attack
 			
-			for target_monster in list_of_player_monsters:
-				#Update the lists
-				list_of_player_monsters = get_field_monsters_array("player")
-				list_of_COM_monsters = get_field_monsters_array("enemy")
-				
-				if list_of_player_monsters.size() == 0:
-					break
-				
-				var stat_of_target : int =  int(target_monster.get_node("card_design/monster_features/atk_def/atk").text)
-				if target_monster.this_card_flags.is_defense_position:
-					stat_of_target = int(target_monster.get_node("card_design/monster_features/atk_def/def").text)
-				if target_monster.this_card_flags.is_facedown:
-					stat_of_target = 900 #arbitrary value just so COM doesn't know what the facedown monster actually is
-				
-				#Catch the case of COM being baited by the third or latter monster
-				if list_of_player_monsters.find(target_monster) >= 2:
-					#print("Index is ", list_of_player_monsters.find(target_monster), " should abort battle.")
-					continue #'continue' skips this loop, aborting the battle with this monster
-				
-				for COM_attacker in COM_monsters_available_for_battle:
-					if COM_monsters_available_for_battle.size() == 0:
-						break
-					
-					#Catch the case of Player's monster being indestructible
-					if ((CardList.has_effect(target_monster.this_card_id, 1, ["cant_die"])) if CardList.has_multiple_effects(target_monster.this_card_id) else (CardList.card_list[target_monster.this_card_id].effect.size() > 1 and CardList.card_list[target_monster.this_card_id].effect[1] == "cant_die")) and target_monster.this_card_flags.is_defense_position == true:
-						if ((CardList.find_effect(target_monster.this_card_id, 1, ["cant_die"]).size() > 2 and CardList.card_list[COM_attacker.this_card_id].attribute == CardList.find_effect(target_monster.this_card_id, 1, ["cant_die"])[2]) if CardList.has_multiple_effects(target_monster.this_card_id) else (CardList.card_list[target_monster.this_card_id].effect.size() > 2 and CardList.card_list[COM_attacker.this_card_id].attribute == CardList.card_list[target_monster.this_card_id].effect[2])):
-							#If it matches the exception some of those have, ignore
-							pass
-						elif ((CardList.has_effect(COM_attacker.this_card_id, 1, ["piercing"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "piercing")):
-							#If com has Piercing, go for the attack
-							pass
-						else:
-							continue #'continue' skips this loop, aborting the battle with this monster
-					
-					#Catch the case of COM not having enough LP to justify attacking with monsters that cost it
-					if ((CardList.has_effect(COM_attacker.this_card_id, 1, ["lifepoint_cost"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "lifepoint_cost")):
-						if int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text) <= 3000: #Arbitrary min LP value to not excuse the attack
-							break
-					
-					var atk_of_COM = int(COM_attacker.get_node("card_design/monster_features/atk_def/atk").text)
-					
-					#Correct the math for monsters that Debuff the opponent when they attack
-					if ((CardList.has_effect(COM_attacker.this_card_id, 1, ["rocket_warrior", "injection_fairy"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] in ["rocket_warrior", "injection_fairy"])):
-						if ((CardList.has_effect(COM_attacker.this_card_id, 1, ["rocket_warrior"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect[1] == "rocket_warrior")) and stat_of_target == int(target_monster.get_node("card_design/monster_features/atk_def/atk").text):
-							stat_of_target -= 500
-						elif ((CardList.has_effect(COM_attacker.this_card_id, 1, ["injection_fairy"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect[1] == "injection_fairy")) and int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text) > 2000:
-							stat_of_target -= 3000
-					#Monsters with mutual banish will ignore opponent's atk value
-					if ((CardList.has_effect(COM_attacker.this_card_id, 1, ["mutual_banish"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "mutual_banish")):
-						stat_of_target = 0
-					
-					if atk_of_COM > stat_of_target:
-						var _did_battle = COM_try_to_attack_with_monster(COM_attacker, target_monster)
-						#Wait for the battle end signal before proceeding
-						if not COM_attacker.is_visible() or not target_monster.is_visible():
-							pass #preventing yield that will never return
-						else:
-							yield(self, "after_try_move_ahead")
-						
-						COM_monsters_available_for_battle.erase(COM_attacker)
-						
-						#Animation of de-scaling the card when it's loop is finished
-						var scaled_back_size = Vector2(GAME_LOGIC.atk_orientation_x_scale, GAME_LOGIC.atk_orientation_y_scale)
-						var scale_timer : float = 0.2 #in seconds
-						
-						COM_attacker.get_node("card_self_tween").interpolate_property(COM_attacker, "rect_scale", COM_attacker.rect_scale, scaled_back_size, scale_timer, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
-						COM_attacker.get_node("card_self_tween").start()
-						yield(COM_attacker.get_node("card_self_tween"), "tween_all_completed")
-			
-		else: #At least one of the sides don't have monsters to battle
-			if COM_monsters_available_for_battle.size() != 0: #if COM don't have any monsters there is nothing to do, if it does, Direct Attacks!
-				for monster in list_of_COM_monsters:
+				for target_monster in list_of_player_monsters:
 					#Update the lists
+					list_of_player_monsters = get_field_monsters_array("player")
 					list_of_COM_monsters = get_field_monsters_array("enemy")
-					
-					#This was implemented mostly because of 'Cloning' Token being ignored by COM. Will probably be useful for any time player summons a new monster mid-battle.
-					var recheck_player_monsters = get_field_monsters_array("player")
-					if recheck_player_monsters.size() != 0:
-						print("Safe Recheck found a monster on player side, restarting enemy main phase just to be safe.")
-						enemy_main_phase()
-						return
-					
-					if COM_monsters_available_for_battle.size() == 0 or list_of_COM_monsters.size() == 0:
+				
+					if list_of_player_monsters.size() == 0:
 						break
-					
-					#Catch the case of COM not having enough LP to justify attacking with monsters that cost it
-					if ((CardList.has_effect(monster.this_card_id, 1, ["lifepoint_cost"])) if CardList.has_multiple_effects(monster.this_card_id) else (CardList.card_list[monster.this_card_id].effect.size() > 1 and CardList.card_list[monster.this_card_id].effect[1] == "lifepoint_cost")):
-						if int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text) <= 1500: #Arbitrary min LP value to not excuse the attack
+				
+					var stat_of_target : int =  int(target_monster.get_node("card_design/monster_features/atk_def/atk").text)
+					if target_monster.this_card_flags.is_defense_position:
+						stat_of_target = int(target_monster.get_node("card_design/monster_features/atk_def/def").text)
+					if target_monster.this_card_flags.is_facedown:
+						stat_of_target = 900 #arbitrary value just so COM doesn't know what the facedown monster actually is
+				
+					#Catch the case of COM being baited by the third or latter monster
+					if list_of_player_monsters.find(target_monster) >= 2:
+						#print("Index is ", list_of_player_monsters.find(target_monster), " should abort battle.")
+						continue #'continue' skips this loop, aborting the battle with this monster
+				
+					for COM_attacker in COM_monsters_available_for_battle:
+						if COM_monsters_available_for_battle.size() == 0:
 							break
 					
-					if monster.this_card_flags.has_battled == false:
-						#Timer for better workflow before each monster iteraction
-						var battle_timer : float = 1.0
-						$enemy_timer.start(battle_timer*0.8); yield($enemy_timer, "timeout")
+						#Catch the case of Player's monster being indestructible
+						if ((CardList.has_effect(target_monster.this_card_id, 1, ["cant_die"])) if CardList.has_multiple_effects(target_monster.this_card_id) else (CardList.card_list[target_monster.this_card_id].effect.size() > 1 and CardList.card_list[target_monster.this_card_id].effect[1] == "cant_die")) and target_monster.this_card_flags.is_defense_position == true:
+							if ((CardList.find_effect(target_monster.this_card_id, 1, ["cant_die"]).size() > 2 and CardList.card_list[COM_attacker.this_card_id].attribute == CardList.find_effect(target_monster.this_card_id, 1, ["cant_die"])[2]) if CardList.has_multiple_effects(target_monster.this_card_id) else (CardList.card_list[target_monster.this_card_id].effect.size() > 2 and CardList.card_list[COM_attacker.this_card_id].attribute == CardList.card_list[target_monster.this_card_id].effect[2])):
+								#If it matches the exception some of those have, ignore
+								pass
+							elif ((CardList.has_effect(COM_attacker.this_card_id, 1, ["piercing"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "piercing")):
+								#If com has Piercing, go for the attack
+								pass
+							else:
+								continue #'continue' skips this loop, aborting the battle with this monster
+					
+						#Catch the case of COM not having enough LP to justify attacking with monsters that cost it
+						if ((CardList.has_effect(COM_attacker.this_card_id, 1, ["lifepoint_cost"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "lifepoint_cost")):
+							if int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text) <= 3000: #Arbitrary min LP value to not excuse the attack
+								break
+					
+						var atk_of_COM = int(COM_attacker.get_node("card_design/monster_features/atk_def/atk").text)
+					
+						#Correct the math for monsters that Debuff the opponent when they attack
+						if ((CardList.has_effect(COM_attacker.this_card_id, 1, ["rocket_warrior", "injection_fairy"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] in ["rocket_warrior", "injection_fairy"])):
+							if ((CardList.has_effect(COM_attacker.this_card_id, 1, ["rocket_warrior"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect[1] == "rocket_warrior")) and stat_of_target == int(target_monster.get_node("card_design/monster_features/atk_def/atk").text):
+								stat_of_target -= 500
+							elif ((CardList.has_effect(COM_attacker.this_card_id, 1, ["injection_fairy"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect[1] == "injection_fairy")) and int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text) > 2000:
+								stat_of_target -= 3000
+						#Monsters with mutual banish will ignore opponent's atk value
+						if ((CardList.has_effect(COM_attacker.this_card_id, 1, ["mutual_banish"])) if CardList.has_multiple_effects(COM_attacker.this_card_id) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "mutual_banish")):
+							stat_of_target = 0
+					
+						if atk_of_COM > stat_of_target:
+							var _did_battle = COM_try_to_attack_with_monster(COM_attacker, target_monster)
+							#Wait for the battle end signal before proceeding
+							if not COM_attacker.is_visible() or not target_monster.is_visible():
+								pass #preventing yield that will never return
+							else:
+								yield(self, "after_try_move_ahead")
 						
-						if monster.this_card_flags.is_defense_position == true and int(monster.get_node("card_design/monster_features/atk_def/atk").text) > 0:
-							monster.toggle_battle_position()
-							$enemy_timer.start(battle_timer/2); yield($enemy_timer, "timeout")
+							COM_monsters_available_for_battle.erase(COM_attacker)
 						
-						GAME_LOGIC.do_direct_attack(monster)
-						if monster.is_visible():
-							yield(get_node("../"), "battle_finished")
+							#Animation of de-scaling the card when it's loop is finished
+							var scaled_back_size = Vector2(GAME_LOGIC.atk_orientation_x_scale, GAME_LOGIC.atk_orientation_y_scale)
+							var scale_timer : float = 0.2 #in seconds
+						
+							COM_attacker.get_node("card_self_tween").interpolate_property(COM_attacker, "rect_scale", COM_attacker.rect_scale, scaled_back_size, scale_timer, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
+							COM_attacker.get_node("card_self_tween").start()
+							yield(COM_attacker.get_node("card_self_tween"), "tween_all_completed")
+			
+			else: #At least one of the sides don't have monsters to battle
+				if COM_monsters_available_for_battle.size() != 0: #if COM don't have any monsters there is nothing to do, if it does, Direct Attacks!
+					for monster in list_of_COM_monsters:
+						#Update the lists
+						list_of_COM_monsters = get_field_monsters_array("enemy")
+					
+						#This was implemented mostly because of 'Cloning' Token being ignored by COM. Will probably be useful for any time player summons a new monster mid-battle.
+						var recheck_player_monsters = get_field_monsters_array("player")
+						if recheck_player_monsters.size() != 0:
+							print("Safe Recheck found a monster on player side, restarting enemy main phase just to be safe.")
+							enemy_main_phase()
+							return
+					
+						if COM_monsters_available_for_battle.size() == 0 or list_of_COM_monsters.size() == 0:
+							break
+					
+						#Catch the case of COM not having enough LP to justify attacking with monsters that cost it
+						if ((CardList.has_effect(monster.this_card_id, 1, ["lifepoint_cost"])) if CardList.has_multiple_effects(monster.this_card_id) else (CardList.card_list[monster.this_card_id].effect.size() > 1 and CardList.card_list[monster.this_card_id].effect[1] == "lifepoint_cost")):
+							if int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text) <= 1500: #Arbitrary min LP value to not excuse the attack
+								break
+					
+						if monster.this_card_flags.has_battled == false:
+							#Timer for better workflow before each monster iteraction
+							var battle_timer : float = 1.0
+							$enemy_timer.start(battle_timer*0.8); yield($enemy_timer, "timeout")
+						
+							if monster.this_card_flags.is_defense_position == true and int(monster.get_node("card_design/monster_features/atk_def/atk").text) > 0:
+								monster.toggle_battle_position()
+								$enemy_timer.start(battle_timer/2); yield($enemy_timer, "timeout")
+						
+							GAME_LOGIC.do_direct_attack(monster)
+							if monster.is_visible():
+								yield(get_node("../"), "battle_finished")
 	
 	#Final Check: For any monsters that haven't attacked yet. Maybe they can now, maybe they can be set to Defense
 	list_of_COM_monsters = get_field_monsters_array("enemy")
@@ -800,6 +808,9 @@ func enemy_end_turn():
 		
 		if ((CardList.has_effect(this_i_monster.this_card_id, 1, ["multiple_attacker"])) if CardList.has_multiple_effects(this_i_monster.this_card_id) else (CardList.card_list[this_i_monster.this_card_id].effect.size() > 1 and typeof(CardList.card_list[this_i_monster.this_card_id].effect[1]) == TYPE_STRING and CardList.card_list[this_i_monster.this_card_id].effect[1] == "multiple_attacker")):
 			this_i_monster.this_card_flags.multiple_attacks = 0
+	
+	#Count down Sword of Revealing Light, if COM is locked by it
+	GAME_LOGIC.tick_attack_lock("enemy")
 	
 	#Move camera back to player's side of the field
 	if get_node("../../duel_field").position == get_node("../../").enemy_field_camera_position:

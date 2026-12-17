@@ -349,7 +349,7 @@ func show_card_combat_controls():
 		if CardList.card_list[this_card_id].attribute != "trap":
 			$combat_controls/activate_button.show()
 	#If the card has already battled, the Attacking button should have it's oppacity reduced to indicate it can't battle again
-	if this_card_flags.has_battled or this_card_flags.is_defense_position == true:
+	if this_card_flags.has_battled or this_card_flags.is_defense_position == true or GAME_LOGIC.is_attack_locked("player"):
 		$combat_controls/attack_button.modulate = Color(1,1,1, 0.3)
 	else:
 		$combat_controls/attack_button.modulate = Color(1,1,1, 1)
@@ -628,13 +628,16 @@ func toggle_battle_position():
 		this_card_flags.is_defense_position = false
 		$combat_controls/defense_button.icon = load("res://_resources/scene_duel/button_def.png")
 		$combat_controls/combat_tween.interpolate_property($card_design, "rect_rotation", -90, 0, position_rotate_timer, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
-		if self.this_card_flags.has_battled == false: #if it hasn't battled, change the Attack Button to be visible again
+		if self.this_card_flags.has_battled == false and not (GAME_LOGIC.is_attack_locked("player") and self.get_parent().get_name().find("player") != -1): #if it hasn't battled (and isn't locked by Sword of Revealing Light), change the Attack Button to be visible again
 			$combat_controls/combat_tween.interpolate_property($combat_controls/attack_button, "modulate", $combat_controls/attack_button.modulate, Color(1,1,1, 1), position_rotate_timer, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
 		$combat_controls/combat_tween.start()
 
 func _on_attack_button_button_up():
 	if this_card_flags.is_defense_position == true or this_card_flags.has_battled == true:
 		return #this card can't battle if met these conditions
+	if GAME_LOGIC.is_attack_locked("player"):
+		SoundControl.play_sound("poc_unable")
+		return #Sword of Revealing Light: the player can't attack this turn
 	
 	SoundControl.play_sound("poc_move")
 	

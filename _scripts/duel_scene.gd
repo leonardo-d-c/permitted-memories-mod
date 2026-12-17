@@ -238,6 +238,9 @@ func _on_turn_end_button_button_up():
 		if ((CardList.has_effect(this_i_monster.this_card_id, 1, ["multiple_attacker"])) if CardList.has_multiple_effects(this_i_monster.this_card_id) else (CardList.card_list[this_i_monster.this_card_id].effect.size() > 1 and typeof(CardList.card_list[this_i_monster.this_card_id].effect[1]) == TYPE_STRING and CardList.card_list[this_i_monster.this_card_id].effect[1] == "multiple_attacker")):
 			this_i_monster.this_card_flags.multiple_attacks = 0
 	
+	#Count down Sword of Revealing Light, if the player is locked by it
+	$game_logic.tick_attack_lock("player")
+	
 	#Change field view to Enemy Field
 	if $duel_field.position == player_field_camera_position:
 		change_field_view()

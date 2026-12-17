@@ -135,7 +135,7 @@ func get_card_text(card_id : String, single_effect = null): #'single_effect' is 
 						_: #Targets specific Monster Types
 							line1 = GameLanguage.spells_destroy_card.type_specific_raigeki1[PlayerData.game_language] + GameLanguage.types[card_on_CardList.effect[1]][PlayerData.game_language] + GameLanguage.spells_destroy_card.type_specific_raigeki2[PlayerData.game_language]
 						
-				"special_description", "sword_shield", "power_bond", "change_of_heart": #looks for it's own identifier in the language list
+				"special_description", "sword_shield", "power_bond", "change_of_heart", "revealing_light": #looks for it's own identifier in the language list
 					line1 = GameLanguage[card_on_CardList.effect[0]][PlayerData.game_language]
 				"block_attack", "stop_defense":
 					line1 = GameLanguage.change_monster_position[card_on_CardList.effect[0]][PlayerData.game_language]

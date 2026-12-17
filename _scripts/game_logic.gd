@@ -110,6 +110,69 @@ func destroy_a_card(card_node_to_destroy):
 	
 
 #------------------------------------------------------------------------------
+#SWORD OF REVEALING LIGHT: the locked side can't attack until it has played this many of its own turns
+var attack_lock_turns : Dictionary = {"player": 0, "enemy": 0}
+var attack_lock_card : Dictionary = {"player": "", "enemy": ""} #card_id that started the lock, for the banner text
+
+func is_attack_locked(side : String) -> bool:
+	return attack_lock_turns[side] > 0
+
+func start_attack_lock(side : String, turns : int, card_id : String):
+	attack_lock_card[side] = card_id
+	attack_lock_turns[side] = turns #playing another one resets the counter, it doesn't stack
+	update_attack_lock_banner(side)
+
+func tick_attack_lock(side : String): #called at the end of 'side' own turn
+	if attack_lock_turns[side] > 0:
+		attack_lock_turns[side] -= 1
+		update_attack_lock_banner(side)
+
+#Small dark pill under that side's LP in the top bar: "Sword of Revealing Light: 3 turns" (player on the left, COM on the right)
+func update_attack_lock_banner(side : String):
+	var info_box : Control = get_node("../user_interface/top_info_box/" + ("player_info" if side == "player" else "com_info"))
+	var banner : Label = info_box.get_node_or_null("revealing_light_banner")
+	if banner == null:
+		var banner_font = DynamicFont.new()
+		banner_font.font_data = load("res://_resources/fonts/BankGothic Md BT.ttf")
+		banner_font.size = 16
+		banner_font.outline_size = 1
+		banner_font.outline_color = Color(0, 0, 0, 1)
+		banner_font.use_filter = true
+		var pill = StyleBoxFlat.new()
+		pill.bg_color = Color(0, 0, 0, 0.6)
+		pill.border_color = Color("fff3a0")
+		pill.set_border_width_all(1)
+		pill.set_corner_radius_all(8)
+		pill.content_margin_left = 10
+		pill.content_margin_right = 10
+		pill.content_margin_top = 3
+		pill.content_margin_bottom = 3
+		banner = Label.new()
+		banner.name = "revealing_light_banner"
+		banner.add_font_override("font", banner_font)
+		banner.add_stylebox_override("normal", pill)
+		banner.add_color_override("font_color", Color("fff3a0"))
+		banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		info_box.add_child(banner)
+	
+	var turns_left : int = attack_lock_turns[side]
+	if turns_left <= 0:
+		banner.hide()
+		return
+	var turns_text : String = GameLanguage.revealing_light_banner.one[PlayerData.game_language] if turns_left == 1 else String(turns_left) + GameLanguage.revealing_light_banner.many[PlayerData.game_language]
+	banner.text = CardList.card_list[attack_lock_card[side]].card_name + ": " + turns_text
+	
+	#Size the pill to the text, then keep it clear of the history button (left) or flush with the screen edge (right)
+	banner.rect_size = Vector2.ZERO #shrinks to its minimum size, which fits the text
+	banner.rect_size = banner.get_combined_minimum_size()
+	var top_y : float = 56
+	if side == "player":
+		banner.rect_position = Vector2(76 - info_box.rect_position.x, top_y)
+	else:
+		banner.rect_position = Vector2(1272 - info_box.rect_position.x - banner.rect_size.x, top_y)
+	banner.show()
+
+#------------------------------------------------------------------------------
 #Colors the Guardian Star icons of COM monsters while the player picks a battle target. Pass null to clear them.
 func show_guardian_star_matchups(attacking_card):
 	for i in range(5):

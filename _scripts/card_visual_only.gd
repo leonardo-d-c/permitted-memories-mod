@@ -1,5 +1,6 @@
 extends Button
 var this_card_id : String = String(101).pad_zeros(5)
+var this_card_variant : String = "" #"alt" = alternate (rainbow), "of" = overframe. Used by the card viewer (card_viewer.gd)
 
 #This card personal flags
 var this_card_flags : Dictionary = {
@@ -48,6 +49,7 @@ func update_card_information(card_id : String, variant : String = ""):
 	#Battle/effect visuals copy the flags of the duel card, so 'alt_id'/'of_id' are checked too
 	if variant == "":
 		variant = AltCards.node_variant(self)
+	this_card_variant = variant
 	var is_alt : bool = variant == AltCards.VARIANT_ALT
 	$card_design/artwork.texture = AltCards.get_artwork(card_id, is_alt)
 	$card_design/artwork.material = AltCards.get_rainbow_material() if is_alt else null

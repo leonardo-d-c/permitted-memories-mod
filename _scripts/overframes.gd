@@ -26,8 +26,9 @@ const RARITY : String = "MR"
 const ARTWORK_FOLDER : String = "res://_resources/_card_artwork/overframe/"
 const OVERLAY_FOLDER : String = "res://_resources/card_design/overframe/"
 
-#MR drop chance = UR chance * MR_PER_UR, then every rarity of that reward is scaled down so the total
-#stays 100%. E.g. a reward that was always UR becomes 75% UR / 25% MR (see mr_chance_from_ur()).
+#When the third duel reward lands on an Ultra Rare, it has this chance of becoming one of the NPC's
+#Mega Rares instead (only if the NPC has an "MR" list, see npc_decks.gd). E.g. on S+ (always UR):
+#2/3 UR, 1/3 MR.
 const MR_PER_UR : float = 1.0 / 3.0
 
 #FOR TESTING: beating TEST_DUELIST always gives TEST_CARD's overframe as the first reward (if it has one).
@@ -82,22 +83,16 @@ func get_artwork(card_id : String) -> Texture:
 #---------------------------------------------------------------------------------------------------
 # Mega Rare drops
 #---------------------------------------------------------------------------------------------------
-#An NPC's Mega Rares: every card in its drop lists (any rarity) that has an overframe
+#An NPC's Mega Rares: its optional "MR" list in npc_decks.gd (only cards that have an overframe).
+#That list is only for drops: NPC decks are built from UR/SR/R/C, so NPCs never play these.
 func npc_mr_pool(npc_lists : Dictionary) -> Array:
 	var pool : Array = []
-	for rarity in ["UR", "SR", "R", "C"]:
-		for raw_id in npc_lists.get(rarity, []):
-			var card_id = String(raw_id).pad_zeros(5)
-			if can_be_overframe(card_id) and not card_id in pool:
-				pool.append(card_id)
+	for raw_id in npc_lists.get(RARITY, []):
+		var card_id = String(raw_id).pad_zeros(5)
+		if can_be_overframe(card_id) and not card_id in pool:
+			pool.append(card_id)
 	pool.sort()
 	return pool
-
-#'ur_chance' is the chance (0 to 1) a reward had of being an Ultra Rare before Mega Rares existed.
-#MR gets 1/3 of it, then everything is scaled down so it adds up to 100% again.
-func mr_chance_from_ur(ur_chance : float) -> float:
-	var mr = ur_chance * MR_PER_UR
-	return mr / (1.0 + mr)
 
 #---------------------------------------------------------------------------------------------------
 # Visuals

@@ -1,5 +1,8 @@
 extends Node
 
+#Each NPC: "UR", "SR", "R", "C" = cards it builds its decks from and drops.
+#Optional "MR" : ["01976", ...] = Mega Rares it can drop (overframes, see overframes.gd). Drops only:
+#NPCs never play them. A third reward that lands on UR has a 1/3 chance to become one of these.
 var list_of_decks = {
 	"shadi" : {
 		"UR" : ["00317", "00415", "01121", "00320", "00117", "00430", "00401"],

@@ -277,23 +277,19 @@ func get_card_rewards():
 	var random_card_index_3 = randi()%pool_for_reward_3.size()
 	reward_3 = pool_for_reward_3[random_card_index_3].pad_zeros(5)
 	
-	#MEGA RARE (see overframes.gd): the third reward can be one of this NPC's overframes, with 1/3 of the
-	#chance it had of being an Ultra Rare (the other rarities give up that share proportionally)
+	#MEGA RARE (see overframes.gd): when the third reward lands on an Ultra Rare, it has a 1/3 chance
+	#(Overframes.MR_PER_UR) of becoming one of the NPC's Mega Rares ("MR" list in npc_decks.gd) instead
 	var reward_3_is_mega_rare : bool = false
 	var mega_rare_pool : Array = Overframes.npc_mr_pool(npc_card_pool)
-	if mega_rare_pool.size() > 0:
-		var ur_chance : float = 0.0
-		var ur_count : float = npc_card_pool.UR.size()
-		var sr_count : float = npc_card_pool.SR.size()
-		match $rank_info/rank_letter.text:
-			"S":
-				if ur_count > 0:
-					ur_chance = 0.8 * ur_count / (sr_count + ur_count) #80% of the time the UR are mixed with the SR
-			"S+":
-				ur_chance = 1.0
-		if randf() < Overframes.mr_chance_from_ur(ur_chance):
-			reward_3 = mega_rare_pool[randi() % mega_rare_pool.size()]
-			reward_3_is_mega_rare = true
+	var reward_3_is_ultra_rare : bool = false
+	match $rank_info/rank_letter.text:
+		"S": #the pool is SR + UR (UR only added 80% of the time), so the UR are at the end
+			reward_3_is_ultra_rare = pool_for_reward_3.size() > npc_card_pool.SR.size() and random_card_index_3 >= npc_card_pool.SR.size()
+		"S+":
+			reward_3_is_ultra_rare = true
+	if reward_3_is_ultra_rare and mega_rare_pool.size() > 0 and randf() < Overframes.MR_PER_UR:
+		reward_3 = mega_rare_pool[randi() % mega_rare_pool.size()]
+		reward_3_is_mega_rare = true
 	$cards_reward/HBoxContainer/reward_3.update_card_information(reward_3)
 	$cards_reward/HBoxContainer/reward_3/card_design/card_back.show()
 	

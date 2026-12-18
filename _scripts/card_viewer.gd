@@ -10,6 +10,7 @@ const DraftUI = preload("res://_scripts/draft_ui.gd")
 #	duel_scene     -> the cards in your hand only (cards on the field already have the info box at the bottom)
 #	deck_building  -> your trunk (left) and your deck (right)
 #	reward_scene   -> the 3 reward cards, once they are turned face up
+#	free_duel      -> the drop list of a duelist, before the duel (Mega Rare row included)
 #	draft_scene    -> the cards offered on the Draft Mode picking screen
 #Cards showing their back are never opened, so nothing hidden can be revealed.
 #Alternates (rainbow) and overframes are shown as they are, because the big card copies the variant of the clicked card.
@@ -96,6 +97,9 @@ func viewable_cards() -> Array:
 		"reward_scene":
 			if scene.has_node("cards_reward/HBoxContainer"):
 				cards += scene.get_node("cards_reward/HBoxContainer").get_children()
+		"free_duel": #the duelist's drop list, before the duel
+			if scene.has_node("panel_right/duelist_cards/MarginContainer/GridContainer"):
+				cards += scene.get_node("panel_right/duelist_cards/MarginContainer/GridContainer").get_children()
 		"draft_scene":
 			if "option_nodes" in scene:
 				cards += scene.option_nodes
@@ -130,6 +134,10 @@ func is_mouse_over(control : Control) -> bool:
 	return true
 
 func is_showing_back(card : Node) -> bool:
+	#Empty slots of the drop list keep their button but hide the card itself
+	var z_indexer = card.get_node_or_null("z_indexer")
+	if z_indexer != null and not z_indexer.is_visible():
+		return true
 	if "this_card_flags" in card and card.this_card_flags.get("is_facedown", false):
 		return true
 	for back_path in ["card_design/card_back", "z_indexer/card_design/card_back"]:

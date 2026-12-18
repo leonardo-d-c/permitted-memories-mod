@@ -1,5 +1,6 @@
 extends Button
 var this_card_id : String = String(101).pad_zeros(5)
+var this_card_variant : String = "" #"of" = overframe (Mega Rare row). Used by the card viewer (card_viewer.gd)
 
 #This card personal flags
 var this_card_flags : Dictionary = {
@@ -22,6 +23,7 @@ func update_card_information(card_id : String, variant : String = ""):
 	
 	#Set the global variable on this script
 	this_card_id = card_id
+	this_card_variant = variant
 	
 	#The only basic ones are setting the card Artwork and Attribute
 	$z_indexer/card_design/artwork.texture = load("res://_resources/_card_artwork/" + card_id + ".png")

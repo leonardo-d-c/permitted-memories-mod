@@ -111,7 +111,9 @@ func mr_chance_from_ur(ur_chance : float) -> float:
 #	1. the normal card: type background, normal artwork in its window, normal frame and name bar
 #	2. the render, a full-card transparent PNG, so the monster spills over the frame
 #	3. the text box and ATK/DEF box of the card type (OVERLAY_FOLDER), so they stay readable
-#	4. name (gold), attribute, level stars and ATK/DEF numbers, on top of everything
+#	4. name (gold), attribute, level stars and ATK/DEF numbers
+#	5. the fractal foil (FOIL_SHADER_CODE) over the whole card: faint crystal shards that light up in
+#	   rainbow colours when a shine sweeps across the card
 func apply_design(card_design : Node, card_id : String, is_overframe : bool):
 	var background : Sprite = card_design.get_node("background_texture")
 	var frame : Sprite = card_design.get_node("card_frame")
@@ -130,6 +132,7 @@ func apply_design(card_design : Node, card_id : String, is_overframe : bool):
 			card_design.set_meta("of_on", false)
 			render.hide()
 			boxes.hide()
+			card_design.get_node("overframe_foil").hide()
 			card_design.get_node("artwork").modulate = Color(1, 1, 1)
 			card_name.material = null
 			card_name.add_font_override("font", card_design.get_meta("of_name_font"))
@@ -159,6 +162,25 @@ func apply_design(card_design : Node, card_id : String, is_overframe : bool):
 	boxes.position = frame.position
 	boxes.scale = frame.scale
 	boxes.show()
+	
+	#Layer 5: the fractal foil over the whole card (texts included), below the card back
+	var foil : ColorRect = card_design.get_node_or_null("overframe_foil")
+	if foil == null:
+		foil = ColorRect.new()
+		foil.name = "overframe_foil"
+		foil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		foil.material = get_foil_material()
+		card_design.add_child(foil)
+	foil.rect_position = background.position - COVER_SIZE / 2.0
+	foil.rect_size = COVER_SIZE
+	var card_back = card_design.get_node_or_null("card_back")
+	var foil_index = card_design.get_child_count() - 1
+	if card_back != null:
+		foil_index = card_back.get_index()
+		if foil.get_index() < foil_index:
+			foil_index -= 1
+	card_design.move_child(foil, foil_index)
+	foil.show()
 	
 	#Layer 4 is already on top. Golden name, for every card type
 	card_name.add_color_override("font_color", Color(1, 1, 1))
@@ -216,6 +238,78 @@ void fragment() {
 	COLOR = vec4(tint.rgb, tint.a * glyph.a);
 }
 """
+
+#FRACTAL FOIL: three sizes of crystal shards, one inside the other. At rest they are a faint translucent
+#sheen; every 'period' seconds a soft diagonal shine sweeps the card and the shards it passes light up
+#in rainbow colours with sparkling edges. Added on top of the card (blend_add), so it never darkens it.
+const FOIL_SHADER_CODE = """
+shader_type canvas_item;
+render_mode blend_add;
+
+uniform float strength = 1.0;
+uniform float period = 4.0; //seconds between two shines
+uniform float sweep_time = 1.6; //seconds the shine takes to cross the card
+
+vec2 hash2(vec2 p) {
+	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+	return fract(sin(p) * 43758.5453);
+}
+//x = distance to the nearest shard edge, y = random value of the shard
+vec2 voronoi(vec2 x) {
+	vec2 n = floor(x);
+	vec2 f = fract(x);
+	float d1 = 8.0;
+	float d2 = 8.0;
+	float id = 0.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 g = vec2(float(i), float(j));
+			vec2 r = g + hash2(n + g) - f;
+			float d = dot(r, r);
+			if (d < d1) { d2 = d1; d1 = d; id = dot(n + g, vec2(7.0, 113.0)); }
+			else if (d < d2) { d2 = d; }
+		}
+	}
+	return vec2(sqrt(d2) - sqrt(d1), fract(sin(id) * 43758.5453));
+}
+vec3 hue(float h) {
+	return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+}
+void fragment() {
+	vec2 uv = UV * vec2(1.0, 1.46); //card proportions
+	float edges = 0.0;
+	float facet = 0.0;
+	float amp = 1.0;
+	float scale = 4.0;
+	for (int k = 0; k < 3; k++) {
+		vec2 v = voronoi(uv * scale + float(k) * 3.7);
+		edges += amp * smoothstep(0.06, 0.0, v.x);
+		facet += amp * v.y;
+		amp *= 0.55;
+		scale *= 2.3;
+	}
+	facet = fract(facet);
+	
+	float t = mod(TIME, period) / sweep_time; //0 to 1 while the shine crosses, then it rests off the card
+	float pos = (UV.x + UV.y * 0.8) * 0.75;
+	float band = exp(-pow((pos - (t * 1.6 - 0.3)) / 0.16, 2.0));
+	
+	vec3 silver = vec3(0.85, 0.88, 1.0);
+	vec3 rainbow = hue(facet * 0.8 + pos * 0.9 + TIME * 0.05);
+	vec3 glow = mix(silver, rainbow, 0.45) * (0.025 + 0.04 * facet) + silver * edges * 0.03; //at rest
+	glow += (rainbow * (0.08 + 0.15 * facet) + mix(silver, rainbow, 0.6) * edges * 0.32) * band; //in the shine
+	COLOR = vec4(glow * strength, 1.0);
+}
+"""
+
+var _foil_material : ShaderMaterial
+func get_foil_material() -> ShaderMaterial:
+	if _foil_material == null:
+		var shader = Shader.new()
+		shader.code = FOIL_SHADER_CODE
+		_foil_material = ShaderMaterial.new()
+		_foil_material.shader = shader
+	return _foil_material
 
 var _gold_material : ShaderMaterial
 func get_gold_material() -> ShaderMaterial:

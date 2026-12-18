@@ -25153,9 +25153,24 @@ const card_list = {
 	"type": "spellcaster",
 	"count_as": "link",
 	"effect": [
-		"on_summon",
+		"on_summon", 
 		"ignore_effects"
 	],
 	"passcode": "98127546"
+  },
+  "01977": {
+	"card_name": "Kurikara Divincarnate",
+	"attribute": "fire",
+	"level": 1,
+	"atk": 1500,
+	"def": 1500,
+	"type": "fairy",
+	"count_as": null,
+	"effect": [
+		"on_summon",
+		"self_power_up",
+		1500
+	],
+	"passcode": "35405755"
   }
 }

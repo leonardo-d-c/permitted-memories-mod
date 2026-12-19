@@ -74,7 +74,10 @@ func put_middle_card_in_hand():
 	var recorded_rotation = $game_logic/player_logic.card_references["card_"+ card_in_the_middle_id +"_references"].rect_rotation
 	var recorded_scale : Vector2 = Vector2(0.524, 0.524) #Scale for cards in hand is slightly bigger than on field
 	
+	#Resetting the flags would also wipe the overframe / alternate marker, so keep it
+	var middle_card_variant : String = AltCards.node_variant(card_in_the_middle)
 	$game_logic.reset_a_card_node_properties(card_in_the_middle)
+	AltCards.set_node_variant(card_in_the_middle, card_in_the_middle.this_card_id, middle_card_variant)
 	
 	$player_hand/darken_screen.hide()
 	get_node("player_hand/card_" + String(card_in_the_middle_id) + "/summon_controls").hide()

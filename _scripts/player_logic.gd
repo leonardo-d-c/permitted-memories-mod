@@ -332,6 +332,8 @@ func call_fusion_logic(passing_field_slot_to_summon):
 	#Call fusion logic, return only the result
 	var card_to_fuse_1 : Node = fusion_order[0]
 	var card_to_fuse_2 : Node = fusion_order[1]
+	#Remember the materials' variants (overframe / alternate) before 'fusion_result' gets overwritten
+	var material_variants : Array = [[card_to_fuse_1.this_card_id, AltCards.node_variant(card_to_fuse_1)], [card_to_fuse_2.this_card_id, AltCards.node_variant(card_to_fuse_2)]]
 	var fusion_information_array : Array = GAME_LOGIC.fusing_cards_logic(card_to_fuse_1, card_to_fuse_2) #[ID:String, Extra Info]
 	
 	#Animate the fusing of the two cards
@@ -415,6 +417,20 @@ func call_fusion_logic(passing_field_slot_to_summon):
 			if $fusion_animation/fusion_order_0.this_card_flags.fusion_type != null or $fusion_animation/fusion_order_1.this_card_flags.fusion_type != null:
 				if CardList.card_list[$fusion_animation/fusion_order_0.this_card_id].attribute in ["spell", "trap"] or CardList.card_list[$fusion_animation/fusion_order_1.this_card_id].attribute in ["spell", "trap"]:
 					fusion_result.this_card_flags.fusion_type = "fusion"
+	
+	#OVERFRAMES / ALTERNATES: when the card that ends up on the field is one of the cards used (failed fusion,
+	#equip, card played on top of another), it keeps its overframe / alternate look. A real fusion result
+	#becomes an overframe too if an overframe was used and the result has overframe art. Alternates never
+	#pass their rainbow on to a fusion result.
+	var result_variant : String = ""
+	for material in material_variants:
+		if material[0] == fusion_result.this_card_id and material[1] != "":
+			result_variant = material[1]
+	if result_variant == "" and typeof(fusion_information_array[1]) == TYPE_BOOL and fusion_information_array[1] == true:
+		for material in material_variants:
+			if material[1] == AltCards.VARIANT_OF and Overframes.can_be_overframe(fusion_result.this_card_id):
+				result_variant = AltCards.VARIANT_OF
+	AltCards.set_node_variant(fusion_result, fusion_result.this_card_id, result_variant)
 	
 	#Animate the showing of the result
 	var fusion_result_start_size : Vector2 = Vector2(0.7, 0.7)

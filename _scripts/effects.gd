@@ -324,6 +324,7 @@ func simulate_fusion_animation_resulting_in_card1(card_1_caller : Node, card_2_m
 	GAME_LOGIC.get_node("player_logic/fusion_animation/fusion_order_0").this_card_flags.fusion_type = card_1_caller.this_card_flags.fusion_type
 	GAME_LOGIC.get_node("player_logic/fusion_animation/fusion_order_0").this_card_flags.atk_up = card_1_caller.this_card_flags.atk_up 
 	GAME_LOGIC.get_node("player_logic/fusion_animation/fusion_order_0").this_card_flags.def_up = card_1_caller.this_card_flags.def_up
+	AltCards.copy_node_variant(card_1_caller, GAME_LOGIC.get_node("player_logic/fusion_animation/fusion_order_0"))
 	GAME_LOGIC.get_node("player_logic/fusion_animation/fusion_order_0").update_card_information(card_1_caller.this_card_id)
 	
 	#Update info regardin card_2
@@ -331,6 +332,7 @@ func simulate_fusion_animation_resulting_in_card1(card_1_caller : Node, card_2_m
 	GAME_LOGIC.get_node("player_logic/fusion_animation/fusion_order_1").this_card_flags.fusion_type = card_2_material.this_card_flags.fusion_type
 	GAME_LOGIC.get_node("player_logic/fusion_animation/fusion_order_1").this_card_flags.atk_up = card_2_material.this_card_flags.atk_up 
 	GAME_LOGIC.get_node("player_logic/fusion_animation/fusion_order_1").this_card_flags.def_up = card_2_material.this_card_flags.def_up
+	AltCards.copy_node_variant(card_2_material, GAME_LOGIC.get_node("player_logic/fusion_animation/fusion_order_1"))
 	GAME_LOGIC.get_node("player_logic/fusion_animation/fusion_order_1").update_card_information(card_2_material.this_card_id)
 	
 	GAME_LOGIC.get_node("player_logic/fusion_animation/fusion_order_0").show()

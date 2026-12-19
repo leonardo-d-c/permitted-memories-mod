@@ -201,6 +201,7 @@ func update_guardian_star_icon():
 		if not (get_parent().get_name().find("enemy") != -1 and this_card_flags.is_facedown):
 			star = GuardianStars.get_active_star(self)
 	
+	set_process(star != "") #keeps the icon upright while the card turns, see _process()
 	if star == "":
 		if icon_holder != null:
 			icon_holder.hide()
@@ -236,6 +237,33 @@ func update_guardian_star_icon():
 	
 	icon_holder.get_node("star").texture = GuardianStars.get_star_icon(star)
 	icon_holder.show()
+	keep_guardian_icon_upright()
+
+#The icon lives inside $card_design so it follows the card, but it must not turn with it in defense position.
+#It is counter-rotated to stay upright, and moved to the bottom left corner of the card as it's seen on screen
+#(the short side when in attack, the long side when in defense).
+func keep_guardian_icon_upright():
+	var icon_holder = $card_design.get_node_or_null("guardian_star_icon")
+	if icon_holder == null or not icon_holder.visible:
+		return
+	var card_rotation : float = $card_design.rect_rotation
+	if icon_holder.rect_rotation == -card_rotation and icon_holder.has_meta("placed"):
+		return #nothing changed since last frame
+	var pivot : Vector2 = $card_design.rect_pivot_offset
+	var card_size : Vector2 = $card_design.rect_size
+	#Bottom left corner of the card as seen on screen, relative to the card center, for attack (upright) and defense (sideways)
+	var corner_attack : Vector2 = Vector2(-pivot.x, card_size.y - pivot.y)
+	var corner_defense : Vector2 = Vector2(-pivot.y, pivot.x)
+	var icon_from_corner : Vector2 = GUARDIAN_ICON_POSITION + GUARDIAN_ICON_SIZE / 2 - pivot - corner_attack
+	var turned : float = clamp(abs(card_rotation) / 90.0, 0.0, 1.0)
+	var on_screen_offset : Vector2 = corner_attack.linear_interpolate(corner_defense, turned) + icon_from_corner
+	var icon_center : Vector2 = pivot + on_screen_offset.rotated(deg2rad(-card_rotation))
+	icon_holder.rect_position = icon_center - GUARDIAN_ICON_SIZE / 2
+	icon_holder.rect_rotation = -card_rotation
+	icon_holder.set_meta("placed", true)
+
+func _process(_delta):
+	keep_guardian_icon_upright()
 
 #Green when the selected attacker beats this card, red when this card beats the attacker, white otherwise
 func set_guardian_star_tint(tint : Color):

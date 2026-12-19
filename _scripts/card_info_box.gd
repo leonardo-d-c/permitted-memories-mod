@@ -24,22 +24,10 @@ func update_user_interface(card_node):
 			#Blue bar for Ritual cards
 			if this_card.type == "ritual":
 				$colored_bar.texture = load("res://_resources/scene_duel/bar_"+ this_card.type +".png")
-			#No need for text clipping in Spell/Trap cards
-			$card_name/card_name.clip_text = false
 			
 		_: #monsters
 			#Show monster-related information, such as ATK/DEF and Level
 			$atk_def.show()
-			var atk_def_base_x_position : Vector2 = Vector2(458, 0)
-			var charactere_width : int = 28
-			var name_box_total_width : float = this_card.card_name.length() * charactere_width
-			
-			if name_box_total_width >= atk_def_base_x_position[0]:
-				$atk_def.rect_position = Vector2(clamp(name_box_total_width + charactere_width, 458, 590), 0) #max was 660, lowered to leave room for the Guardian Star icons
-				$card_name/card_name.rect_size = Vector2(590-charactere_width, 45)
-				$card_name/card_name.clip_text = true
-			else:
-				$atk_def.rect_position = atk_def_base_x_position
 			
 			$atk_def/atk.text = String(clamp(this_card.atk + card_node.this_card_flags.atk_up, 0, 9999))
 			$atk_def/def.text = String(clamp(this_card.def + card_node.this_card_flags.def_up, 0, 9999))
@@ -81,6 +69,7 @@ func update_user_interface(card_node):
 	$extra_icons/attribute_indicator.texture = load("res://_resources/_attributes/"+ this_card.attribute +".png")
 	$extra_icons.show()
 	update_guardian_stars(card_node)
+	layout_bar(this_card)
 	$colored_bar.show()
 	
 	#update card descriptive text
@@ -102,7 +91,7 @@ func update_guardian_stars(card_node):
 		holder = Control.new()
 		holder.name = "guardian_stars"
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.rect_position = Vector2(-108, 3)
+		holder.rect_position = Vector2(-108, 3) #x is set by layout_bar()
 		for i in range(2):
 			var icon = TextureRect.new()
 			icon.name = "star_" + String(i)
@@ -142,8 +131,114 @@ func update_guardian_stars(card_node):
 			icon.modulate = Color(1, 1, 1, 0.35)
 	holder.show()
 
+#-------------------------------------------------------------------------------
+#BAR LAYOUT: everything is measured with the real font, then packed from the right side:
+#[card name ...........][ATK/DEF][guardian stars][level][type][attribute]
+#The name gets whatever space is left. If it doesn't fit, it's clipped and scrolls sideways on mouse over.
+const BAR_GAP : float = 12.0 #space between groups
+const NAME_LEFT : float = 8.0 #where the name text starts on the bar
+const NAME_CLIP_LEFT : float = 4.0 #where the clipping area of the name starts
+const ATK_DEF_DEFAULT_X : float = 458.0
+const TEXT_SHADOW : float = 3.0
+const NAME_SCROLL_SPEED : float = 110.0 #pixels per second
+const NAME_SCROLL_PAUSE : float = 0.8 #seconds to wait on each end
+
+var name_overflow : float = 0.0 #how many pixels of the name are hidden
+var name_hovered : bool = false
+var name_scroll_time : float = 0.0
+
+func _ready():
+	set_process(false)
+
+func text_width(label : Label, text : String) -> float:
+	return label.get_font("font").get_string_size(text).x + TEXT_SHADOW
+
+func layout_bar(this_card : Dictionary):
+	var extra_x : float = $extra_icons.rect_position.x
+	var name_label : Label = $card_name/card_name
+	var name_right_limit : float
+	
+	if this_card.attribute in ["spell", "trap"]:
+		#Only the type and attribute icons are on the right side
+		var type_icon : Sprite = $extra_icons/type_indicator
+		name_right_limit = extra_x + type_icon.position.x - type_icon.texture.get_width() * type_icon.scale.x / 2 - BAR_GAP
+	else:
+		#Level number is right-aligned against the level star, measure where it really starts
+		var level_label : Label = $extra_icons/level
+		var level_left : float = level_label.rect_position.x + level_label.rect_size.x - text_width(level_label, level_label.text)
+		var right_group_left : float = extra_x + level_left
+		
+		#Guardian stars sit right before the level number
+		var stars = $extra_icons.get_node_or_null("guardian_stars")
+		if stars != null and stars.visible:
+			var stars_width : float = 2 * GUARDIAN_ICON_SIZE.x + 2
+			stars.rect_position.x = level_left - 6 - stars_width
+			right_group_left = extra_x + stars.rect_position.x
+		
+		#ATK/DEF goes right after the name, but never past the right group
+		var atk_def_width : float = $atk_def/def.rect_position.x + text_width($atk_def/def, $atk_def/def.text)
+		var atk_def_max_x : float = right_group_left - BAR_GAP - atk_def_width
+		var wanted_x : float = NAME_LEFT + text_width(name_label, name_label.text) + BAR_GAP
+		$atk_def.rect_position = Vector2(clamp(wanted_x, min(ATK_DEF_DEFAULT_X, atk_def_max_x), atk_def_max_x), 0)
+		name_right_limit = $atk_def.rect_position.x - BAR_GAP
+	
+	#The name box clips its content, the label inside is as wide as the whole text
+	var name_box : Control = $card_name
+	name_box.rect_clip_content = true
+	name_box.rect_min_size = Vector2.ZERO
+	name_box.rect_position = Vector2(NAME_CLIP_LEFT, 0)
+	name_box.rect_size = Vector2(name_right_limit - NAME_CLIP_LEFT, 55)
+	name_box.mouse_filter = Control.MOUSE_FILTER_PASS
+	if not name_box.is_connected("mouse_entered", self, "_on_card_name_mouse_entered"):
+		name_box.connect("mouse_entered", self, "_on_card_name_mouse_entered")
+		name_box.connect("mouse_exited", self, "_on_card_name_mouse_exited")
+	name_label.clip_text = false
+	var full_width : float = text_width(name_label, name_label.text)
+	name_label.rect_size = Vector2(full_width, 45)
+	name_overflow = max(0.0, (NAME_LEFT + full_width) - name_right_limit)
+	name_scroll_time = 0.0
+	name_label.rect_position.x = NAME_LEFT - NAME_CLIP_LEFT
+	set_process(name_hovered and name_overflow > 0)
+
+func _on_card_name_mouse_entered():
+	name_hovered = true
+	name_scroll_time = 0.0
+	if name_overflow > 0 and $card_name.visible:
+		$interface_timer.start(20.0) #don't hide the bar while the name is being read
+		set_process(true)
+
+func _on_card_name_mouse_exited():
+	name_hovered = false
+
+#Ping-pong scroll: wait, slide to the end, wait, slide back to the start, repeat
+func _process(delta):
+	var name_label : Label = $card_name/card_name
+	var start_x : float = NAME_LEFT - NAME_CLIP_LEFT
+	if not name_hovered:
+		#Slide back to the start quickly, then stop
+		name_label.rect_position.x = min(start_x, name_label.rect_position.x + NAME_SCROLL_SPEED * 3 * delta)
+		if name_label.rect_position.x >= start_x:
+			set_process(false)
+		return
+	
+	name_scroll_time += delta
+	var slide_time : float = name_overflow / NAME_SCROLL_SPEED
+	var cycle : float = 2 * (NAME_SCROLL_PAUSE + slide_time)
+	var t : float = fmod(name_scroll_time, cycle)
+	var offset : float
+	if t < NAME_SCROLL_PAUSE:
+		offset = 0
+	elif t < NAME_SCROLL_PAUSE + slide_time:
+		offset = (t - NAME_SCROLL_PAUSE) * NAME_SCROLL_SPEED
+	elif t < 2 * NAME_SCROLL_PAUSE + slide_time:
+		offset = name_overflow
+	else:
+		offset = name_overflow - (t - 2 * NAME_SCROLL_PAUSE - slide_time) * NAME_SCROLL_SPEED
+	name_label.rect_position.x = start_x - clamp(offset, 0, name_overflow)
+
 func _on_interface_timer_timeout():
 	#Reset all info about a card on user_interface
+	name_hovered = false
 	$colored_bar.hide()
 	$card_name.hide()
 	$atk_def.hide()

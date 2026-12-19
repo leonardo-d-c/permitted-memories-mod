@@ -595,6 +595,11 @@ func enemy_main_phase():
 								break
 					
 						var atk_of_COM = int(COM_attacker.get_node("card_design/monster_features/atk_def/atk").text)
+						
+						#Guardian Stars: count the +500 of whichever side wins the star matchup
+						var star_edge : int = guardian_star_edge(COM_attacker, target_monster)
+						if star_edge > 0:
+							atk_of_COM += star_edge
 					
 						#Correct the math for monsters that Debuff the opponent when they attack
 						if ((CardList.has_effect(COM_attacker.this_card_id, COM_attacker, 1, ["rocket_warrior", "injection_fairy"])) if CardList.has_multiple_effects(COM_attacker.this_card_id, COM_attacker) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] in ["rocket_warrior", "injection_fairy"])):
@@ -606,7 +611,11 @@ func enemy_main_phase():
 						if ((CardList.has_effect(COM_attacker.this_card_id, COM_attacker, 1, ["mutual_banish"])) if CardList.has_multiple_effects(COM_attacker.this_card_id, COM_attacker) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "mutual_banish")):
 							stat_of_target = 0
 					
-						if atk_of_COM > stat_of_target:
+						var stat_of_target_with_stars : int = stat_of_target
+						if star_edge < 0:
+							stat_of_target_with_stars -= star_edge #player's monster wins the star matchup, so it gets the +500
+						
+						if atk_of_COM > stat_of_target_with_stars:
 							var _did_battle = COM_try_to_attack_with_monster(COM_attacker, target_monster)
 							#Wait for the battle end signal before proceeding
 							if not COM_attacker.is_visible() or not target_monster.is_visible():
@@ -683,8 +692,11 @@ func enemy_main_phase():
 				
 				var player_highest_atk_on_field = 0
 				var get_current_player_list = get_field_monsters_array("player")
-				if get_current_player_list.size() > 0:
-					player_highest_atk_on_field = int(get_current_player_list[0].get_node("card_design/monster_features/atk_def/atk").text)
+				#Guardian Stars: the real threat of each player monster against this one is its ATK +/- 500 depending on who wins the star matchup
+				for player_monster in get_current_player_list:
+					var player_threat = int(player_monster.get_node("card_design/monster_features/atk_def/atk").text) - guardian_star_edge(monster, player_monster)
+					if player_threat > player_highest_atk_on_field:
+						player_highest_atk_on_field = player_threat
 				
 				if player_highest_atk_on_field - com_atk >= int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text) or player_highest_atk_on_field > com_atk or com_def > player_highest_atk_on_field or com_def > com_atk or com_atk < 1000:
 					if com_def != 0:
@@ -693,6 +705,18 @@ func enemy_main_phase():
 	
 	#After everything, go to End Phase
 	enemy_end_turn()
+
+#----- Guardian Star math for COM decisions
+#How the Guardian Stars change a fight between these two monsters, seen from COM's side:
+#+500 if COM's star beats the player's, -500 if the player's star beats COM's, 0 otherwise.
+#COM only knows the star of face-up player monsters, so facedown ones count as 0.
+func guardian_star_edge(COM_monster : Node, player_monster : Node) -> int:
+	if player_monster == null or player_monster.this_card_flags.is_facedown:
+		return 0
+	match GuardianStars.get_battle_advantage(COM_monster, player_monster):
+		"attacker": return GuardianStars.BATTLE_BOOST
+		"defender": return -GuardianStars.BATTLE_BOOST
+	return 0
 
 #----- The trying to battle logic
 func COM_try_to_attack_with_monster(COM_attacking_monster : Node, player_defending_monster : Node): #Returns 'did_battle' : bool for waiting time reasons
@@ -788,6 +812,13 @@ func COM_try_to_attack_with_monster(COM_attacking_monster : Node, player_defendi
 			if player_defending_monster.this_card_flags.is_defense_position:
 				player_defending_monster_stat = int(player_defending_monster.get_node("card_design/monster_features/atk_def/def").text)
 				
+			#Guardian Stars change this fight too
+			var star_edge : int = guardian_star_edge(COM_attacking_monster, player_defending_monster)
+			if star_edge > 0:
+				com_atk_debuffed += star_edge
+			elif star_edge < 0:
+				player_defending_monster_stat -= star_edge
+			
 			if com_atk_debuffed < player_defending_monster_stat:
 				emit_signal("after_try_move_ahead")
 				return false #chicken out of combat

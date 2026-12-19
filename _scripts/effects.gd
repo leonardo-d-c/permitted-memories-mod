@@ -13,7 +13,7 @@ signal lifepoint_animation_finished
 
 func call_effect(card_node : Node, type_of_activation : String, only_names : Array = [], skip_names : Array = [], extra_triggers : Array = []): #The 'card_node' that is passed is already the exact card that's on the field
 	#Monsters that list more than one effect go through call_multiple_effects(). 'only_names', 'skip_names' and 'extra_triggers' are only used by them.
-	if CardList.has_multiple_effects(card_node.this_card_id) and not CardList.card_list[card_node.this_card_id].attribute in ["spell", "trap"]:
+	if CardList.has_multiple_effects(card_node.this_card_id, card_node) and not CardList.card_list[card_node.this_card_id].attribute in ["spell", "trap"]:
 		return call_multiple_effects(card_node, type_of_activation, only_names, skip_names, extra_triggers)
 	
 	#Easily accessible information about the card
@@ -139,7 +139,7 @@ func call_multiple_effects(card_node : Node, type_of_activation : String, only_n
 	var type_of_effect_activated : String = card_type
 	var extra_return_information : String
 	
-	var effects_to_run : Array = CardList.get_triggered_effects(card_id, [type_of_activation] + extra_triggers, only_names, skip_names)
+	var effects_to_run : Array = CardList.get_triggered_effects(card_id, card_node, [type_of_activation] + extra_triggers, only_names, skip_names)
 	
 	#Animate the card being activated, with the same rules single effects use
 	var show_animation = false
@@ -225,7 +225,7 @@ func do_activation_animation(card_node : Node, force_animation = false):
 	$effect_visuals/visual_cardA/card_design/card_back.show()
 	#Gambiarra do caralho pra "não animar" e emitir o sinal direitinho no final
 	#var catch_on_flip = CardList.card_list[card_node.this_card_id].effect[0] == "on_flip" and was_flipped == true
-	if force_animation == true or not CardList.has_multiple_effects(card_node.this_card_id) and not CardList.card_list[card_node.this_card_id].effect[0] in ["special_description", "on_attack", "on_defend", "on_flip"]: # or catch_on_flip == true
+	if force_animation == true or not CardList.has_multiple_effects(card_node.this_card_id, card_node) and not CardList.card_list[card_node.this_card_id].effect[0] in ["special_description", "on_attack", "on_defend", "on_flip"]: # or catch_on_flip == true
 		animation_timer = 0.2
 		SoundControl.play_sound("poc_effect")
 		$effect_visuals.show()
@@ -514,8 +514,8 @@ func equip_from_field_to_target(target_card_node : Node):
 	target_card_node.this_card_flags.is_facedown = false
 	target_card_node.update_card_information(target_card_node.this_card_id)
 	
-	if CardList.has_multiple_effects(target_card_node.this_card_id):
-		if CardList.has_effect(target_card_node.this_card_id, 0, ["on_summon"]) and target_card_node.this_card_flags.has_activated_effect == false:
+	if CardList.has_multiple_effects(target_card_node.this_card_id, target_card_node):
+		if CardList.has_effect(target_card_node.this_card_id, target_card_node, 0, ["on_summon"]) and target_card_node.this_card_flags.has_activated_effect == false:
 			call_effect(target_card_node, "on_summon")
 	elif CardList.card_list[target_card_node.this_card_id].effect.size() > 0 and CardList.card_list[target_card_node.this_card_id].effect[0] in ["on_summon"] and target_card_node.this_card_flags.has_activated_effect == false:
 		call_effect(target_card_node, CardList.card_list[target_card_node.this_card_id].effect[0])

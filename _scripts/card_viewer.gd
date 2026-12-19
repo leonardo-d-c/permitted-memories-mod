@@ -277,7 +277,7 @@ func fill_info(card_id : String, variant : String, flags : Dictionary):
 		owned_label.show()
 
 	#Card text, built exactly like the info box at the bottom of the screen (one line per effect for multiple effects)
-	text_label.text = card_text_gd.get_card_text(card_id)
+	text_label.text = card_text_gd.get_card_text(card_id, null, variant == AltCards.VARIANT_OF)
 	text_label.scroll_to_line(0)
 
 func add_icon_and_text(row : HBoxContainer, icon_path : String, text : String, icon_texture : Texture = null):

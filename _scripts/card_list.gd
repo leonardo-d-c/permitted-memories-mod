@@ -6,47 +6,78 @@ var general_card_pool = ["00000", "00001", "00002", "00003", "00004", "00005", "
 #Cards a deck can only have 1 copy of (Exodia pieces and a few others)
 var deck_limited_ids = ["01604", "01631", "01579", "01810", "01811", "01812", "01813", "01814"]
 
-#MULTIPLE EFFECTS
-#A monster's "effect" can be a single effect, like ["on_summon", "friends_power_up", 300],
-#or a list of effects, like [["on_summon", "friends_power_up", 300], ["on_attack", "piercing"]].
-#Cards with a single effect keep using the original code everywhere; these helpers are only
-#used for cards that list more than one effect.
-func has_multiple_effects(card_id : String) -> bool:
-	var effect = card_list[card_id].effect
+#MULTIPLE EFFECTS (OVERFRAMES ONLY)
+#Every card keeps its normal "effect", like ["on_summon", "friends_power_up", 300].
+#A card can also have an optional "overframe_effect". Only the overframe version of the card uses it, and it can be
+#one effect or a list of effects, like [["on_summon", "friends_power_up", 300], ["on_attack", "piercing"]].
+#Normal and alternate versions always use "effect", which can't hold a list of effects (it's ignored, with a warning).
+#Cards that don't use "overframe_effect" keep running the original code everywhere.
+#
+#'variant' in the helpers below is the duel card node (its overframe flag is checked) or a bool (true = overframe).
+const OVERFRAME_EFFECT_KEY : String = "overframe_effect"
+
+func _ready():
+	for card_id in card_list.keys():
+		if is_effect_list(card_list[card_id].effect):
+			print("WARNING: card ", card_id, " has a list of effects in \"effect\". Multiple effects only work in \"overframe_effect\", so this card's effect is ignored.")
+
+func is_effect_list(effect : Array) -> bool:
 	return effect.size() > 0 and typeof(effect[0]) == TYPE_ARRAY
 
+func is_overframe_variant(variant) -> bool:
+	if typeof(variant) == TYPE_BOOL:
+		return variant
+	if typeof(variant) == TYPE_OBJECT and variant != null:
+		return AltCards.node_variant(variant) == AltCards.VARIANT_OF
+	return false
+
+#True when this card's effects must be read with the helpers below instead of the original code:
+#an overframe with its own "overframe_effect", or a (wrongly) declared list in "effect"
+func has_multiple_effects(card_id : String, variant = null) -> bool:
+	var entry : Dictionary = card_list[card_id]
+	if entry.has(OVERFRAME_EFFECT_KEY) and is_overframe_variant(variant):
+		return true
+	return is_effect_list(entry.effect)
+
 #Always returns a list of effects: [] for no effect, [effect] for a single effect
-func get_effects(card_id : String) -> Array:
-	var effect = card_list[card_id].effect
-	if has_multiple_effects(card_id):
+func get_effects(card_id : String, variant = null) -> Array:
+	var entry : Dictionary = card_list[card_id]
+	var effect : Array
+	if entry.has(OVERFRAME_EFFECT_KEY) and is_overframe_variant(variant):
+		effect = entry[OVERFRAME_EFFECT_KEY]
+	else:
+		effect = entry.effect
+		if is_effect_list(effect):
+			return [] #lists of effects are only for overframes
+	if is_effect_list(effect):
 		return effect
 	if effect.size() == 0:
 		return []
 	return [effect]
 
 #First effect of the card whose value at 'slot' is one of 'values' (and whose trigger matches, if given). [] if none.
-func find_effect(card_id : String, slot : int, values : Array, trigger = null) -> Array:
-	for effect in get_effects(card_id):
+func find_effect(card_id : String, variant, slot : int, values : Array, trigger = null) -> Array:
+	for effect in get_effects(card_id, variant):
 		if effect.size() > slot and values.has(effect[slot]) and (trigger == null or effect[0] == trigger):
 			return effect
 	return []
 
-func has_effect(card_id : String, slot : int, values : Array, trigger = null) -> bool:
-	return find_effect(card_id, slot, values, trigger).size() > 0
+func has_effect(card_id : String, variant, slot : int, values : Array, trigger = null) -> bool:
+	return find_effect(card_id, variant, slot, values, trigger).size() > 0
 
 #The names (slot 1) of all the card's effects, in order
-func get_effect_names(card_id : String) -> Array:
+func get_effect_names(card_id : String, variant = null) -> Array:
 	var names : Array = []
-	for effect in get_effects(card_id):
+	for effect in get_effects(card_id, variant):
 		if effect.size() > 1:
 			names.append(effect[1])
 	return names
 
 #Effects of the card with one of the given triggers, in the order they are listed.
 #'only_names' keeps only effects named in it (slot 1), 'skip_names' removes effects named in it.
-func get_triggered_effects(card_id : String, triggers : Array, only_names : Array = [], skip_names : Array = []) -> Array:
+func get_triggered_effects(card_id : String, variant, triggers : Array, only_names : Array = [], skip_names : Array = []) -> Array:
 	var result : Array = []
-	for effect in get_effects(card_id):
+	for effect in get_effects(card_id, variant):
 		if effect.size() == 0 or not triggers.has(effect[0]):
 			continue
 		var effect_name = effect[1] if effect.size() > 1 else null

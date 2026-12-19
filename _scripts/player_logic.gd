@@ -449,7 +449,7 @@ func call_fusion_logic(passing_field_slot_to_summon):
 		fusion_order.clear()
 		
 		#Flip monsters as result of fusion are always forced Face up, but they shouldn't activate their effects
-		if ((CardList.has_effect(fusion_result.this_card_id, 0, ["on_flip"]) and not CardList.has_effect(fusion_result.this_card_id, 0, ["on_summon"])) if CardList.has_multiple_effects(fusion_result.this_card_id) else (CardList.card_list[fusion_result.this_card_id].effect.size() > 0 and CardList.card_list[fusion_result.this_card_id].effect[0] == "on_flip")):
+		if ((CardList.has_effect(fusion_result.this_card_id, fusion_result, 0, ["on_flip"]) and not CardList.has_effect(fusion_result.this_card_id, fusion_result, 0, ["on_summon"])) if CardList.has_multiple_effects(fusion_result.this_card_id, fusion_result) else (CardList.card_list[fusion_result.this_card_id].effect.size() > 0 and CardList.card_list[fusion_result.this_card_id].effect[0] == "on_flip")):
 			fusion_result.this_card_flags.has_activated_effect = true
 		
 		summon_final_card(fusion_result, passing_field_slot_to_summon)
@@ -493,7 +493,7 @@ func summon_final_card(final_card_to_summon, field_slot_to_summon):
 		card_back.hide()
 		
 		#Safeguard for flip effects
-		if ((CardList.has_effect(node_slot_to_change.this_card_id, 0, ["on_flip"]) and not CardList.has_effect(node_slot_to_change.this_card_id, 0, ["on_summon"])) if CardList.has_multiple_effects(node_slot_to_change.this_card_id) else (CardList.card_list[node_slot_to_change.this_card_id].effect.size() > 0 and CardList.card_list[node_slot_to_change.this_card_id].effect[0] == "on_flip")):
+		if ((CardList.has_effect(node_slot_to_change.this_card_id, node_slot_to_change, 0, ["on_flip"]) and not CardList.has_effect(node_slot_to_change.this_card_id, node_slot_to_change, 0, ["on_summon"])) if CardList.has_multiple_effects(node_slot_to_change.this_card_id, node_slot_to_change) else (CardList.card_list[node_slot_to_change.this_card_id].effect.size() > 0 and CardList.card_list[node_slot_to_change.this_card_id].effect[0] == "on_flip")):
 			node_slot_to_change.this_card_flags.has_activated_effect = true
 	
 	if node_slot_to_change.this_card_flags.atk_up != 0:
@@ -545,7 +545,7 @@ func summon_final_card(final_card_to_summon, field_slot_to_summon):
 		
 	#If it's not facedown, check if it has an effect to activate
 	else:
-		if CardList.card_list[final_card_to_summon.this_card_id].effect.size() > 0 and final_card_to_summon.this_card_flags.has_activated_effect == false:
+		if ((CardList.get_effects(final_card_to_summon.this_card_id, final_card_to_summon).size() > 0) if CardList.has_multiple_effects(final_card_to_summon.this_card_id, final_card_to_summon) else (CardList.card_list[final_card_to_summon.this_card_id].effect.size() > 0)) and final_card_to_summon.this_card_flags.has_activated_effect == false:
 			GAME_LOGIC.effect_activation(node_slot_to_change, "on_summon") #important to pass 'node_slot_to_change' so effects can target the exact card on the field
 			yield(get_node("../effects"), "effect_fully_executed")
 	

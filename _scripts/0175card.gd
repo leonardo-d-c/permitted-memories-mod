@@ -72,7 +72,7 @@ func update_card_information(card_id : String, variant : String = ""):
 				$z_indexer/card_design/card_frame.texture = load("res://_resources/card_design/frame_monster.png")
 			$z_indexer/card_design/background_texture.texture = load("res://_resources/card_design/texture_yellow.png")
 			#Special cases where the background color will change. Effect, Fusion, Rituals, Synchro
-			if this_card.effect.size() > 0:
+			if ((CardList.get_effects(card_id, variant == AltCards.VARIANT_OF).size() > 0) if CardList.has_multiple_effects(card_id, variant == AltCards.VARIANT_OF) else (this_card.effect.size() > 0)):
 				$z_indexer/card_design/background_texture.texture = load("res://_resources/card_design/texture_orange.png")
 			if this_card.count_as == "synchro":
 				$z_indexer/card_design/background_texture.texture = load("res://_resources/card_design/texture_white.png")

@@ -42,7 +42,7 @@ func update_user_interface(card_node):
 			$extra_icons/level.text = String(this_card.level)
 			
 			#Colors for the bar: normal, effect, fusion, ritual, synchro
-			if this_card.effect.size() == 0:
+			if ((CardList.get_effects(card_node.this_card_id, card_node).size() == 0) if CardList.has_multiple_effects(card_node.this_card_id, card_node) else (this_card.effect.size() == 0)):
 				$colored_bar.texture = load("res://_resources/scene_duel/bar_normal.png")
 			else:
 				$colored_bar.texture = load("res://_resources/scene_duel/bar_effect.png")
@@ -76,7 +76,7 @@ func update_user_interface(card_node):
 	text_tween.stop_all()
 	$card_text/Container/description_line1.rect_position.y = 5
 	$card_text.show()
-	var card_text = $card_text_gd.get_card_text(card_node.this_card_id)
+	var card_text = $card_text_gd.get_card_text(card_node.this_card_id, null, CardList.is_overframe_variant(card_node))
 	$card_text/Container/description_line1.text = card_text
 	
 	#Start the timer so the information gets cleaned after a while. Pure aesthetic reasons.

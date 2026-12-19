@@ -32,7 +32,7 @@ var fusion_friends = {
 var types_reference = ["aqua", "beast", "beast-warrior", "cyberse", "dinosaur", "dragon", "fairy", "fiend", "fish", "illusion", "insect", "machine", "plant", "psychic", "pyro", "reptile", "rock", "sea serpent", "spellcaster", "thunder", "warrior", "winged beast", "wyrm", "zombie"]
 var attribute_reference = ["dark", "divine", "earth", "fire", "light", "water", "wind"]
 
-func get_card_text(card_id : String, single_effect = null): #'single_effect' is only used for cards with multiple effects, to get the text line of one of them
+func get_card_text(card_id : String, single_effect = null, is_overframe : bool = false): #'single_effect' is used for cards with an "overframe_effect", to get the text line of one effect. 'is_overframe' = the overframe version is shown
 	#Initialize the variable to be return at the end. By default, it displays an error message that should be properply substituted
 	var full_card_text : String = GameLanguage.description_error[PlayerData.game_language]
 	var card_on_CardList = CardList.card_list[card_id]
@@ -47,16 +47,17 @@ func get_card_text(card_id : String, single_effect = null): #'single_effect' is 
 		var correct_language_count_as_type = GameLanguage.types[card_on_CardList.count_as][PlayerData.game_language]
 		line2 = GameLanguage.count_as_part1[PlayerData.game_language] + correct_language_count_as_type + GameLanguage.count_as_part2[PlayerData.game_language]
 	
-	#MULTIPLE EFFECTS: one line per effect, in the order they are listed on the card
-	if single_effect == null and CardList.has_multiple_effects(card_id):
+	#OVERFRAME EFFECTS: one line per effect, in the order they are listed in "overframe_effect"
+	var uses_effect_list : bool = single_effect == null and CardList.has_multiple_effects(card_id, is_overframe)
+	if uses_effect_list and CardList.get_effects(card_id, is_overframe).size() > 0:
 		get_node("../card_text/toggle_img_txt").hide()
 		var effect_lines = PoolStringArray()
-		for effect in CardList.get_effects(card_id):
+		for effect in CardList.get_effects(card_id, is_overframe):
 			effect_lines.append(get_card_text(card_id, effect))
 		line1 = effect_lines.join("\n")
 	
 	#WITHOUT EFFECT: [card_type] can fuse with [fusion_friends]
-	elif card_on_CardList.effect.size() == 0:
+	elif card_on_CardList.effect.size() == 0 or uses_effect_list:
 		var ignored_ids = ["01810", "01811", "01812", "01813", "01814"]  # example IDs to ignore
 		if card_id in ignored_ids:
 			line1 = "Get all 5 Forbidden One pieces in your hand and you win the duel."

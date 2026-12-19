@@ -28,9 +28,9 @@ func check_for_trap_cards(attacking_card : Node):
 		return pyramid_of_light
 	
 	#If the attacking has the ignore_spelltrap effect, return null
-	if ((CardList.has_effect(attacking_card.this_card_id, 1, ["ignore_spelltrap"])) if CardList.has_multiple_effects(attacking_card.this_card_id) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] == "ignore_spelltrap")):
+	if ((CardList.has_effect(attacking_card.this_card_id, attacking_card, 1, ["ignore_spelltrap"])) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] == "ignore_spelltrap")):
 		return null
-	elif ((CardList.find_effect(attacking_card.this_card_id, 1, ["ignore_effects_gods"]).size() > 2 and CardList.find_effect(attacking_card.this_card_id, 1, ["ignore_effects_gods"])[2] == "ignore_spelltrap") if CardList.has_multiple_effects(attacking_card.this_card_id) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] == "ignore_effects_gods" and CardList.card_list[attacking_card.this_card_id].effect[2] == "ignore_spelltrap")):
+	elif ((CardList.find_effect(attacking_card.this_card_id, attacking_card, 1, ["ignore_effects_gods"]).size() > 2 and CardList.find_effect(attacking_card.this_card_id, attacking_card, 1, ["ignore_effects_gods"])[2] == "ignore_spelltrap") if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] == "ignore_effects_gods" and CardList.card_list[attacking_card.this_card_id].effect[2] == "ignore_spelltrap")):
 		return null
 	
 	#Figure out which side is attacking to check the other side for set trap cards
@@ -292,8 +292,8 @@ func do_battle(attacking_card : Node, defending_card : Node):
 	card_ready_to_defend = defending_card
 	
 	#Check for ON_SUMMON Effects before battle when a card is self flipped. 'on_flip' were intentionally removed from this check so player can't trigger it's own on flips
-	if attacking_card.this_card_flags.is_facedown == true and ((CardList.has_effect(attacking_card.this_card_id, 0, ["on_summon"])) if CardList.has_multiple_effects(attacking_card.this_card_id) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 0 and CardList.card_list[attacking_card.this_card_id].effect[0] in ["on_summon"])) and attacking_card.this_card_flags.has_activated_effect == false:
-		match ("on_summon" if CardList.has_multiple_effects(attacking_card.this_card_id) else CardList.card_list[attacking_card.this_card_id].effect[0]):
+	if attacking_card.this_card_flags.is_facedown == true and ((CardList.has_effect(attacking_card.this_card_id, attacking_card, 0, ["on_summon"])) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 0 and CardList.card_list[attacking_card.this_card_id].effect[0] in ["on_summon"])) and attacking_card.this_card_flags.has_activated_effect == false:
+		match ("on_summon" if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else CardList.card_list[attacking_card.this_card_id].effect[0]):
 			#"on_flip":
 			#	effect_activation(attacking_card, "on_flip")
 			"on_summon":
@@ -309,7 +309,7 @@ func do_battle(attacking_card : Node, defending_card : Node):
 	attacking_card.update_card_information(attacking_card.this_card_id)
 	
 	#For multiple attackers that still didn't do it's second attack, hide the darken indicator
-	if ((CardList.has_effect(attacking_card.this_card_id, 1, ["multiple_attacker"])) if CardList.has_multiple_effects(attacking_card.this_card_id) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] == "multiple_attacker")) and attacking_card.this_card_flags.multiple_attacks == 0:
+	if ((CardList.has_effect(attacking_card.this_card_id, attacking_card, 1, ["multiple_attacker"])) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] == "multiple_attacker")) and attacking_card.this_card_flags.multiple_attacks == 0:
 		attacking_card.get_node("card_design/darken_card").hide()
 	
 #	#Catch end of Flip Effect
@@ -318,14 +318,14 @@ func do_battle(attacking_card : Node, defending_card : Node):
 #		check_for_camera_movement_on_effect_return(attacking_card)
 #		return #battle logic has to stop since one of the involveds in battle is no longer on the field
 	
-	if defending_card.this_card_flags.is_facedown == true and ((CardList.has_effect(defending_card.this_card_id, 0, ["on_flip", "on_summon"])) if CardList.has_multiple_effects(defending_card.this_card_id) else (CardList.card_list[defending_card.this_card_id].effect.size() > 0 and CardList.card_list[defending_card.this_card_id].effect[0] in ["on_flip", "on_summon"])) and defending_card.this_card_flags.has_activated_effect == false:
+	if defending_card.this_card_flags.is_facedown == true and ((CardList.has_effect(defending_card.this_card_id, defending_card, 0, ["on_flip", "on_summon"])) if CardList.has_multiple_effects(defending_card.this_card_id, defending_card) else (CardList.card_list[defending_card.this_card_id].effect.size() > 0 and CardList.card_list[defending_card.this_card_id].effect[0] in ["on_flip", "on_summon"])) and defending_card.this_card_flags.has_activated_effect == false:
 		#Check for attacker having the "anti_flip" effect
-		if ((not CardList.has_effect(attacking_card.this_card_id, 1, ["anti_flip"])) if CardList.has_multiple_effects(attacking_card.this_card_id) else (CardList.card_list[attacking_card.this_card_id].effect.size() == 0 or CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] != "anti_flip")):
-			if CardList.has_multiple_effects(defending_card.this_card_id):
+		if ((not CardList.has_effect(attacking_card.this_card_id, attacking_card, 1, ["anti_flip"])) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() == 0 or CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] != "anti_flip")):
+			if CardList.has_multiple_effects(defending_card.this_card_id, defending_card):
 				#Flipped by an attack: its on_flip and on_summon effects resolve, in the order they are listed
-				if CardList.has_effect(defending_card.this_card_id, 0, ["on_summon"]):
+				if CardList.has_effect(defending_card.this_card_id, defending_card, 0, ["on_summon"]):
 					attacking_card.this_card_flags.is_facedown = false
-				if CardList.has_effect(defending_card.this_card_id, 0, ["on_flip"]):
+				if CardList.has_effect(defending_card.this_card_id, defending_card, 0, ["on_flip"]):
 					effect_activation(defending_card, "on_flip", [], [], ["on_summon"])
 				else:
 					effect_activation(defending_card, "on_summon")
@@ -351,7 +351,7 @@ func do_battle(attacking_card : Node, defending_card : Node):
 	
 	#Check for on_attack effects right before battle starts
 	var on_attack_NOT_before_battle = ["change_position", "toon", "piercing"]
-	if ((CardList.get_triggered_effects(attacking_card.this_card_id, ["on_attack"], [], on_attack_NOT_before_battle).size() > 0) if CardList.has_multiple_effects(attacking_card.this_card_id) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 0 and CardList.card_list[attacking_card.this_card_id].effect[0] == "on_attack" and not CardList.card_list[attacking_card.this_card_id].effect[1] in on_attack_NOT_before_battle)):
+	if ((CardList.get_triggered_effects(attacking_card.this_card_id, attacking_card, ["on_attack"], [], on_attack_NOT_before_battle).size() > 0) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 0 and CardList.card_list[attacking_card.this_card_id].effect[0] == "on_attack" and not CardList.card_list[attacking_card.this_card_id].effect[1] in on_attack_NOT_before_battle)):
 		effect_activation(attacking_card, "on_attack", [], on_attack_NOT_before_battle)
 		yield($effects, "effect_fully_executed")
 		$battle_visuals/battle_timer_node.start(0.3); yield($battle_visuals/battle_timer_node, "timeout")
@@ -390,7 +390,7 @@ func do_battle(attacking_card : Node, defending_card : Node):
 	
 	#Check for SOME on_defend effects that should happen at the start of battle
 	var on_defend_before_battle = ["debuff", "ehero_core"]
-	if ((CardList.get_triggered_effects(defending_card.this_card_id, ["on_defend"], on_defend_before_battle).size() > 0) if CardList.has_multiple_effects(defending_card.this_card_id) else (CardList.card_list[defending_card.this_card_id].effect.size() > 0 and CardList.card_list[defending_card.this_card_id].effect[0] == "on_defend" and CardList.card_list[defending_card.this_card_id].effect[1] in on_defend_before_battle)):
+	if ((CardList.get_triggered_effects(defending_card.this_card_id, defending_card, ["on_defend"], on_defend_before_battle).size() > 0) if CardList.has_multiple_effects(defending_card.this_card_id, defending_card) else (CardList.card_list[defending_card.this_card_id].effect.size() > 0 and CardList.card_list[defending_card.this_card_id].effect[0] == "on_defend" and CardList.card_list[defending_card.this_card_id].effect[1] in on_defend_before_battle)):
 		card_ready_to_attack = attacking_card
 		effect_activation(defending_card, "on_defend", on_defend_before_battle)
 		yield($effects, "effect_fully_executed")
@@ -439,7 +439,7 @@ func do_battle(attacking_card : Node, defending_card : Node):
 			LP_position = Vector2(696, 21)
 		#Calculate LP damage in case attacker has piercing effect on a defense position monster
 		else:
-			if ((CardList.has_effect(attacking_card.this_card_id, 1, ["piercing"])) if CardList.has_multiple_effects(attacking_card.this_card_id) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] == "piercing")):
+			if ((CardList.has_effect(attacking_card.this_card_id, attacking_card, 1, ["piercing"])) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] == "piercing")):
 				LP_damage = attacker_stats - defender_stats
 				LP_position = Vector2(696, 21)
 		
@@ -449,7 +449,7 @@ func do_battle(attacking_card : Node, defending_card : Node):
 		LP_position = Vector2(120, 21)
 	
 	#Catch and change the LP Damage if the defender has on_defend no_damage
-	if ((CardList.has_effect(defending_card.this_card_id, 1, ["no_damage"])) if CardList.has_multiple_effects(defending_card.this_card_id) else (CardList.card_list[defending_card.this_card_id].effect.size() > 1 and CardList.card_list[defending_card.this_card_id].effect[1] == "no_damage")):
+	if ((CardList.has_effect(defending_card.this_card_id, defending_card, 1, ["no_damage"])) if CardList.has_multiple_effects(defending_card.this_card_id, defending_card) else (CardList.card_list[defending_card.this_card_id].effect.size() > 1 and CardList.card_list[defending_card.this_card_id].effect[1] == "no_damage")):
 		LP_damage = 0
 	
 	#RESET ANIMATION STUFF BEFORE STARTING
@@ -527,11 +527,11 @@ func do_battle(attacking_card : Node, defending_card : Node):
 	
 	if attacker_stats > defender_stats:
 		#Check for "on_defend" cant_die
-		if ((CardList.has_effect(defending_card.this_card_id, 1, ["cant_die"])) if CardList.has_multiple_effects(defending_card.this_card_id) else (CardList.card_list[defending_card.this_card_id].effect.size() > 1 and CardList.card_list[defending_card.this_card_id].effect[1] == "cant_die")):
+		if ((CardList.has_effect(defending_card.this_card_id, defending_card, 1, ["cant_die"])) if CardList.has_multiple_effects(defending_card.this_card_id, defending_card) else (CardList.card_list[defending_card.this_card_id].effect.size() > 1 and CardList.card_list[defending_card.this_card_id].effect[1] == "cant_die")):
 			#pass
 			
 			#Check for special cases where the monster can die by a fragile attribute
-			if ((CardList.find_effect(defending_card.this_card_id, 1, ["cant_die"]).size() > 2 and CardList.find_effect(defending_card.this_card_id, 1, ["cant_die"])[2] == CardList.card_list[attacking_card.this_card_id].attribute) if CardList.has_multiple_effects(defending_card.this_card_id) else (CardList.card_list[defending_card.this_card_id].effect.size() > 2 and CardList.card_list[defending_card.this_card_id].effect[2] == CardList.card_list[attacking_card.this_card_id].attribute)):
+			if ((CardList.find_effect(defending_card.this_card_id, defending_card, 1, ["cant_die"]).size() > 2 and CardList.find_effect(defending_card.this_card_id, defending_card, 1, ["cant_die"])[2] == CardList.card_list[attacking_card.this_card_id].attribute) if CardList.has_multiple_effects(defending_card.this_card_id, defending_card) else (CardList.card_list[defending_card.this_card_id].effect.size() > 2 and CardList.card_list[defending_card.this_card_id].effect[2] == CardList.card_list[attacking_card.this_card_id].attribute)):
 				#Destroy defender
 				card_to_be_destroyed = defending_card
 			
@@ -546,11 +546,11 @@ func do_battle(attacking_card : Node, defending_card : Node):
 			
 			
 			#Check for "on_defend" cant_die
-			if ((CardList.has_effect(defending_card.this_card_id, 1, ["cant_die"])) if CardList.has_multiple_effects(defending_card.this_card_id) else (CardList.card_list[defending_card.this_card_id].effect.size() > 1 and CardList.card_list[defending_card.this_card_id].effect[1] == "cant_die")):
+			if ((CardList.has_effect(defending_card.this_card_id, defending_card, 1, ["cant_die"])) if CardList.has_multiple_effects(defending_card.this_card_id, defending_card) else (CardList.card_list[defending_card.this_card_id].effect.size() > 1 and CardList.card_list[defending_card.this_card_id].effect[1] == "cant_die")):
 				#pass
 				
 				#Check for special cases where the monster can die by a fragile attribute
-				if ((CardList.find_effect(defending_card.this_card_id, 1, ["cant_die"]).size() > 2 and CardList.find_effect(defending_card.this_card_id, 1, ["cant_die"])[2] == CardList.card_list[attacking_card.this_card_id].attribute) if CardList.has_multiple_effects(defending_card.this_card_id) else (CardList.card_list[defending_card.this_card_id].effect.size() > 2 and CardList.card_list[defending_card.this_card_id].effect[2] == CardList.card_list[attacking_card.this_card_id].attribute)):
+				if ((CardList.find_effect(defending_card.this_card_id, defending_card, 1, ["cant_die"]).size() > 2 and CardList.find_effect(defending_card.this_card_id, defending_card, 1, ["cant_die"])[2] == CardList.card_list[attacking_card.this_card_id].attribute) if CardList.has_multiple_effects(defending_card.this_card_id, defending_card) else (CardList.card_list[defending_card.this_card_id].effect.size() > 2 and CardList.card_list[defending_card.this_card_id].effect[2] == CardList.card_list[attacking_card.this_card_id].attribute)):
 					#Destroy defender
 					card_to_be_destroyed = defending_card
 					two_destroys = true
@@ -639,7 +639,7 @@ func do_battle(attacking_card : Node, defending_card : Node):
 			change_lifepoints("enemy", LP_damage)
 			
 			#check for return_damage that Enemy will inflict on the player
-			if ((CardList.has_effect(defending_card.this_card_id, 1, ["return_damage"])) if CardList.has_multiple_effects(defending_card.this_card_id) else (CardList.card_list[defending_card.this_card_id].effect.size() > 1 and CardList.card_list[defending_card.this_card_id].effect[1] == "return_damage")):
+			if ((CardList.has_effect(defending_card.this_card_id, defending_card, 1, ["return_damage"])) if CardList.has_multiple_effects(defending_card.this_card_id, defending_card) else (CardList.card_list[defending_card.this_card_id].effect.size() > 1 and CardList.card_list[defending_card.this_card_id].effect[1] == "return_damage")):
 				$battle_visuals/battle_timer_node.start(0.9); yield($battle_visuals/battle_timer_node, "timeout")
 				if LP_damage >= int(get_node("../user_interface/top_info_box/player_info/lifepoints").get_text()):
 					check_for_game_end("player_lp_out")
@@ -663,7 +663,7 @@ func do_battle(attacking_card : Node, defending_card : Node):
 			change_lifepoints("player", LP_damage)
 			
 			#check for return_damage that player will inflict on the enemy
-			if ((CardList.has_effect(defending_card.this_card_id, 1, ["return_damage"])) if CardList.has_multiple_effects(defending_card.this_card_id) else (CardList.card_list[defending_card.this_card_id].effect.size() > 1 and CardList.card_list[defending_card.this_card_id].effect[1] == "return_damage")):
+			if ((CardList.has_effect(defending_card.this_card_id, defending_card, 1, ["return_damage"])) if CardList.has_multiple_effects(defending_card.this_card_id, defending_card) else (CardList.card_list[defending_card.this_card_id].effect.size() > 1 and CardList.card_list[defending_card.this_card_id].effect[1] == "return_damage")):
 				$battle_visuals/battle_timer_node.start(0.9); yield($battle_visuals/battle_timer_node, "timeout")
 				if LP_damage >= int(get_node("../user_interface/top_info_box/com_info/lifepoints").get_text()):
 					check_for_game_end("com_lp_out")
@@ -676,8 +676,8 @@ func do_battle(attacking_card : Node, defending_card : Node):
 				change_lifepoints("enemy", LP_damage)
 	
 	#Revert some temporary effects
-	if attacking_card.is_visible() and (CardList.has_effect(attacking_card.this_card_id, 1, ["injection_fairy", "clear_vice"]) if CardList.has_multiple_effects(attacking_card.this_card_id) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] in ["injection_fairy", "clear_vice"])):
-		for revert_effect_name in (CardList.get_effect_names(attacking_card.this_card_id) if CardList.has_multiple_effects(attacking_card.this_card_id) else [CardList.card_list[attacking_card.this_card_id].effect[1]]):
+	if attacking_card.is_visible() and (CardList.has_effect(attacking_card.this_card_id, attacking_card, 1, ["injection_fairy", "clear_vice"]) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] in ["injection_fairy", "clear_vice"])):
+		for revert_effect_name in (CardList.get_effect_names(attacking_card.this_card_id, attacking_card) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else [CardList.card_list[attacking_card.this_card_id].effect[1]]):
 			match revert_effect_name:
 				#Remove the 3000 ATK boost from Injection Fairy Lily
 				"injection_fairy":
@@ -689,8 +689,8 @@ func do_battle(attacking_card : Node, defending_card : Node):
 					if attacking_card.this_card_flags.atk_up >= 0:
 						attacking_card.this_card_flags.atk_up = 0
 						attacking_card.update_card_information(attacking_card.this_card_id)
-	if defending_card.is_visible() and ((CardList.has_effect(defending_card.this_card_id, 1, ["ehero_core"])) if CardList.has_multiple_effects(defending_card.this_card_id) else (CardList.card_list[defending_card.this_card_id].effect.size() > 1 and CardList.card_list[defending_card.this_card_id].effect[1] in ["ehero_core"])):
-		match ("ehero_core" if CardList.has_multiple_effects(defending_card.this_card_id) else CardList.card_list[defending_card.this_card_id].effect[1]):
+	if defending_card.is_visible() and ((CardList.has_effect(defending_card.this_card_id, defending_card, 1, ["ehero_core"])) if CardList.has_multiple_effects(defending_card.this_card_id, defending_card) else (CardList.card_list[defending_card.this_card_id].effect.size() > 1 and CardList.card_list[defending_card.this_card_id].effect[1] in ["ehero_core"])):
+		match ("ehero_core" if CardList.has_multiple_effects(defending_card.this_card_id, defending_card) else CardList.card_list[defending_card.this_card_id].effect[1]):
 			"ehero_core":
 				#Remove the attack bonus it gets
 				if defending_card.this_card_flags.atk_up >= CardList.card_list[defending_card.this_card_id].atk:
@@ -709,8 +709,8 @@ func do_battle(attacking_card : Node, defending_card : Node):
 	
 	#The "change position" effect should happen after battle for both Attacking and Defense
 	for battler in [attacking_card, defending_card]:
-		if ((CardList.has_effect(battler.this_card_id, 1, ["change_position"])) if CardList.has_multiple_effects(battler.this_card_id) else (CardList.card_list[battler.this_card_id].effect.size() > 1 and CardList.card_list[battler.this_card_id].effect[1] == "change_position")):
-			effect_activation(battler, (CardList.find_effect(battler.this_card_id, 1, ["change_position"])[0] if CardList.has_multiple_effects(battler.this_card_id) else CardList.card_list[battler.this_card_id].effect[0]), ["change_position"])
+		if ((CardList.has_effect(battler.this_card_id, battler, 1, ["change_position"])) if CardList.has_multiple_effects(battler.this_card_id, battler) else (CardList.card_list[battler.this_card_id].effect.size() > 1 and CardList.card_list[battler.this_card_id].effect[1] == "change_position")):
+			effect_activation(battler, (CardList.find_effect(battler.this_card_id, battler, 1, ["change_position"])[0] if CardList.has_multiple_effects(battler.this_card_id, battler) else CardList.card_list[battler.this_card_id].effect[0]), ["change_position"])
 			yield($effects, "effect_fully_executed")
 			$battle_visuals/battle_timer_node.start(0.5); yield($battle_visuals/battle_timer_node, "timeout")
 	
@@ -740,8 +740,8 @@ func _on_direct_attack_area_button_up():
 			enemy_monsters_on_field += 1
 			break
 	
-	if enemy_monsters_on_field == 0 or ((CardList.has_effect(card_ready_to_attack.this_card_id, 1, ["can_direct", "toon"])) if CardList.has_multiple_effects(card_ready_to_attack.this_card_id) else (CardList.card_list[card_ready_to_attack.this_card_id].effect.size() > 1 and CardList.card_list[card_ready_to_attack.this_card_id].effect[1] in ["can_direct", "toon"])):
-		if ((CardList.has_effect(card_ready_to_attack.this_card_id, 1, ["toon"])) if CardList.has_multiple_effects(card_ready_to_attack.this_card_id) else (CardList.card_list[card_ready_to_attack.this_card_id].effect.size() > 1 and CardList.card_list[card_ready_to_attack.this_card_id].effect[1] == "toon")):
+	if enemy_monsters_on_field == 0 or ((CardList.has_effect(card_ready_to_attack.this_card_id, card_ready_to_attack, 1, ["can_direct", "toon"])) if CardList.has_multiple_effects(card_ready_to_attack.this_card_id, card_ready_to_attack) else (CardList.card_list[card_ready_to_attack.this_card_id].effect.size() > 1 and CardList.card_list[card_ready_to_attack.this_card_id].effect[1] in ["can_direct", "toon"])):
+		if ((CardList.has_effect(card_ready_to_attack.this_card_id, card_ready_to_attack, 1, ["toon"])) if CardList.has_multiple_effects(card_ready_to_attack.this_card_id, card_ready_to_attack) else (CardList.card_list[card_ready_to_attack.this_card_id].effect.size() > 1 and CardList.card_list[card_ready_to_attack.this_card_id].effect[1] == "toon")):
 			effect_activation(card_ready_to_attack, "on_attack", ["toon"])
 		do_direct_attack(card_ready_to_attack)
 	else:
@@ -780,11 +780,11 @@ func do_direct_attack(attacking_card):
 	attacking_card.update_card_information(attacking_card.this_card_id)
 	
 	#For multiple attackers that still didn't do it's second attack, hide the darken indicator
-	if ((CardList.has_effect(attacking_card.this_card_id, 1, ["multiple_attacker"])) if CardList.has_multiple_effects(attacking_card.this_card_id) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] == "multiple_attacker")) and attacking_card.this_card_flags.multiple_attacks == 0:
+	if ((CardList.has_effect(attacking_card.this_card_id, attacking_card, 1, ["multiple_attacker"])) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] == "multiple_attacker")) and attacking_card.this_card_flags.multiple_attacks == 0:
 		attacking_card.get_node("card_design/darken_card").hide()
 	
 	#Check for on_attack effects right before battle starts
-	if ((CardList.get_triggered_effects(attacking_card.this_card_id, ["on_attack"], [], ["piercing"]).size() > 0) if CardList.has_multiple_effects(attacking_card.this_card_id) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 0 and CardList.card_list[attacking_card.this_card_id].effect[0] == "on_attack" and CardList.card_list[attacking_card.this_card_id].effect[1] != "piercing")):
+	if ((CardList.get_triggered_effects(attacking_card.this_card_id, attacking_card, ["on_attack"], [], ["piercing"]).size() > 0) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 0 and CardList.card_list[attacking_card.this_card_id].effect[0] == "on_attack" and CardList.card_list[attacking_card.this_card_id].effect[1] != "piercing")):
 		effect_activation(attacking_card, "on_attack", [], ["piercing"])
 		yield($effects, "effect_fully_executed")
 		$battle_visuals/battle_timer_node.start(0.3); yield($battle_visuals/battle_timer_node, "timeout")
@@ -908,8 +908,8 @@ func do_direct_attack(attacking_card):
 		GAME_PHASE = "enemy_main_phase"
 	
 	#Revert some temporary effects
-	if attacking_card.is_visible() and (CardList.has_effect(attacking_card.this_card_id, 1, ["injection_fairy", "clear_vice"]) if CardList.has_multiple_effects(attacking_card.this_card_id) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] in ["injection_fairy", "clear_vice"])):
-		for revert_effect_name in (CardList.get_effect_names(attacking_card.this_card_id) if CardList.has_multiple_effects(attacking_card.this_card_id) else [CardList.card_list[attacking_card.this_card_id].effect[1]]):
+	if attacking_card.is_visible() and (CardList.has_effect(attacking_card.this_card_id, attacking_card, 1, ["injection_fairy", "clear_vice"]) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] in ["injection_fairy", "clear_vice"])):
+		for revert_effect_name in (CardList.get_effect_names(attacking_card.this_card_id, attacking_card) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else [CardList.card_list[attacking_card.this_card_id].effect[1]]):
 			match revert_effect_name:
 				#Remove the 3000 ATK boost from Injection Fairy Lily
 				"injection_fairy":

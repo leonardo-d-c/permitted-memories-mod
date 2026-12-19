@@ -1,0 +1,37 @@
+From cd94d59ff71b1ec0ef17864544cd198ba581d7f9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 19:39:49 +0000
+Subject: [PATCH] Bottom bar: names start scrolling right away on hover (pause
+ only at the ends)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01HC3hKsVZiRDhY57TMAGpEP
+---
+ _scripts/card_info_box.gd | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/_scripts/card_info_box.gd b/_scripts/card_info_box.gd
+index f60cae0..92c492a 100644
+--- a/_scripts/card_info_box.gd
++++ b/_scripts/card_info_box.gd
+@@ -210,7 +210,7 @@ func _on_card_name_mouse_entered():
+ func _on_card_name_mouse_exited():
+ 	name_hovered = false
+ 
+-#Ping-pong scroll: wait, slide to the end, wait, slide back to the start, repeat
++#Ping-pong scroll: slide to the end, wait, slide back to the start, wait, repeat
+ func _process(delta):
+ 	var name_label : Label = $card_name/card_name
+ 	var start_x : float = NAME_LEFT - NAME_CLIP_LEFT
+@@ -224,7 +224,7 @@ func _process(delta):
+ 	name_scroll_time += delta
+ 	var slide_time : float = name_overflow / NAME_SCROLL_SPEED
+ 	var cycle : float = 2 * (NAME_SCROLL_PAUSE + slide_time)
+-	var t : float = fmod(name_scroll_time, cycle)
++	var t : float = fmod(name_scroll_time + NAME_SCROLL_PAUSE, cycle) #starts sliding right away, the pause only happens at the ends
+ 	var offset : float
+ 	if t < NAME_SCROLL_PAUSE:
+ 		offset = 0
+-- 
+2.43.0
+

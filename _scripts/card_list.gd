@@ -10204,6 +10204,10 @@ const card_list = {
 		"on_summon",
 		"ignore_effects"
 	],
+	"overframe_effect": [
+		["on_summon", "self_power_up",500],
+		["on_summon", "ignore_effects"]
+	],
 	"passcode": "30698243"
   },
   "00827": {
@@ -21562,18 +21566,19 @@ const card_list = {
 	"passcode": "30983281"
   },
   "01699": {
-	"card_name": "Underworld Goddess of the Closed World",
-	"attribute": "light",
-	"level": 0,
-	"atk": 3000,
-	"def": 0,
-	"type": "fiend",
-	"count_as": "link",
+	"card_name": "Crimson Blade Dragon",
+	"attribute": "dark",
+	"level": 7,
+	"atk": 2400,
+	"def": 2600,
+	"type": "dragon",
+	"count_as": "synchro",
 	"effect": [
 		"on_summon",
-		"ignore_effects"
+		"summon_friend",
+		01978
 	],
-	"passcode": "98127546"
+	"passcode": "03294539"
   },
   "01700": {
 	"card_name": "Ultimate Dragon of Pride and Soul",
@@ -21969,19 +21974,22 @@ const card_list = {
 	"passcode": "76078185"
   },
   "01733": {
-	"card_name": "Diabell, Queen of the White Forest",
-	"attribute": "light",
-	"level": 8,
-	"atk": 2500,
-	"def": 2000,
-	"type": "illusion",
-	"count_as": "synchro",
+	"card_name": "Darklord Eveningstar",
+	"attribute": "dark",
+	"level": 12,
+	"atk": 3000,
+	"def": 3000,
+	"type": "fairy",
+	"count_as": null,
 	"effect": [
 	  "on_summon",
-	  "destroy_card",
-	  "random_spelltrap"
+	  "ignore_effects"
 	],
-	"passcode": "14307929"
+	"overframe_effect" : [
+		["on_summon", "ignore_effects"],
+		["on_summon", "keyword_power_up", "darklord" ,500]
+	],
+	"passcode": "10136446"
   },
   "01734": {
 	"card_name": "Sakuretsu Armor",
@@ -22839,15 +22847,19 @@ const card_list = {
 	"passcode": "54757758"
   },
   "01805": {
-	"card_name": "The Abyss Dragon Swordsoul",
-	"attribute": "fire",
-	"level": 8,
-	"atk": 3000,
-	"def": 2900,
-	"type": "wyrm",
+	"card_name": "Darklord Gulgolet",
+	"attribute": "dark",
+	"level": 6,
+	"atk": 2400,
+	"def": 800,
+	"type": "fairy",
 	"count_as": null,
-	"effect": [],
-	"passcode": "05141117"
+	"effect": [
+		"on_summon",
+		"summon_friend",
+		01775
+	],
+	"passcode": "84031359"
   },
   "01806": {
 	"card_name": "Mementoal Tecuhtlica - Combined Creation",
@@ -23412,18 +23424,19 @@ const card_list = {
 	"passcode": "66970002"
   },
   "01848": {
-	"card_name": "Number C39: Utopia Ray Victory",
+	"card_name": "Timaeus the United Magical Dragon",
 	"attribute": "light",
-	"level": 5,
+	"level": 10,
 	"atk": 2800,
-	"def": 2500,
-	"type": "warrior",
-	"count_as": "xyz",
+	"def": 1800,
+	"type": "dragon",
+	"count_as": null,
 	"effect": [
-	  "on_attack",
-	  "ignore_spelltrap"
+	  "on_summon",
+	  "graveyard_power_up",
+	  100
 	],
-	"passcode": "87911394"
+	"passcode": "85899505"
   },
   "01849": {
 	"card_name": "Number 6: Chronomaly Atlandis",
@@ -24964,19 +24977,19 @@ const card_list = {
 	"passcode": "86327225"
   },
   "01960": {
-	"card_name": "Number C39: Utopia Ray V",
-	"attribute": "light",
-	"level": 5,
-	"atk": 2600,
-	"def": 2000,
-	"type": "warrior",
-	"count_as": "xyz",
+	"card_name": "Darklord Djehuty",
+	"attribute": "dark",
+	"level": 4,
+	"atk": 0,
+	"def": 0,
+	"type": "fairy",
+	"count_as": null,
 	"effect": [
-	  "on_attack",
-	  "burn",
-	  "enemy_atk"
+	  "on_summon",
+	  "summon_friend",
+	  01805
 	],
-	"passcode": "66970002"
+	"passcode": "10426067"
   },
   "01961": {
 	"card_name": "Number C39: Utopia Ray Victory",
@@ -25215,5 +25228,19 @@ const card_list = {
 		1500
 	],
 	"passcode": "35405755"
+  },
+  "01978": {
+	"card_name": "The Crimson King",
+	"attribute": "dark",
+	"level": 8,
+	"atk": 3000,
+	"def": 2500,
+	"type": "dragon",
+	"count_as": "synchro",
+	"effect": [
+		"on_summon",
+		"ignore_effects"
+	],
+	"passcode": "67809530"
   }
 }

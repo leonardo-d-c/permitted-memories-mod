@@ -210,7 +210,7 @@ func _on_card_name_mouse_entered():
 func _on_card_name_mouse_exited():
 	name_hovered = false
 
-#Ping-pong scroll: wait, slide to the end, wait, slide back to the start, repeat
+#Ping-pong scroll: slide to the end, wait, slide back to the start, wait, repeat
 func _process(delta):
 	var name_label : Label = $card_name/card_name
 	var start_x : float = NAME_LEFT - NAME_CLIP_LEFT
@@ -224,7 +224,7 @@ func _process(delta):
 	name_scroll_time += delta
 	var slide_time : float = name_overflow / NAME_SCROLL_SPEED
 	var cycle : float = 2 * (NAME_SCROLL_PAUSE + slide_time)
-	var t : float = fmod(name_scroll_time, cycle)
+	var t : float = fmod(name_scroll_time + NAME_SCROLL_PAUSE, cycle) #starts sliding right away, the pause only happens at the ends
 	var offset : float
 	if t < NAME_SCROLL_PAUSE:
 		offset = 0

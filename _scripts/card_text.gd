@@ -276,6 +276,10 @@ func get_card_text(card_id : String, single_effect = null, is_overframe : bool =
 							var value = String(card_on_CardList.effect[2])
 							var monster_type = card_on_CardList.type
 							line1 = GameLanguage.on_summon_first[PlayerData.game_language] + GameLanguage.friends_power_up.part1[PlayerData.game_language] + GameLanguage.types[monster_type][PlayerData.game_language] + GameLanguage.friends_power_up.part2[PlayerData.game_language] + value + " " + GameLanguage.system.points[PlayerData.game_language] + "."
+						"keyword_power_up":
+							var keyword = String(card_on_CardList.effect[2])
+							var value = String(card_on_CardList.effect[3])
+							line1 = GameLanguage.on_summon_first[PlayerData.game_language] + GameLanguage.keyword_power_up.part1[PlayerData.game_language] + value + GameLanguage.keyword_power_up.part2[PlayerData.game_language] + keyword + GameLanguage.keyword_power_up.part3[PlayerData.game_language]
 						"graveyard_power_up":
 							var value = String(card_on_CardList.effect[2])
 							line1 = GameLanguage.on_summon_first[PlayerData.game_language] + GameLanguage.graveyard_power_up.part1[PlayerData.game_language] + value + GameLanguage.graveyard_power_up.part2[PlayerData.game_language]

@@ -1459,6 +1459,20 @@ var white_horned = {
 	"en" : "It destroys all Spell and Trap cards on your opponent's side of the Field and increases it's ATK and DEF by 300 times the number of cards destroyed.",
 	"pt" : "Ele destrói todas as cartas de Magia e Armadilha no Campo do seu adversário e aumenta seu ATK e DEF em 300 vezes o número de cartas destruídas."
 }
+var keyword_power_up = {
+	"part1" : {
+		"en" : "It increases its own ATK and DEF by ",
+		"pt" : "Ele aumenta seu próprio ATK e DEF em "
+	},
+	"part2" : {
+		"en" : " for each other card with \"",
+		"pt" : " para cada outra carta com \""
+	},
+	"part3" : {
+		"en" : "\" in its name in your Deck and Hand.",
+		"pt" : "\" no nome no seu Deck e na sua Mão."
+	}
+}
 var graveyard_power_up = {
 	"part1" : {
 		"en" : "It increases it's ATK and DEF by ",

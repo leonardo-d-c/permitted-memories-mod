@@ -130,6 +130,33 @@ func own_effect(card_id : String):
 		return multi_effect_current
 	return CardList.card_list[card_id].effect
 
+#How many cards in the caller's remaining Deck + Hand have 'keyword' in their name.
+#Ignores capitals, but the keyword must match exactly: "darklord" doesn't count "Dark Lord".
+func count_keyword_cards(caller : String, keyword : String) -> int:
+	var cards_to_check : Array = []
+	if caller == "enemy":
+		cards_to_check = GAME_LOGIC.get_node("enemy_logic").enemy_deck + GAME_LOGIC.get_node("enemy_logic").enemy_hand
+	else:
+		cards_to_check = GAME_LOGIC.get_node("player_logic").player_deck + GAME_LOGIC.get_node("player_logic").player_hand
+	
+	var lower_keyword : String = keyword.to_lower()
+	if lower_keyword == "":
+		return 0
+	var count : int = 0
+	for checked_id in cards_to_check:
+		if CardList.card_list.has(checked_id) and lower_keyword in CardList.card_list[checked_id].card_name.to_lower():
+			count += 1
+	return count
+
+#Total keyword power-up boost a card on the field got (only from its current card, not a card it was before a fusion)
+func get_keyword_boost(card_node : Node) -> int:
+	var total : int = 0
+	var keyword_boosts : Dictionary = card_node.this_card_flags.get("keyword_boosts", {})
+	for boost_key in keyword_boosts.keys():
+		if boost_key.begins_with(card_node.this_card_id + ":"):
+			total += keyword_boosts[boost_key]
+	return total
+
 #Same as call_effect(), for monsters with more than one effect. Every effect matching the activation
 #resolves in the order it's listed on the card, with a single activation animation for the card.
 func call_multiple_effects(card_node : Node, type_of_activation : String, only_names : Array, skip_names : Array, extra_triggers : Array):
@@ -1153,6 +1180,24 @@ func monster_on_summon(card_node : Node):
 			
 			return "friends powered up"
 		
+		"keyword_power_up": #["on_summon", "keyword_power_up", "darklord", 500]: +value ATK/DEF for each card with the keyword in its name in the caller's remaining Deck + Hand
+			var keyword : String = String(own_effect(card_id)[2])
+			var boost_value : int = int(own_effect(card_id)[3]) * count_keyword_cards(caller_and_target[0], keyword)
+			
+			#Only once per card and keyword: a card flipped face-down keeps this boost, so flipping it up again must not add it twice
+			var boost_key : String = card_node.this_card_id + ":" + keyword.to_lower()
+			var keyword_boosts : Dictionary = card_node.this_card_flags.get("keyword_boosts", {}).duplicate()
+			if keyword_boosts.has(boost_key):
+				return "keyword boost already given"
+			keyword_boosts[boost_key] = boost_value
+			card_node.this_card_flags["keyword_boosts"] = keyword_boosts
+			
+			card_node.this_card_flags.atk_up += boost_value
+			card_node.this_card_flags.def_up += boost_value
+			card_node.update_card_information(card_node.this_card_id)
+			
+			return "self powered up by keyword cards"
+		
 		"castle_power_up": #Power up both Zombies and Fiends
 			var friendly_type = ["fiend", "zombie"]
 			var boost_value : int = own_effect(card_id)[2]
@@ -1575,6 +1620,10 @@ func monster_on_summon(card_node : Node):
 				random_target.this_card_flags.is_facedown = true
 				random_target.this_card_flags.atk_up = 0
 				random_target.this_card_flags.def_up = 0
+				#Keyword power-up boosts are never lost (see "keyword_power_up")
+				var kept_keyword_boost : int = get_keyword_boost(random_target)
+				random_target.this_card_flags.atk_up += kept_keyword_boost
+				random_target.this_card_flags.def_up += kept_keyword_boost
 				random_target.this_card_flags.has_activated_effect = false
 				if random_target.this_card_flags.is_defense_position == false:
 					random_target.toggle_battle_position()

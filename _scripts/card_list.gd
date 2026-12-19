@@ -3014,7 +3014,9 @@ const card_list = {
 	"type": "warrior",
 	"count_as": null,
 	"effect": [
-	  "special_description"
+	  "on_summon",
+	  "summon_friend",
+	  00240
 	],
 	"passcode": "34627841"
   },
@@ -10160,17 +10162,18 @@ const card_list = {
 	"passcode": "46700124"
   },
   "00826": {
-	"card_name": "Power Bond",
-	"attribute": "spell",
-	"level": null,
-	"atk": null,
-	"def": null,
-	"type": "spell",
-	"count_as": null,
+	"card_name": "Red Hypernova Dragon",
+	"attribute": "dark",
+	"level": 12,
+	"atk": 4500,
+	"def": 3000,
+	"type": "dragon",
+	"count_as": "synchro",
 	"effect": [
-	  "power_bond"
+		"on_summon",
+		"ignore_effects"
 	],
-	"passcode": "37630732"
+	"passcode": "30698243"
   },
   "00827": {
 	"card_name": "Drillroid",
@@ -11117,7 +11120,9 @@ const card_list = {
 	"type": "machine",
 	"count_as": "cyber",
 	"effect": [
-	  "special_description"
+		"on_summon",
+		"summon_friend",
+		00823
 	],
 	"passcode": "26439287"
   },
@@ -11147,17 +11152,18 @@ const card_list = {
 	"passcode": "30042158"
   },
   "00902": {
-	"card_name": "Cyber Dragon Core",
+	"card_name": "Deep-Eyes White Dragon, the Blue Abyss",
 	"attribute": "light",
-	"level": 2,
-	"atk": 400,
-	"def": 1500,
-	"type": "machine",
-	"count_as": "cyber",
+	"level": 10,
+	"atk": 0,
+	"def": 0,
+	"type": "dragon",
+	"count_as": null,
 	"effect": [
-	  "special_description"
+	  "on_summon",
+	  "wicked_avatar"
 	],
-	"passcode": "23893227"
+	"passcode": "67886895"
   },
   "00903": {
 	"card_name": "Cyber Dragon Zwei",
@@ -12834,7 +12840,9 @@ const card_list = {
 	"type": "machine",
 	"count_as": "gear",
 	"effect": [
-	  "special_description"
+	  "on_summon",
+	  "summon_friend",
+	  01013
 	],
 	"passcode": "31557782"
   },
@@ -23794,15 +23802,19 @@ const card_list = {
 	"passcode": "07445307"
   },
   "01878": {
-	"card_name": "The Arrival Cyberse @Ignister",
+	"card_name": "The Chaotic Phantasmal Sacred Beasts",
 	"attribute": "dark",
-	"level": 0,
+	"level": 10,
 	"atk": 5000,
-	"def": 0,
-	"type": "cyberse",
+	"def": 5000,
+	"type": "fiend",
 	"count_as": null,
-	"effect": [],
-	"passcode": "11738489"
+	"effect": [
+		"on_defend",
+		"cant_die",
+		"light"
+	],
+	"passcode": "07894706"
   },
   "01879": {
 	"card_name": "Dark Templar @Ignister",
@@ -25150,7 +25162,7 @@ const card_list = {
 	"level": 0,
 	"atk": 3000,
 	"def": 0,
-	"type": "spellcaster",
+	"type": "fiend",
 	"count_as": "link",
 	"effect": [
 		"on_summon", 

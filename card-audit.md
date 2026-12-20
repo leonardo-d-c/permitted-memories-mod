@@ -281,11 +281,7 @@ Also: the 12 entries named "Token" (01084 to 01104 even IDs, plus 01246) share a
 | 01627 | Krishnerd Witch | spellcaster |  |
 | 01628 | Unchained Soul of Sharvara | fiend |  |
 | 01629 | Vicious Astraloud | fairy | fusion list |
-| 01633 | Aiza the Dragoness of Deranged Devotion | dragon |  |
-| 01634 | Maiden of the Millennium Moon | illusion |  |
 | 01635 | Duamutef, Blessing of Horus | beast |  |
-| 01636 | Divine Dragon Titanomakhia | dragon |  |
-| 01638 | Embers of the Ashened | pyro |  |
 | 01645 | Kyoro Ryu-Ge Kaiva | dinosaur |  |
 | 01649 | Ohime the Manifested Mikanko | fairy |  |
 | 01650 | Khaos Starsource Dragon | dragon |  |
@@ -304,13 +300,9 @@ Also: the 12 entries named "Token" (01084 to 01104 even IDs, plus 01246) share a
 | 01692 | The Bystial Alba Los | dragon |  |
 | 01693 | The Bystial Lubellion | dragon |  |
 | 01695 | Minerva, the Athenian Lightsworn | fairy |  |
-| 01701 | Ragnaraika Stag Sovereign | insect |  |
 | 01705 | Vanquish Soul Jiaolong | wyrm |  |
 | 01706 | Vanquish Soul Heavy Borger | machine |  |
 | 01713 | Drytron Meteonis Draconids | machine | fusion list |
-| 01714 | Dinomorphia Diplos | dinosaur |  |
-| 01715 | Dinomorphia Therizia | dinosaur |  |
-| 01716 | Dinomorphia Rexterm | dinosaur | fusion list |
 | 01717 | Oneiros, the Dream Mirror Erlking | fairy | fusion list |
 | 01719 | Neiroy, the Dream Mirror Disciple | fairy |  |
 | 01720 | Phantasos, the Dream Mirror Foe | fairy |  |
@@ -318,15 +310,6 @@ Also: the 12 entries named "Token" (01084 to 01104 even IDs, plus 01246) share a
 | 01722 | Visas Starfrost | warrior | fusion list |
 | 01723 | Azamina | illusion | fusion list |
 | 01724 | Azamina Sol Erysichthon | illusion | fusion list |
-| 01725 | Mokomoko | illusion |  |
-| 01726 | Artmage Power Patron | illusion |  |
-| 01727 | Emissary from the House of Wax | illusion |  |
-| 01728 | Fiend Reflection of the Millennium | illusion |  |
-| 01729 | Silhouhatte Rabbit | illusion |  |
-| 01730 | Maiden of the Millennium Moon | illusion |  |
-| 01731 | Nightmare Apprentice | illusion |  |
-| 01732 | Heretical Phobos Covos | illusion |  |
-| 01733 | Diabell, Queen of the White Forest | illusion |  |
 | 01740 | Chaos Sorcerer | spellcaster | fusion list |
 | 01745 | Odd-Eyes Saber Dragon | dragon | fusion list |
 | 01747 | Dark Flare Knight | warrior | fusion list |
@@ -334,7 +317,6 @@ Also: the 12 entries named "Token" (01084 to 01104 even IDs, plus 01246) share a
 | 01750 | Infinitrack Tunneller | machine | fusion list |
 | 01751 | Heavy Freight Train Derricrane | machine | fusion list |
 | 01752 | Myutant Arsenal | machine | fusion list |
-| 01753 | Machina Force | machine |  |
 | 01754 | Vampire Scarlet Scourge | zombie | fusion list |
 | 01755 | Vampire Red Baron | zombie | fusion list |
 | 01756 | Eldlich the Mad Golden Lord | zombie | fusion list |
@@ -359,7 +341,6 @@ Also: the 12 entries named "Token" (01084 to 01104 even IDs, plus 01246) share a
 | 01783 | Flogos, the Ogdoadic Boundless | reptile | fusion list |
 | 01784 | King of the Feral Imps | reptile | fusion list |
 | 01785 | Divine Serpent Apophis | reptile | fusion list |
-| 01786 | Liberator Eto | reptile |  |
 | 01787 | Volcanic Emperor | pyro | fusion list |
 | 01788 | Thunder King Rai-Oh | thunder | fusion list |
 | 01789 | Thunder Dragonduo | thunder | fusion list |
@@ -380,9 +361,7 @@ Also: the 12 entries named "Token" (01084 to 01104 even IDs, plus 01246) share a
 | 01809 | Dragon Master Magia | dragon | fusion list |
 | 01817 | Horakhty, the Creator of Light | divine-beast | fusion list, in debug_menu.gd |
 | 01818 | Egyptian God Slime | divine-beast | fusion list |
-| 01876 | Avida, Rebuilder of Worlds | cyberse |  |
 | 01877 | Dual Assembwurm | cyberse | fusion list |
-| 01878 | The Arrival Cyberse @Ignister | cyberse |  |
 | 01880 | Nekroz of Sophia | spellcaster | fusion list |
 | 01969 | Sword of Revealing Light | spell | in debug_menu.gd |
 | 01970 | Pyramid of Light | trap |  |
@@ -391,5 +370,9 @@ Also: the 12 entries named "Token" (01084 to 01104 even IDs, plus 01246) share a
 | 01973 | Nutrient Z | trap |  |
 | 01974 | Chthonian Blast | trap |  |
 | 01975 | Des Counterblow | trap |  |
-| 01976 | Underworld Goddess of the Closed World | spellcaster | MR drop |
-| 01977 | Kurikara Divincarnate | fairy | MR drop |
+
+
+## 3. Card that could use an on_death effect
+
+| 01663 | Starving Venom Predapower Fusion Dragon
+| 01806 | Darklord Asmodeus

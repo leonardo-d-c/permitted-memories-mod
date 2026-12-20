@@ -15416,19 +15416,18 @@ const card_list = {
 	"passcode": "62893810"
   },
   "01225": {
-	"card_name": "Solar Flare Dragon",
-	"attribute": "fire",
-	"level": 4,
-	"atk": 1500,
-	"def": 1000,
-	"type": "pyro",
+	"card_name": "Darklord Nergal",
+	"attribute": "dark",
+	"level": 8,
+	"atk": 2700,
+	"def": 2500,
+	"type": "fairy",
 	"count_as": null,
 	"effect": [
 	  "on_attack",
-	  "burn",
-	  500
+	  "piercing"
 	],
-	"passcode": "45985838"
+	"passcode": "18168997"
   },
   "01226": {
 	"card_name": "Trigon",
@@ -20537,19 +20536,18 @@ const card_list = {
 	"passcode": "90465153"
   },
   "01620": {
-	"card_name": "Ultimate Great Insect",
-	"attribute": "earth",
-	"level": 9,
+	"card_name": "Darklord Desire",
+	"attribute": "dark",
+	"level": 10,
 	"atk": 3000,
-	"def": 2600,
-	"type": "insect",
+	"def": 2800,
+	"type": "fairy",
 	"count_as": null,
 	"effect": [
-	  "on_defend",
-	  "cant_die",
-	  "wind"
+		"on_summon",
+		"atk_on_field_down"
 	],
-	"passcode": "87804747"
+	"passcode": "55690251"
   },
   "01621": {
 	"card_name": "Ragnaraika Mantis Monk",
@@ -21111,7 +21109,7 @@ const card_list = {
 	"type": "dragon",
 	"count_as": null,
 	"effect": [],
-	"passcode": "95454996"
+	"passcode": "39915560"
   },
   "01664": {
 	"card_name": "Veidos the Dragon of Endless Darkness",
@@ -21941,15 +21939,18 @@ const card_list = {
 	"passcode": "01528054"
   },
   "01730": {
-	"card_name": "Maiden of the Millennium Moon",
+	"card_name": "Blue-Eyes Toon Ultimate Dragon",
 	"attribute": "light",
-	"level": 0,
-	"atk": 1500,
-	"def": 1300,
-	"type": "illusion",
+	"level": 12,
+	"atk": 4500,
+	"def": 3800,
+	"type": "dragon",
 	"count_as": null,
-	"effect": [],
-	"passcode": "37552929"
+	"effect": [
+	  "on_attack",
+	  "toon"
+	],
+	"passcode": "71808988"
   },
   "01731": {
 	"card_name": "Nightmare Apprentice",
@@ -22152,15 +22153,19 @@ const card_list = {
 	"passcode": "38811586"
   },
   "01747": {
-	"card_name": "Dark Flare Knight",
+	"card_name": "Darklord Zerato",
 	"attribute": "dark",
-	"level": 6,
-	"atk": 2200,
-	"def": 800,
-	"type": "warrior",
+	"level": 8,
+	"atk": 2800,
+	"def": 2300,
+	"type": "fairy",
 	"count_as": null,
-	"effect": [],
-	"passcode": "13722870"
+	"effect": [
+	  "on_flip",
+	  "destroy_card",
+	  "both_sides_monsters"
+	],
+	"passcode": "40921744"
   },
   "01748": {
 	"card_name": "Colossal Fighter/Assault Mode",
@@ -22862,15 +22867,15 @@ const card_list = {
 	"passcode": "84031359"
   },
   "01806": {
-	"card_name": "Mementoal Tecuhtlica - Combined Creation",
-	"attribute": "earth",
-	"level": 11,
-	"atk": 5000,
-	"def": 5000,
-	"type": "wyrm",
+	"card_name": "Darklord Asmodeus",
+	"attribute": "dark",
+	"level": 8,
+	"atk": 3000,
+	"def": 2500,
+	"type": "fairy",
 	"count_as": null,
 	"effect": [],
-	"passcode": "23288411"
+	"passcode": "85771019"
   },
   "01807": {
 	"card_name": "Jupiter the Power Patron of Destruction",
@@ -23965,7 +23970,7 @@ const card_list = {
 	  "burn",
 	  500
 	],
-	"passcode": "15013468"
+	"passcode": "51402177"
   },
   "01887": {
 	"card_name": "Cerulean Sacred Phoenix of Nephthys",
@@ -24039,30 +24044,34 @@ const card_list = {
 	"passcode": "71703785"
   },
   "01892": {
-	"card_name": "Palladium Oracle Mahad",
+	"card_name": "Darklord Nasten",
 	"attribute": "dark",
-	"level": 4,
-	"atk": 1000,
-	"def": 1600,
-	"type": "zombie",
-	"count_as": null,
-	"effect": [],
-	"passcode": "03072077"
-  },
-  "01893": {
-	"card_name": "Poison Mummy",
-	"attribute": "earth",
-	"level": 4,
-	"atk": 1000,
-	"def": 1800,
-	"type": "zombie",
+	"level": 7,
+	"atk": 2600,
+	"def": 2600,
+	"type": "fairy",
 	"count_as": null,
 	"effect": [
-	  "on_attack",
-	  "burn",
-	  500
+	  "on_summon",
+	  "destroy_card",
+	  "random_spelltrap"
 	],
-	"passcode": "03072077"
+	"passcode": "25339070"
+  },
+  "01893": {
+	"card_name": "Darklord Tezcatlipoca",
+	"attribute": "dark",
+	"level": 9,
+	"atk": 2800,
+	"def": 2100,
+	"type": "fairy",
+	"count_as": null,
+	"effect": [
+	  "on_defend",
+	  "cant_die",
+	  "light"
+	],
+	"passcode": "88234365"
   },
   "01894": {
 	"card_name": "Horus the Black Flame Dragon LV4",
@@ -24643,7 +24652,7 @@ const card_list = {
 		"on_summon",
 		"ignore_effects"
 	],
-	"passcode": "27134689"
+	"passcode": "32240937"
   },
   "01936": {
 	"card_name": "Doomkaiser Dragon/Assault Mode",

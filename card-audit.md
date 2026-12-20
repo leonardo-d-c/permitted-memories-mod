@@ -10,33 +10,20 @@ No ID is defined twice. These are the entries that share a name or a passcode.
 
 | Name | IDs | Difference between them | In an NPC deck |
 |---|---|---|---|
-| Dark Flare Knight | 00433 / 01747 | 00433 counts as pyro and has on_defend no_damage; 01747 has no effect | 00433 only |
-| Solar Flare Dragon | 01225 / 01464 | 01464 counts as dragon | both |
-| Ultimate Great Insect | 01247 / 01620 | identical | 01247 only |
-| Maiden of the Millennium Moon | 01634 / 01730 | level 4 vs level 0 | neither |
-| Mementoal Tecuhtlica - Combined Creation | 01678 / 01806 | identical | 01678 only |
 
 ### Same name, different card (looks like a copy-paste mistake)
 
 | IDs | What's wrong |
 |---|---|
-| 01891 / 01892 "Palladium Oracle Mahad" | 01892 has Poison Mummy's stats and passcode (dark zombie 1000/1600). It is probably a stray Poison Mummy copy; there is also 00617 and 01893 named Poison Mummy |
-| 00617 / 01893 "Poison Mummy" | Two Poison Mummies; their passcodes differ (43716289 vs 03072077) |
 
 ### Different name, same passcode (one of each pair likely has a wrong passcode)
 
 | Passcode | IDs |
 |---|---|
-| 95454996 | 01662 Maliss <Q> White Binder / 01663 Starving Venom Predapower Fusion Dragon |
-| 15013468 | 01885 Andro Sphinx / 01886 Sphinx Teleia |
-| 03072077 | 01892 "Palladium Oracle Mahad" / 01893 Poison Mummy |
-| 27134689 | 01934 Master of Oz / 01935 Ultimate Obedient Fiend |
 
 **Shop impact:** the card shop (`card_shop.gd`) looks a passcode up from ID 00000 upward and stops at the first match. So for every shared passcode above, only the lower ID can be bought, and the higher one (01747, 01464, 01620, 01730, 01806, 01733, 01805, 01960, 01961, 01924, 01976, 01663, 01886, 01893, 01935) can never come from the shop.
 
 Also: the 12 entries named "Token" (01084 to 01104 even IDs, plus 01246) share a name on purpose.
-
-Minor: Yugi's R list has 00457 and 00458 twice each, so they're picked twice as often.
 
 ## 2. Card IDs in no NPC deck list (362)
 

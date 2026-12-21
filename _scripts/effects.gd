@@ -252,7 +252,7 @@ func do_activation_animation(card_node : Node, force_animation = false):
 	$effect_visuals/visual_cardA/card_design/card_back.show()
 	#Gambiarra do caralho pra "não animar" e emitir o sinal direitinho no final
 	#var catch_on_flip = CardList.card_list[card_node.this_card_id].effect[0] == "on_flip" and was_flipped == true
-	if force_animation == true or not CardList.has_multiple_effects(card_node.this_card_id, card_node) and not CardList.card_list[card_node.this_card_id].effect[0] in ["special_description", "on_attack", "on_defend", "on_flip"]: # or catch_on_flip == true
+	if force_animation == true or not CardList.has_multiple_effects(card_node.this_card_id, card_node) and not CardList.card_list[card_node.this_card_id].effect[0] in ["special_description", "on_attack", "on_defend", "on_flip", "on_death"]: # or catch_on_flip == true
 		animation_timer = 0.2
 		SoundControl.play_sound("poc_effect")
 		$effect_visuals.show()
@@ -303,6 +303,10 @@ func clear_card_after_activation(card_node : Node):
 	return null
 
 func get_caller_and_target(card_node : Node): #returns 'player', 'enemy'
+	#A monster destroyed in battle isn't on the field anymore, so it remembers its side
+	if card_node is FallenMonster:
+		return card_node.caller_and_target
+	
 	#Check which field it will use ([VAR]_side_zones)
 	var who_activated_this_effect = "player"
 	var target_of_effect = "enemy"
@@ -2294,6 +2298,79 @@ func monster_on_defend(card_node : Node):
 				card_node.toggle_battle_position()
 			
 			return "changed to atk"
+	
+	return "generic return"
+
+####################################################################################################
+# ON DEATH (monster destroyed by battle)
+####################################################################################################
+#Only GAME_LOGIC.do_battle() calls these, so being destroyed by an effect, spell or trap never triggers them.
+#Destroying a card wipes its node, so this keeps a copy of the monster as it was when it lost the battle.
+#It can be used as a 'card_node' in monster_on_death(), own_effect() and get_caller_and_target()
+class FallenMonster extends Node:
+	var this_card_id : String
+	var this_card_flags : Dictionary
+	var caller_and_target : Array
+	var on_death_effects : Array
+
+#Call it right BEFORE destroying the monster. Returns null if it has no on_death effects
+func capture_fallen_monster(card_node : Node):
+	var on_death_effects : Array = CardList.get_triggered_effects(card_node.this_card_id, card_node, ["on_death"])
+	if on_death_effects.size() == 0:
+		return null
+	
+	var fallen_monster = FallenMonster.new()
+	fallen_monster.this_card_id = card_node.this_card_id
+	fallen_monster.this_card_flags = card_node.this_card_flags.duplicate(true)
+	fallen_monster.caller_and_target = get_caller_and_target(card_node)
+	fallen_monster.on_death_effects = on_death_effects
+	return fallen_monster
+
+#Resolves the on_death effects in the order they are listed, with a single activation animation
+func activate_on_death(fallen_monster : FallenMonster):
+	do_activation_animation(fallen_monster, true)
+	yield(self, "effect_animation_finished")
+	
+	#Increment the counter for Duel Reward
+	GAME_LOGIC.get_node("player_logic").effect_count += 1
+	
+	for effect in fallen_monster.on_death_effects:
+		#Stop if a previous effect ended the duel
+		if GAME_LOGIC.game_end_defined:
+			break
+		
+		multi_effect_card_id = fallen_monster.this_card_id
+		multi_effect_current = effect
+		var effect_state = monster_on_death(fallen_monster)
+		multi_effect_card_id = null
+		multi_effect_current = []
+		
+		#Effects that yield (to show an animation, for example) are waited for before the next one
+		if effect_state is GDScriptFunctionState:
+			yield(effect_state, "completed")
+	
+	fallen_monster.queue_free()
+	emit_signal("effect_fully_executed")
+
+#Add new on_death effects here. Read the values from own_effect() before any yield
+func monster_on_death(card_node : FallenMonster):
+	var caller_and_target : Array = get_caller_and_target(card_node) #[caller, target]
+	var type_of_effect = own_effect(card_node.this_card_id)[1]
+	
+	match type_of_effect:
+		"burn": #["on_death", "burn", 500]: the opponent loses that many LP
+			var burn_damage : int = int(own_effect(card_node.this_card_id)[2])
+			if burn_damage <= 0:
+				return "no burn damage"
+			
+			#The number is shown next to the LP that's going down: player on the left, COM on the right
+			GAME_LOGIC.change_lifepoints(caller_and_target[1], burn_damage)
+			yield(lifepoint_change_animation("-" + String(burn_damage), "left" if caller_and_target[1] == "player" else "right"), "completed")
+			
+			return "burn damage"
+		
+		_:
+			print("on_death effect ", type_of_effect, " isn't programmed.")
 	
 	return "generic return"
 

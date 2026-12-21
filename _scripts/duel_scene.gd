@@ -223,6 +223,8 @@ func toggle_visibility_of_back_to_hand_button():
 func _on_turn_end_button_button_up():
 	if $turn_end_button.rect_position.x != 1174:
 		return
+	if $game_logic.resolving_on_death: #wait for the on_death effects to finish
+		return
 	
 	SoundControl.play_sound("poc_turn_end")
 	

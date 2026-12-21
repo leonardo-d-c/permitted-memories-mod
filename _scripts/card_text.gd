@@ -215,6 +215,13 @@ func get_card_text(card_id : String, single_effect = null, is_overframe : bool =
 							var debuff_value = String(card_on_CardList.effect[2])
 							line1 = GameLanguage.on_defend_first[PlayerData.game_language] + GameLanguage.debuff[PlayerData.game_language] + debuff_value + " " + GameLanguage.system.points[PlayerData.game_language] + "."
 				
+				#EFFECTS TRIGGERED WHEN THE MONSTER IS DESTROYED BY BATTLE
+				"on_death":
+					match card_on_CardList.effect[1]:
+						"burn":
+							var burn_damage = String(card_on_CardList.effect[2])
+							line1 = GameLanguage.on_death_first[PlayerData.game_language] + GameLanguage.burn.part1[PlayerData.game_language] + burn_damage + " " + GameLanguage.system.points[PlayerData.game_language] + "."
+				
 				#EFFECTS TRIGGERED WHEN THE MONSTER IS FLIPPED
 				"on_flip":
 					match card_on_CardList.effect[1]:

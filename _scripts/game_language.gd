@@ -1268,6 +1268,12 @@ var return_damage = {
 	"pt" : "O jogador adversário leva o mesmo Dano de Batalha que você."
 }
 
+#on_death effects (destroyed by battle)
+var on_death_first = {
+	"en" : "When this Monster is destroyed by Battle: ",
+	"pt" : "Quando esse Monstro é destruído em Batalha: "
+}
+
 #on_flip effects
 var on_flip_first = {
 	"en" : "When this Monster is Flipped: ",

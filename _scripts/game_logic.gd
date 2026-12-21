@@ -276,6 +276,8 @@ func hide_guardian_star_boost():
 var card_ready_to_attack : Node #passed by a card node entering in 'selecting_combat_target'
 var card_ready_to_defend : Node #passed by a card node when player is in the phase 'selecting_combat_target'
 
+var resolving_on_death : bool = false #the player can't end the turn while on_death effects resolve
+
 func do_battle(attacking_card : Node, defending_card : Node):
 	GAME_PHASE = "damage_phase"
 	show_guardian_star_matchups(null)
@@ -598,8 +600,15 @@ func do_battle(attacking_card : Node, defending_card : Node):
 	
 	#Finally destroy the card
 	var store_fusion_info = ""
+	var fallen_monsters : Array = [] #monsters destroyed by this battle that have on_death effects, attacker first
 	if card_to_be_destroyed != null:
 		store_fusion_info = card_to_be_destroyed.this_card_flags.fusion_type
+		
+		#Destroying a card wipes it, so on_death effects have to be registered before that
+		for destroyed_card in ([attacking_card, card_to_be_destroyed] if two_destroys else [card_to_be_destroyed]):
+			var fallen_monster = $effects.capture_fallen_monster(destroyed_card)
+			if fallen_monster != null:
+				fallen_monsters.append(fallen_monster)
 		
 		#Check for mutual destruction
 		if two_destroys == true:
@@ -713,6 +722,22 @@ func do_battle(attacking_card : Node, defending_card : Node):
 			effect_activation(battler, (CardList.find_effect(battler.this_card_id, battler, 1, ["change_position"])[0] if CardList.has_multiple_effects(battler.this_card_id, battler) else CardList.card_list[battler.this_card_id].effect[0]), ["change_position"])
 			yield($effects, "effect_fully_executed")
 			$battle_visuals/battle_timer_node.start(0.5); yield($battle_visuals/battle_timer_node, "timeout")
+	
+	#ON_DEATH effects of the monsters destroyed by this battle, after the battle damage
+	if fallen_monsters.size() > 0:
+		if game_end_defined == false:
+			resolving_on_death = true
+			GAME_PHASE = "damage_phase" #hold the player's actions until it's done
+			$battle_visuals/battle_timer_node.start(0.9); yield($battle_visuals/battle_timer_node, "timeout") #wait for the LP to finish going down
+		for fallen_monster in fallen_monsters:
+			if game_end_defined: #the battle damage or a previous on_death already ended the duel
+				fallen_monster.queue_free()
+				continue
+			$effects.activate_on_death(fallen_monster)
+			yield($effects, "effect_fully_executed")
+		if resolving_on_death and GAME_PHASE == "damage_phase" and attacking_card.get_parent().get_name().find("player") != -1: #it's players turn
+			GAME_PHASE = "main_phase"
+		resolving_on_death = false
 	
 	#Reset these to null
 	card_ready_to_attack = null

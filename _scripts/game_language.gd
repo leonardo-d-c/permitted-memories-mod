@@ -1273,6 +1273,30 @@ var on_death_first = {
 	"en" : "When this Monster is destroyed by Battle: ",
 	"pt" : "Quando esse Monstro é destruído em Batalha: "
 }
+var on_death_change_to_defense = {
+	"en" : "It changes the Monster that destroyed it to Defense Position.",
+	"pt" : "Ele muda o Monstro que o destruiu para Posição de Defesa."
+}
+var on_death_set_atk_0 = {
+	"destroyed_by" : {
+		"en" : "It sets the ATK of the Monster that destroyed it to 0.",
+		"pt" : "Ele define o ATK do Monstro que o destruiu como 0."
+	},
+	"random" : {
+		"en" : "It sets the ATK of a random Monster on your opponent's side of the Field to 0.",
+		"pt" : "Ele define o ATK de um Monstro aleatório no Campo do seu adversário como 0."
+	}
+}
+var on_death_halve_atk = {
+	"destroyed_by" : {
+		"en" : "It cuts the ATK of the Monster that destroyed it in half.",
+		"pt" : "Ele corta pela metade o ATK do Monstro que o destruiu."
+	},
+	"random" : {
+		"en" : "It cuts the ATK of a random Monster on your opponent's side of the Field in half.",
+		"pt" : "Ele corta pela metade o ATK de um Monstro aleatório no Campo do seu adversário."
+	}
+}
 
 #on_flip effects
 var on_flip_first = {

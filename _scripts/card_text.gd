@@ -221,6 +221,16 @@ func get_card_text(card_id : String, single_effect = null, is_overframe : bool =
 						"burn":
 							var burn_damage = String(card_on_CardList.effect[2])
 							line1 = GameLanguage.on_death_first[PlayerData.game_language] + GameLanguage.burn.part1[PlayerData.game_language] + burn_damage + " " + GameLanguage.system.points[PlayerData.game_language] + "."
+						"change_to_defense":
+							line1 = GameLanguage.on_death_first[PlayerData.game_language] + GameLanguage.on_death_change_to_defense[PlayerData.game_language]
+						"set_atk_0", "halve_atk":
+							var target_type = "random" if card_on_CardList.effect.size() > 2 and String(card_on_CardList.effect[2]) == "random" else "destroyed_by"
+							line1 = GameLanguage.on_death_first[PlayerData.game_language] + GameLanguage["on_death_" + card_on_CardList.effect[1]][target_type][PlayerData.game_language]
+						"summon_friend":
+							var monster_name = CardList.card_list[String(card_on_CardList.effect[2]).pad_zeros(5)]["card_name"]
+							line1 = GameLanguage.on_death_first[PlayerData.game_language] + GameLanguage.summon_friend[PlayerData.game_language] + monster_name
+						"destroy_card":
+							line1 = GameLanguage.on_death_first[PlayerData.game_language] + GameLanguage.monster_destroy_effects[card_on_CardList.effect[2]][PlayerData.game_language]
 				
 				#EFFECTS TRIGGERED WHEN THE MONSTER IS FLIPPED
 				"on_flip":

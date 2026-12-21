@@ -20,6 +20,7 @@ func _ready():
 #-------------------------------------------------------------------------------
 func enemy_draw_phase():
 	GAME_LOGIC.GAME_PHASE = "enemy_draw_phase"
+	on_death_rolls = {}
 	
 	#Pull the necessary amount of cards to Enemy's Hand
 	var cards_to_pull = 5 - enemy_hand.size()
@@ -145,6 +146,9 @@ func enemy_choosing_card_to_play():
 					final_card_to_play = ["monster", card_id]
 					break
 				elif ((CardList.has_effect(card_id, null, 2, ["steal_half_atk", "set_atk_0", "exodia_incarnate", "atk_on_field_down", "summon_friend"], "on_summon")) if CardList.has_multiple_effects(card_id, null) else (CardList.card_list[card_id].effect.size() > 2 and CardList.card_list[card_id].effect[0] == "on_summon" and CardList.card_list[card_id].effect[2] in ["steal_half_atk", "set_atk_0", "exodia_incarnate", "atk_on_field_down", "summon_friend"])): #on_summon, destroy_card, random_monster
+					final_card_to_play = ["monster", card_id]
+					break
+				elif player_monster_list.size() >= 1 and CardList.get_triggered_effects(card_id, null, ["on_death"]).size() > 0 and CardList.card_list[get_strongest_monster_in_hand()].atk <= int(player_monster_list[0].get_node("card_design/monster_features/atk_def/atk").text): #COM would lose the fight anyway, so make the player pay for it
 					final_card_to_play = ["monster", card_id]
 					break
 				elif ((CardList.has_effect(card_id, null, 1, ["mutual_banish"])) if CardList.has_multiple_effects(card_id, null) else (CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] == "mutual_banish")): #on_attack, mutual_banish
@@ -616,6 +620,12 @@ func enemy_main_phase():
 							stat_of_target_with_stars -= star_edge #player's monster wins the star matchup, so it gets the +500
 						
 						if atk_of_COM > stat_of_target_with_stars:
+							#The target's on_death effects can make this attack not worth it. 'continue' lets this attacker look at the
+							#other targets, and the other attackers (that may have less to lose) look at this one
+							if is_afraid_of_on_death(COM_attacker, target_monster, atk_of_COM - stat_of_target_with_stars):
+								continue
+							
+							GAME_LOGIC.destroyed_in_last_battle = []
 							var _did_battle = COM_try_to_attack_with_monster(COM_attacker, target_monster)
 							#Wait for the battle end signal before proceeding
 							if not COM_attacker.is_visible() or not target_monster.is_visible():
@@ -632,6 +642,11 @@ func enemy_main_phase():
 							COM_attacker.get_node("card_self_tween").interpolate_property(COM_attacker, "rect_scale", COM_attacker.rect_scale, scaled_back_size, scale_timer, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
 							COM_attacker.get_node("card_self_tween").start()
 							yield(COM_attacker.get_node("card_self_tween"), "tween_all_completed")
+							
+							#The target died. If something is in its slot now, it was summoned by an on_death effect and all the math above
+							#is about the old monster, so leave it for the next loop
+							if target_monster in GAME_LOGIC.destroyed_in_last_battle:
+								break
 			
 			else: #At least one of the sides don't have monsters to battle
 				if COM_monsters_available_for_battle.size() != 0: #if COM don't have any monsters there is nothing to do, if it does, Direct Attacks!
@@ -717,6 +732,89 @@ func guardian_star_edge(COM_monster : Node, player_monster : Node) -> int:
 		"attacker": return GuardianStars.BATTLE_BOOST
 		"defender": return -GuardianStars.BATTLE_BOOST
 	return 0
+
+#----- Fear of on_death effects
+#One roll per target per turn, so a second look at the same target doesn't give COM a new chance to stop being afraid
+var on_death_rolls : Dictionary = {}
+
+func is_afraid_of_on_death(COM_monster : Node, player_monster : Node, atk_difference : int) -> bool:
+	var fear : float = on_death_fear(COM_monster, player_monster, atk_difference)
+	if fear <= 0:
+		return false
+	if not on_death_rolls.has(player_monster):
+		randomize()
+		on_death_rolls[player_monster] = randf()
+	return on_death_rolls[player_monster] < fear
+
+#How much COM has to lose by destroying this monster, from 0 (nothing) to 0.9. It never reaches 1, so COM can always attack
+func on_death_fear(COM_monster : Node, player_monster : Node, atk_difference : int) -> float:
+	#COM doesn't know what a facedown monster is
+	if player_monster.this_card_flags.is_facedown:
+		return 0.0
+	var on_death_effects : Array = CardList.get_triggered_effects(player_monster.this_card_id, player_monster, ["on_death"])
+	if on_death_effects.size() == 0:
+		return 0.0
+	
+	#mutual_banish isn't a battle death, so it doesn't trigger on_death
+	if CardList.has_effect(COM_monster.this_card_id, COM_monster, 1, ["mutual_banish"]):
+		return 0.0
+	
+	#If the battle damage wins the duel, the effect won't even happen
+	var damages_player : bool = player_monster.this_card_flags.is_defense_position == false or CardList.has_effect(COM_monster.this_card_id, COM_monster, 1, ["piercing"])
+	if CardList.has_effect(player_monster.this_card_id, player_monster, 1, ["no_damage"]) or GAME_LOGIC.waboku_protection:
+		damages_player = false
+	if damages_player and atk_difference >= int(get_node("../../user_interface/top_info_box/player_info/lifepoints").text):
+		return 0.0
+	
+	var com_LP : int = int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text)
+	var com_atk : int = int(COM_monster.get_node("card_design/monster_features/atk_def/atk").text)
+	var com_def : int = int(COM_monster.get_node("card_design/monster_features/atk_def/def").text)
+	var ignores_effects : bool = COM_monster.this_card_flags.ignore_effects
+	
+	var total_burn : int = 0
+	var fear : float = 0.0
+	for effect in on_death_effects:
+		match effect[1]:
+			"burn":
+				total_burn += int(effect[2])
+			"change_to_defense":
+				#Only bad if another player monster can get through its DEF
+				if not ignores_effects:
+					fear += 0.05
+					for other_monster in get_field_monsters_array("player"):
+						if other_monster != player_monster and int(other_monster.get_node("card_design/monster_features/atk_def/atk").text) > com_def:
+							fear += 0.15
+							break
+			"set_atk_0", "halve_atk":
+				#The stronger the monster, the more COM loses
+				var atk_fear : float = 0.05
+				if com_atk >= 3000: atk_fear = 0.5
+				elif com_atk >= 2000: atk_fear = 0.35
+				elif com_atk >= 1000: atk_fear = 0.15
+				if effect[1] == "halve_atk":
+					atk_fear = atk_fear/2
+				if effect.size() > 2 and String(effect[2]) == "random":
+					atk_fear = atk_fear/get_field_monsters_array("enemy").size() #it might hit another one
+				elif ignores_effects:
+					atk_fear = 0
+				fear += atk_fear
+			"summon_friend":
+				var friend_atk : int = int(CardList.card_list[String(effect[2]).pad_zeros(5)].atk)
+				fear += 0.25 if friend_atk > com_atk else 0.05
+			"destroy_card":
+				var com_spelltraps : int = 0
+				for i in range(5):
+					if get_node("../../duel_field/enemy_side_zones/spelltrap_" + String(i)).is_visible():
+						com_spelltraps += 1
+				if effect[2] == "random_spelltrap":
+					com_spelltraps = int(min(com_spelltraps, 1))
+				fear += 0.1 * com_spelltraps
+	
+	#Attacking into a burn that would finish COM is almost always a bad idea
+	if total_burn >= com_LP and not GAME_LOGIC.waboku_protection:
+		return 0.9
+	fear += 0.5 * total_burn / com_LP
+	return clamp(fear, 0, 0.6)
 
 #----- The trying to battle logic
 func COM_try_to_attack_with_monster(COM_attacking_monster : Node, player_defending_monster : Node): #Returns 'did_battle' : bool for waiting time reasons

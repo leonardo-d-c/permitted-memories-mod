@@ -2312,9 +2312,10 @@ class FallenMonster extends Node:
 	var this_card_flags : Dictionary
 	var caller_and_target : Array
 	var on_death_effects : Array
+	var destroyed_by : Node = null #the monster it lost to, null if that one was destroyed in the same battle
 
 #Call it right BEFORE destroying the monster. Returns null if it has no on_death effects
-func capture_fallen_monster(card_node : Node):
+func capture_fallen_monster(card_node : Node, destroyed_by : Node = null):
 	var on_death_effects : Array = CardList.get_triggered_effects(card_node.this_card_id, card_node, ["on_death"])
 	if on_death_effects.size() == 0:
 		return null
@@ -2324,9 +2325,11 @@ func capture_fallen_monster(card_node : Node):
 	fallen_monster.this_card_flags = card_node.this_card_flags.duplicate(true)
 	fallen_monster.caller_and_target = get_caller_and_target(card_node)
 	fallen_monster.on_death_effects = on_death_effects
+	fallen_monster.destroyed_by = destroyed_by
 	return fallen_monster
 
-#Resolves the on_death effects in the order they are listed, with a single activation animation
+#Resolves the on_death effects in the order they are listed, with a single activation animation.
+#Wait for it with yield(activate_on_death(...), "completed"): "effect_fully_executed" can also come from a monster it summons
 func activate_on_death(fallen_monster : FallenMonster):
 	do_activation_animation(fallen_monster, true)
 	yield(self, "effect_animation_finished")
@@ -2350,16 +2353,35 @@ func activate_on_death(fallen_monster : FallenMonster):
 			yield(effect_state, "completed")
 	
 	fallen_monster.queue_free()
-	emit_signal("effect_fully_executed")
 
-#Add new on_death effects here. Read the values from own_effect() before any yield
+#The monster an on_death effect hits, or null if there is none. Monsters with ignore_effects are never hit, like in on_summon.
+#By default it's the one that destroyed the fallen monster. With "random" it's a random face-up monster of the opponent.
+func get_on_death_target(card_node : FallenMonster, target_type : String) -> Node:
+	var possible_targets : Array = [card_node.destroyed_by]
+	if target_type == "random":
+		possible_targets = []
+		for i in range(5):
+			possible_targets.append(GAME_LOGIC.get_node("../duel_field/" + card_node.caller_and_target[1] + "_side_zones/monster_" + String(i)))
+	
+	var valid_targets : Array = []
+	for monster in possible_targets:
+		if monster != null and monster.is_visible() and monster.this_card_flags.is_facedown == false and monster.this_card_flags.ignore_effects == false:
+			valid_targets.append(monster)
+	if valid_targets.size() == 0:
+		return null
+	randomize()
+	return valid_targets[randi()%valid_targets.size()]
+
+#Add new on_death effects here. Read the values from own_effect() before any yield.
+#If the effect can hurt COM, also give it a value in enemy_logic.gd on_death_fear()
 func monster_on_death(card_node : FallenMonster):
 	var caller_and_target : Array = get_caller_and_target(card_node) #[caller, target]
-	var type_of_effect = own_effect(card_node.this_card_id)[1]
+	var effect : Array = own_effect(card_node.this_card_id)
+	var type_of_effect = effect[1]
 	
 	match type_of_effect:
 		"burn": #["on_death", "burn", 500]: the opponent loses that many LP
-			var burn_damage : int = int(own_effect(card_node.this_card_id)[2])
+			var burn_damage : int = int(effect[2])
 			if burn_damage <= 0:
 				return "no burn damage"
 			
@@ -2368,6 +2390,74 @@ func monster_on_death(card_node : FallenMonster):
 			yield(lifepoint_change_animation("-" + String(burn_damage), "left" if caller_and_target[1] == "player" else "right"), "completed")
 			
 			return "burn damage"
+		
+		"change_to_defense": #["on_death", "change_to_defense"]: the monster that destroyed this one goes to defense position
+			var target_monster = get_on_death_target(card_node, "destroyed_by")
+			if target_monster == null or target_monster.this_card_flags.is_defense_position == true:
+				return "FAIL , no target to change position"
+			
+			target_monster.toggle_battle_position()
+			#A multiple attacker would just go back to attack position for its next attack, so its turn ends here
+			if target_monster == GAME_LOGIC.card_ready_to_attack:
+				target_monster.this_card_flags.has_battled = true
+				target_monster.get_node("card_design/darken_card").show()
+			
+			return "changed to def"
+		
+		"set_atk_0", "halve_atk": #["on_death", "set_atk_0"] hits the monster that destroyed this one, ["on_death", "set_atk_0", "random"] a random one
+			var target_monster = get_on_death_target(card_node, String(effect[2]) if effect.size() > 2 else "destroyed_by")
+			if target_monster == null:
+				return "FAIL , no target to reduce ATK"
+			
+			if type_of_effect == "set_atk_0":
+				target_monster.this_card_flags.atk_up -= 9999
+			else:
+				var current_atk : int = int(target_monster.get_node("card_design/monster_features/atk_def/atk").text)
+				target_monster.this_card_flags.atk_up -= current_atk - current_atk/2
+			target_monster.update_card_information(target_monster.this_card_id)
+			
+			return "atk reduced"
+		
+		"summon_friend": #["on_death", "summon_friend", 00240]: summons that card on the side of the destroyed monster
+			var friend_id : String = String(effect[2]).pad_zeros(5)
+			for i in [2,1,3,0,4]:
+				var field_slot = GAME_LOGIC.get_node("../duel_field/" + caller_and_target[0] + "_side_zones/monster_" + String(i))
+				if not field_slot.is_visible():
+					field_slot.this_card_id = friend_id
+					field_slot.update_card_information(friend_id)
+					field_slot.show()
+					
+					#The summoned monster can have an effect too
+					if CardList.card_list[friend_id].effect.size() > 0:
+						GAME_LOGIC.effect_activation(field_slot, "on_summon")
+						yield(self, "effect_fully_executed")
+					
+					return "summoned friend"
+			
+			return "FAIL , no free slot to summon"
+		
+		"destroy_card": #["on_death", "destroy_card", "random_spelltrap"] or ["on_death", "destroy_card", "all_enemy_spelltraps"]
+			var list_of_targets : Array = []
+			for i in range(5):
+				var card_being_checked = GAME_LOGIC.get_node("../duel_field/" + caller_and_target[1] + "_side_zones/spelltrap_" + String(i))
+				if card_being_checked.is_visible():
+					list_of_targets.append(card_being_checked)
+			
+			match effect[2]:
+				"all_enemy_spelltraps":
+					pass
+				"random_spelltrap":
+					randomize()
+					list_of_targets.shuffle()
+					list_of_targets = list_of_targets.slice(0, 0) if list_of_targets.size() > 0 else []
+				_:
+					print("on_death destroy_card target ", effect[2], " isn't programmed.")
+					return "FAIL"
+			
+			for card_to_destroy in list_of_targets:
+				GAME_LOGIC.destroy_a_card(card_to_destroy)
+			
+			return "spelltraps destroyed"
 		
 		_:
 			print("on_death effect ", type_of_effect, " isn't programmed.")

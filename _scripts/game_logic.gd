@@ -276,10 +276,12 @@ func hide_guardian_star_boost():
 var card_ready_to_attack : Node #passed by a card node entering in 'selecting_combat_target'
 var card_ready_to_defend : Node #passed by a card node when player is in the phase 'selecting_combat_target'
 
+var destroyed_in_last_battle : Array = [] #field slots of the monsters the last do_battle() destroyed. An on_death effect may have put another monster there
 var resolving_on_death : bool = false #the player can't end the turn while on_death effects resolve
 
 func do_battle(attacking_card : Node, defending_card : Node):
 	GAME_PHASE = "damage_phase"
+	destroyed_in_last_battle = []
 	show_guardian_star_matchups(null)
 	
 	if attacking_card.this_card_flags.has_battled == true:
@@ -605,8 +607,12 @@ func do_battle(attacking_card : Node, defending_card : Node):
 		store_fusion_info = card_to_be_destroyed.this_card_flags.fusion_type
 		
 		#Destroying a card wipes it, so on_death effects have to be registered before that
-		for destroyed_card in ([attacking_card, card_to_be_destroyed] if two_destroys else [card_to_be_destroyed]):
-			var fallen_monster = $effects.capture_fallen_monster(destroyed_card)
+		destroyed_in_last_battle = [attacking_card, card_to_be_destroyed] if two_destroys else [card_to_be_destroyed]
+		for destroyed_card in destroyed_in_last_battle:
+			var destroyed_by : Node = null
+			if two_destroys == false:
+				destroyed_by = attacking_card if destroyed_card == defending_card else defending_card
+			var fallen_monster = $effects.capture_fallen_monster(destroyed_card, destroyed_by)
 			if fallen_monster != null:
 				fallen_monsters.append(fallen_monster)
 		
@@ -733,8 +739,7 @@ func do_battle(attacking_card : Node, defending_card : Node):
 			if game_end_defined: #the battle damage or a previous on_death already ended the duel
 				fallen_monster.queue_free()
 				continue
-			$effects.activate_on_death(fallen_monster)
-			yield($effects, "effect_fully_executed")
+			yield($effects.activate_on_death(fallen_monster), "completed")
 		if resolving_on_death and GAME_PHASE == "damage_phase" and attacking_card.get_parent().get_name().find("player") != -1: #it's players turn
 			GAME_PHASE = "main_phase"
 		resolving_on_death = false

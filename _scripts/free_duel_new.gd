@@ -213,6 +213,11 @@ func update_duelist_cards(duelist_name):
 		containter_for_cards.add_child(extra_node)
 		extra_node.show()
 	
+	#Every rarity is shown sorted by ATK (high to low), with spells and traps last, whatever order
+	#the IDs have in npc_decks.gd (same order as the trunk's ATK sort, see card_sorter.gd)
+	for rarity in rarities:
+		card_lists[rarity] = sorted_by_atk(card_lists[rarity])
+	
 	var last_index_already_used = 0
 	for rarity in rarities:
 		var count_rarity = card_lists[rarity].size()
@@ -241,6 +246,17 @@ func update_duelist_cards(duelist_name):
 	var unused_node_count = containter_for_cards.get_children().size() - last_index_already_used
 	for i in range(unused_node_count):
 		containter_for_cards.get_child(last_index_already_used + i).hide()
+
+func sorted_by_atk(card_ids : Array) -> Array:
+	#NPC lists can use 4-digit IDs, so pad them first. The NPC's list itself is not changed.
+	var padded_ids : Array = []
+	for card_id in card_ids:
+		var padded_id : String = String(card_id).pad_zeros(5)
+		if CardList.card_list.has(padded_id):
+			padded_ids.append(padded_id)
+		else:
+			print("WARNING: drop list has unknown card ID ", card_id)
+	return CardSorter.sort_ids_with_duplicates(padded_ids, "atk")
 
 #---------------------------------------------------------------------------------------------------
 func _on_go_duel_button_up():

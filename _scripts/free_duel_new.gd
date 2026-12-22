@@ -130,6 +130,9 @@ func duelist_face_clicked(duelist_name):
 		"jack":
 			$duelist_focus/duelist_body.position = Vector2(200, 350)
 			$duelist_focus/duelist_body.scale = Vector2(0.7, 0.7)
+		"kite tenjo":
+			$duelist_focus/duelist_body.position = Vector2(210, 370)
+			$duelist_focus/duelist_body.scale = Vector2(1.05, 1.05)
 		_: #DEFAULT
 			$duelist_focus/duelist_body.position = Vector2(236, 385)
 			$duelist_focus/duelist_body.scale = Vector2(1.0, 1.0)

@@ -332,6 +332,13 @@ var list_of_decks = {
 		"SR" : ["01964", "01965", "01966", "01967", "01600", "01683", "01694", "00117", "00496", "00103", "01738", "01736", "00119", "01125", "00120"],
 		"R" : ["01952", "01953", "01954", "01955", "00744", "00104", "00525", "00526", "00649", "00648"],
 		"C" : []
+	},
+	#PLACEHOLDER: this is a copy of the "ai" lists (the smallest ones), until Kite gets his own cards
+	"kite tenjo" : {
+		"UR" : ["01590", "01851", "01924", "01925", "01587", "01876", "00101", "01739", "00102", "01124", "00118", "01737", "00429", "01735", "01975"],
+		"SR" : ["01675", "01855", "01926", "01860", "01927", "01928", "01872", "01929", "01850", "01930", "00117", "00496", "00103", "01738", "01736", "00119", "01283", "00120"],
+		"R" : ["01879", "01931", "01932", "00104", "00525", "00526", "00649", "00648"],
+		"C" : []
 	}
 
 
@@ -372,7 +379,7 @@ func get_a_deck(npc_name):
 		rarity_counter = {"UR":10, "SR":15, "R":15, "C":0}
 	if rarity_counter.UR < 15 and npc_name in ["nitemare", "tenma"]:
 		rarity_counter = {"UR":15, "SR":18, "R":7, "C":0}
-	if rarity_counter.UR < 20 and npc_name in ["yubel", "atem", "thief bakura", "mizar", "yami marik", "astral"]:
+	if rarity_counter.UR < 20 and npc_name in ["yubel", "atem", "thief bakura", "mizar", "yami marik", "astral", "kite tenjo"]:
 		rarity_counter = {"UR":20, "SR":15, "R":5, "C":0}
 	if rarity_counter.UR < 40 and npc_name in ["proxy", "dexterities"]:
 		rarity_counter = {"UR":35, "SR":5, "R":0, "C":0}

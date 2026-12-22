@@ -1596,13 +1596,13 @@ func monster_on_summon(card_node : Node):
 			
 			return "Cyber-Stein transformed"
 		
-		"self_power_up_defense":
+		"stop_defense": #All of the opponent's Defense Position monsters go to Attack Position, except the ones that ignore effects
 			var target_side_of_field = GAME_LOGIC.get_parent().get_node("duel_field/" + caller_and_target[1] + "_side_zones")
 			
 			#Do the changes on the targets
 			for i in range(5):
 				var monster_being_checked = target_side_of_field.get_node("monster_" + String(i))
-				if monster_being_checked.is_visible() and monster_being_checked.this_card_flags.is_defense_position == true:
+				if monster_being_checked.is_visible() and monster_being_checked.this_card_flags.is_defense_position == true and monster_being_checked.this_card_flags.ignore_effects == false:
 					monster_being_checked.toggle_battle_position() #handles the setting of the flag and the rotation
 			
 			return type_of_effect + "finished."

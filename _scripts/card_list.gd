@@ -25278,7 +25278,7 @@ const card_list = {
 		["on_summon", "ignore_effects"],
 		["on_death", "halve_atk"]
 	],
-	"passcode": "67809530"
+	"passcode": "05914858"
   },
   "01980": {
 	"card_name": "Odd-Eyes Absolute Dragon",

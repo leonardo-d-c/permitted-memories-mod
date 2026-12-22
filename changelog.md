@@ -33,6 +33,32 @@
 - New keyword power-up effect: on summon, +ATK/DEF for each card with a chosen keyword in its name in your remaining deck and hand.
 - New spell and trap card mechanics
 
+## New: on_death effects
+They trigger only when the monster is destroyed in battle, never by card effects.
+
+["on_death", "burn", 500]: the opponent loses X LP.
+["on_death", "change_to_defense"]: the monster that destroyed it switches to defense.
+["on_death", "set_atk_0"]: the monster that destroyed it drops to 0 ATK.
+["on_death", "halve_atk"]: the monster that destroyed it loses half its ATK.
+["on_death", "summon_friend", 00240]: summons the card with that ID.
+["on_death", "destroy_card", "random_spelltrap"]: destroys one random enemy spell or trap.
+["on_death", "destroy_card", "all_enemy_spelltraps"]: destroys all enemy spells and traps.
+
+Options
+
+Add "random" at the end of set_atk_0 or halve_atk to hit a random face-up enemy instead.
+All of them also work inside overframe_effect lists.
+
+Rules
+
+Effects happen after battle damage, and not at all if that damage ended the duel.
+If both monsters die, both effects trigger, the attacker's first. Effects that target the destroyer do nothing then.
+Monsters with ignore_effects are immune to the defense, 0 ATK and half ATK effects.
+
+AI
+
+COM weighs the risk before attacking a face-up monster with one of these, and ignores it if the attack wins the duel.
+
 ## Draft Mode
 - New Draft Mode tournament: draft a deck from picks and fight through a bracket.
 - Speed forfeit option, silver-styled buttons, and the option to retire from a tournament.

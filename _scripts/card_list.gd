@@ -19998,6 +19998,10 @@ const card_list = {
 	  "ignore_effects_gods",
 	  "ignore_spelltrap"
 	],
+	"overframe_effect" : [
+		["on_summon", "ignore_effects_gods", "ignore_spelltrap"],
+		["on_attack", "piercing"]
+	],
 	"passcode": "52614555"
   },
   "01580": {
@@ -25251,5 +25255,52 @@ const card_list = {
 		"ignore_effects"
 	],
 	"passcode": "67809530"
+  },
+  "01979": {
+	"card_name": "Junora the Power Patron of Tuning",
+	"attribute": "fire",
+	"level": 10,
+	"atk": 3100,
+	"def": 3800,
+	"type": "fiend",
+	"count_as": "synchro",
+	"effect": [
+		"on_summon",
+		"ignore_effects"
+	],
+	"overframe_effect" : [
+		["on_summon", "ignore_effects"],
+		["on_death", "halve_atk"]
+	],
+	"passcode": "67809530"
+  },
+  "01980": {
+	"card_name": "Odd-Eyes Absolute Dragon",
+	"attribute": "water",
+	"level": 7,
+	"atk": 2800,
+	"def": 2500,
+	"type": "dragon",
+	"count_as": "xyz",
+	"effect": [
+		"on_summon",
+		"ignore_effects"
+	],
+	"passcode": "16691074"
+  },
+  "01981": {
+	"card_name": "Odd-Eyes Meteorburst Dragon",
+	"attribute": "fire",
+	"level": 7,
+	"atk": 2500,
+	"def": 2000,
+	"type": "dragon",
+	"count_as": "synchro",
+	"effect": [
+		"on_summon",
+		"summon_friend",
+		01980
+	],
+	"passcode": "80696379"
   }
 }

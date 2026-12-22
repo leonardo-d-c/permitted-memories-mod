@@ -9,30 +9,6 @@
 [ext_resource path="res://_resources/menu_screen/PermittedMemories-logo.png" type="Texture" id=7]
 [ext_resource path="res://_resources/splash_screen/logo_shine.shader" type="Shader" id=8]
 
-[sub_resource type="DynamicFont" id=1]
-size = 26
-outline_size = 2
-outline_color = Color( 0, 0, 0, 1 )
-font_data = ExtResource( 2 )
-
-[sub_resource type="DynamicFont" id=2]
-size = 20
-outline_size = 2
-outline_color = Color( 0, 0, 0, 1 )
-font_data = ExtResource( 2 )
-
-[sub_resource type="DynamicFont" id=3]
-size = 24
-outline_size = 2
-outline_color = Color( 0, 0, 0, 1 )
-font_data = ExtResource( 2 )
-
-[sub_resource type="DynamicFont" id=4]
-size = 14
-outline_size = 1
-outline_color = Color( 0, 0, 0, 1 )
-font_data = ExtResource( 2 )
-
 [sub_resource type="Gradient" id=5]
 colors = PoolColorArray( 0.2, 0.17, 0.24, 1, 0.02, 0.02, 0.03, 1 )
 
@@ -43,6 +19,10 @@ height = 720
 fill = 1
 fill_from = Vector2( 0.5, 0.45 )
 fill_to = Vector2( 1.05, 0.45 )
+
+[sub_resource type="Gradient" id=11]
+offsets = PoolRealArray( 0, 0.3, 0.7, 1 )
+colors = PoolColorArray( 1, 1, 1, 0, 1, 1, 1, 0.55, 1, 1, 1, 0.55, 1, 1, 1, 0 )
 
 [sub_resource type="Gradient" id=7]
 colors = PoolColorArray( 0, 0, 0, 0, 0, 0, 0, 0.92 )
@@ -61,12 +41,32 @@ shader_param/shine = -0.3
 [sub_resource type="CanvasItemMaterial" id=10]
 blend_mode = 1
 
-[sub_resource type="Gradient" id=11]
-offsets = PoolRealArray( 0, 0.3, 0.7, 1 )
-colors = PoolColorArray( 1, 1, 1, 0, 1, 1, 1, 0.55, 1, 1, 1, 0.55, 1, 1, 1, 0 )
+[sub_resource type="DynamicFont" id=1]
+size = 26
+outline_size = 2
+outline_color = Color( 0, 0, 0, 1 )
+font_data = ExtResource( 2 )
+
+[sub_resource type="DynamicFont" id=2]
+size = 20
+outline_size = 2
+outline_color = Color( 0, 0, 0, 1 )
+font_data = ExtResource( 2 )
 
 [sub_resource type="DynamicFont" id=12]
 size = 32
+outline_size = 2
+outline_color = Color( 0, 0, 0, 1 )
+font_data = ExtResource( 2 )
+
+[sub_resource type="DynamicFont" id=4]
+size = 14
+outline_size = 1
+outline_color = Color( 0, 0, 0, 1 )
+font_data = ExtResource( 2 )
+
+[sub_resource type="DynamicFont" id=3]
+size = 24
 outline_size = 2
 outline_color = Color( 0, 0, 0, 1 )
 font_data = ExtResource( 2 )

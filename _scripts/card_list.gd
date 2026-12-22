@@ -25243,8 +25243,12 @@ const card_list = {
 	"count_as": null,
 	"effect": [
 		"on_summon",
-		"self_power_up",
-		1500
+		"steal_half_atk"
+	],
+	"overframe_effect": [
+		["on_summon", "steal_half_atk"],
+		["on_attack", "halve_atk"],
+		["on_attack", "ignore_spelltrap"]
 	],
 	"passcode": "35405755"
   },
@@ -25326,5 +25330,45 @@ const card_list = {
 		["on_summon", "keyword_power_up", "galaxy-eyes", 300]
 	],
 	"passcode": "31801517"
+  },
+  "01983": {
+	"card_name": "Starliege Lord Galaxion",
+	"attribute": "light",
+	"level": 4,
+	"atk": 2000,
+	"def": 2100,
+	"type": "warrior",
+	"count_as": "xyz",
+	"effect": [
+		"on_summon",
+		"summon_friend",
+		1982
+	],
+	"passcode": "40390147"
+  },
+  "01984": {
+	"card_name": "Starliege Paladynamo",
+	"attribute": "light",
+	"level": 4,
+	"atk": 2000,
+	"def": 2100,
+	"type": "warrior",
+	"count_as": "xyz",
+	"effect": [
+		"on_summon",
+		"set_atk_0"
+	],
+	"passcode": "61344030"
+  },
+  "01985": {
+	"card_name": "Number 30: Acid Golem of Destruction",
+	"attribute": "water",
+	"level": 3,
+	"atk": 3000,
+	"def": 3000,
+	"type": "rock",
+	"count_as": "xyz",
+	"effect": [],
+	"passcode": "81330115"
   }
 }

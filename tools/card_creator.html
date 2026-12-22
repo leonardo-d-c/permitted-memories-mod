@@ -15,14 +15,15 @@ h2 { font-size: 15px; margin: 24px 0 8px; }
 .hint { color: #a4adbb; font-size: 12.5px; margin: 4px 0; }
 .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; padding: 10px 12px; background: #26292f; border-radius: 6px; }
 .bar b { font-size: 16px; }
-#search { flex: 1; min-width: 220px; position: relative; }
-#found { position: absolute; z-index: 4; left: 0; right: 0; top: calc(100% + 4px); max-height: 320px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; background: #16181c; border: 1px solid #555d6c; border-radius: 4px; }
-#found li { padding: 5px 8px; border-radius: 3px; cursor: pointer; }
-#found li[aria-selected=true] { background: #3b4250; }
-#found li.info { color: #a4adbb; cursor: default; }
+#search { flex: 1; min-width: 220px; }
+.search { display: block; position: relative; }
+.found { position: absolute; z-index: 4; left: 0; right: 0; top: calc(100% + 4px); max-height: 320px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; background: #16181c; border: 1px solid #555d6c; border-radius: 4px; }
+.found li { padding: 5px 8px; border-radius: 3px; cursor: pointer; }
+.found li[aria-selected=true] { background: #3b4250; }
+.found li.info { color: #a4adbb; cursor: default; }
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 10px 14px; }
 .fields .wide { grid-column: 1 / -1; }
-.field > span { display: block; color: #c3c8d2; font-size: 12.5px; margin-bottom: 3px; }
+.field > span:not(.search) { display: block; color: #c3c8d2; font-size: 12.5px; margin-bottom: 3px; }
 input[type=number], input[type=text], select { width: 100%; background: #16181c; color: #eee; border: 1px solid #555d6c; border-radius: 4px; padding: 7px 8px; font: inherit; text-overflow: ellipsis; }
 input:focus-visible, select:focus-visible, button:focus-visible, .btn:focus-visible, #card:focus-visible { outline: 2px solid #4fc3ff; outline-offset: 1px; }
 input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -63,7 +64,7 @@ pre { background: #16181c; padding: 10px; border-radius: 6px; font: 12px/1.45 ui
   <p class="hint" id="connectHint">Choose <code>C:\Users\Alexandre\Documents\GitHub\permitted-memories-mod</code> (the whole mod folder, not only _card_artwork). The browser remembers it for next time.</p>
   <div class="bar" id="editBar" hidden>
     <label for="find" id="editing">Edit an existing card:</label>
-    <span id="search"><input type="text" id="find" placeholder="Part of the name, or the ID" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="found"><ul id="found" role="listbox" hidden></ul></span>
+    <span id="search"></span>
     <button id="newCard" hidden>Back to new card</button>
   </div>
 
@@ -111,7 +112,6 @@ pre { background: #16181c; padding: 10px; border-radius: 6px; font: 12px/1.45 ui
   <details open><summary>What will be written to card_list.gd</summary><pre id="json"></pre></details>
 </aside>
 <div id="drop"></div>
-<datalist id="monsters"></datalist>
 
 <script>
 "use strict";
@@ -454,9 +454,9 @@ async function doRefresh(force) {
   listStamp = stamp;
   try {
     list = readCardList(src); list.src = src; cards = list.data; listError = "";
-    findUnlistedEffects(); fillMonsters();
+    findUnlistedEffects();
   } catch (e) { list = null; listError = "card_list.gd has an error: " + e.message + ". Fix it and this page picks it up by itself."; }
-  renderEffects(); render();
+  renderEffects(true); render();
 }
 
 const unlisted = {}; // effects that cards use and this tool doesn't describe: trigger -> name -> example
@@ -475,9 +475,6 @@ function findUnlistedEffects() {
   }
 }
 const effectsOf = group => ({ ...EFFECTS[group], ...unlisted[group] });
-function fillMonsters() {
-  $("monsters").replaceChildren(...Object.keys(cards).filter(id => !isSpell(cards[id])).map(id => new Option("", id + " " + cards[id].card_name)));
-}
 
 // ==================================================================================================
 // THE MOD FOLDER
@@ -604,7 +601,7 @@ function effectProblem(e, card) {
     const v = e.p[i];
     if ((q.kind === "int" || (q.kind === "amount" && !optionsOf(q).some(o => o[0] === v))) && !isInt(v)) return "\"" + q.label + "\" needs a whole number.";
     if (q.kind === "word" && !String(v).trim()) return "fill in \"" + q.label + "\".";
-    if (q.kind === "monster" && !(isInt(v) && cards[pad(v)] && !isSpell(cards[pad(v)]))) return "\"" + q.label + "\" needs a monster that is in the game.";
+    if (q.kind === "monster" && !(isInt(v) && cards[pad(v)] && !isSpell(cards[pad(v)]))) return "\"" + q.label + "\" needs a monster: type part of its name and choose it from the list.";
   }
   if (e.name === "count_as_power_up" && !card.count_as) return "count_as_power_up needs the card to count as something.";
   if (e.name === "attribute_booster" && !OPPOSITE[card.attribute]) return "attribute_booster has no opposite for divine cards.";
@@ -655,14 +652,11 @@ function editor(e, title, remove) {
       fields.append(field("Amount", s));
       if (!special) fields.append(field(q.label, make("input", { type: "number", min: 0, value: e.p[i], oninput: ev => set(ev.target.value) })));
     } else if (q.kind === "monster") {
-      const inp = make("input", { type: "text", placeholder: "ID or name", value: isInt(e.p[i]) && cardName(e.p[i]) ? pad(e.p[i]) + " " + cardName(e.p[i]) : e.p[i] });
-      inp.setAttribute("list", "monsters");
-      inp.oninput = () => {
-        const t = inp.value.trim(), m = /^(\d{1,5})(?:\s|$)/.exec(t), low = t.toLowerCase();
-        const byName = Object.keys(cards).find(id => !isSpell(cards[id]) && cards[id].card_name.toLowerCase() === low);
-        set(byName ? +byName : m && cards[pad(m[1])] ? +m[1] : t);
-      };
-      fields.append(field(q.label, inp));
+      const box = searchBox(id => { set(+id); return pad(id) + " " + cardName(id); }, id => !isSpell(cards[id]));
+      const inp = box.firstChild;
+      inp.value = isInt(e.p[i]) && cardName(e.p[i]) ? pad(e.p[i]) + " " + cardName(e.p[i]) : e.p[i];
+      inp.addEventListener("input", () => { const t = inp.value.trim(); set(isInt(t) && cards[pad(t)] ? +t : t); });
+      fields.append(field(q.label, box));
     }
   });
   const text = make("p", { className: "text" }), note = make("p", { className: "note" });
@@ -674,16 +668,16 @@ function editor(e, title, remove) {
   };
   return box;
 }
-function renderEffects() {
+function renderEffects(keepTyped) {
   if (!effect) return;
   // keep the cursor where it was: this also runs when the card list changes on disk
   const inputs = () => [...document.querySelectorAll("#effect input, #effect select, #overframe input, #overframe select")];
   const at = inputs().indexOf(document.activeElement);
-  const typed = at >= 0 && document.activeElement.type === "text" ? document.activeElement.value : null;
+  const typed = keepTyped && at >= 0 && document.activeElement.type === "text" ? document.activeElement.value : null;
   $("effect").replaceChildren(editor(effect));
   $("overframe").replaceChildren(...overframe.map((e, i) => editor(e, "Effect " + (i + 1), () => { overframe.splice(i, 1); renderEffects(); render(); })));
   const again = at >= 0 && inputs()[at];
-  if (again) { if (typed !== null && again.type === "text") again.value = typed; again.focus(); }
+  if (again) { if (typed !== null && again.type === "text") again.value = typed; again.focus(); if (typed !== null && again.getAttribute("role") === "combobox") again.setSelectionRange(typed.length, typed.length); }
 }
 
 const isMonster = () => $("kind").value === "monster";
@@ -779,8 +773,8 @@ async function openCard(id) {
 }
 // The search: every word (or piece of a word) has to be in the name, in any order. Accents, capitals and symbols don't matter.
 const plain = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-function searchCards(text) {
-  const t = plain(text), words = t.split(" ");
+function searchCards(text, filter = () => true) {
+  const t = plain(text).replace(/^\d{5} (?=.)/, ""), words = t.split(" ");
   if (!t) return [];
   const rank = id => { // the ID, then names that start with it, then names with a word that starts with it, then the rest
     if (/^\d+$/.test(t) && id === pad(t)) return 0;
@@ -788,39 +782,57 @@ function searchCards(text) {
     if (!words.every(w => name.includes(w)) && !name.replace(/ /g, "").includes(t.replace(/ /g, ""))) return 9;
     return name === t ? 1 : name.startsWith(t) ? 2 : (" " + name).includes(" " + t) ? 3 : 4;
   };
-  return Object.keys(cards).map(id => [rank(id), id]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).map(x => x[1]);
+  return Object.keys(cards).filter(filter).map(id => [rank(id), id]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).map(x => x[1]);
 }
-let found = [], picked = 0;
 const SHOWN = 50;
-function showFound() {
-  const open = !!plain($("find").value) && document.activeElement === $("find");
-  $("found").hidden = !open; $("find").setAttribute("aria-expanded", open);
-  if (!open) return;
-  const rows = found.slice(0, SHOWN).map((id, i) => {
-    const li = make("li", { id: "found" + i, textContent: id + " " + cards[id].card_name });
-    li.setAttribute("role", "option"); li.setAttribute("aria-selected", i === picked);
-    li.onmousedown = e => { e.preventDefault(); pickCard(id); };
-    return li;
+let searchBoxes = 0;
+// A text box with that search. onPick(id) returns what the box shows after a card is chosen.
+function searchBox(onPick, filter) {
+  const box = make("span", { className: "search" }), listId = "found" + ++searchBoxes;
+  const input = make("input", { type: "text", placeholder: "Part of the name, or the ID", autocomplete: "off" }), ul = make("ul", { id: listId, className: "found", hidden: true });
+  input.setAttribute("role", "combobox"); input.setAttribute("aria-controls", listId); input.setAttribute("aria-expanded", "false"); ul.setAttribute("role", "listbox");
+  box.append(input, ul);
+  let found = [], picked = 0;
+  const close = () => { ul.hidden = true; input.setAttribute("aria-expanded", "false"); };
+  const pick = id => { close(); const text = onPick(id); if (text !== undefined) input.value = text; };
+  function show() {
+    if (!plain(input.value)) return close();
+    ul.hidden = false; input.setAttribute("aria-expanded", "true");
+    const rows = found.slice(0, SHOWN).map((id, i) => {
+      const li = make("li", { id: listId + "_" + i, textContent: id + " " + cards[id].card_name });
+      li.setAttribute("role", "option"); li.setAttribute("aria-selected", i === picked);
+      li.onmousedown = e => { e.preventDefault(); pick(id); };
+      return li;
+    });
+    if (!found.length) rows.push(make("li", { className: "info", textContent: "No card has that in its name." }));
+    if (found.length > SHOWN) rows.push(make("li", { className: "info", textContent: "And " + (found.length - SHOWN) + " more. Type a bit more to narrow it down." }));
+    ul.replaceChildren(...rows);
+    input.setAttribute("aria-activedescendant", found.length ? listId + "_" + picked : "");
+    if (found.length) rows[picked].scrollIntoView({ block: "nearest" });
+  }
+  input.addEventListener("input", () => { found = searchCards(input.value, filter); picked = 0; show(); });
+  let entered = false; // coming into the box selects its text, so typing starts a new search
+  input.onfocus = () => { entered = true; input.select(); };
+  input.onmouseup = () => { if (entered && input.selectionStart === input.selectionEnd) input.select(); entered = false; };
+  input.onblur = close;
+  input.onkeydown = e => {
+    if (ul.hidden) return;
+    const last = Math.min(found.length, SHOWN) - 1;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); picked = Math.max(0, Math.min(last, picked + (e.key === "ArrowDown" ? 1 : -1))); show(); }
+    else if (e.key === "Enter" && found.length) pick(found[picked]);
+    else if (e.key === "Escape") close();
+  };
+  return box;
+}
+{
+  const box = searchBox(id => {
+    if (!cards[id] || !canLeave()) return;
+    find.blur(); setMessage(""); openCard(id);
+    return "";
   });
-  if (!found.length) rows.push(make("li", { className: "info", textContent: "No card has that in its name." }));
-  if (found.length > SHOWN) rows.push(make("li", { className: "info", textContent: "And " + (found.length - SHOWN) + " more. Type a bit more to narrow it down." }));
-  $("found").replaceChildren(...rows);
-  $("find").setAttribute("aria-activedescendant", found.length ? "found" + picked : "");
-  if (found.length) rows[picked].scrollIntoView({ block: "nearest" });
+  const find = box.firstChild;
+  find.id = "find"; $("search").append(box);
 }
-function pickCard(id) {
-  if (!cards[id] || !canLeave()) return;
-  $("find").value = ""; $("find").blur(); setMessage(""); openCard(id);
-}
-$("find").oninput = () => { found = searchCards($("find").value); picked = 0; showFound(); };
-$("find").onfocus = () => $("find").oninput();
-$("find").onblur = showFound;
-$("find").onkeydown = e => {
-  const last = Math.min(found.length, SHOWN) - 1;
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); picked = Math.max(0, Math.min(last, picked + (e.key === "ArrowDown" ? 1 : -1))); showFound(); }
-  else if (e.key === "Enter" && found.length) pickCard(found[picked]);
-  else if (e.key === "Escape") { $("find").value = ""; showFound(); }
-};
 $("newCard").onclick = () => { if (canLeave()) { $("kind").value = "monster"; reset(); setMessage(""); render(); } };
 function reset() {
   editing = null; fillSelects();

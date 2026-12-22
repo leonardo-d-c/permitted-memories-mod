@@ -2,15 +2,15 @@
 
 importer="texture"
 type="StreamTexture"
-path="res://.import/21380.png-1b4901cac5f7f8402f22ee7c39fac064.stex"
+path="res://.import/01982.png-c22a01c2ea7f2e1089c44750578c02d0.stex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://_resources/_card_artwork/overframe/21380.png"
-dest_files=[ "res://.import/21380.png-1b4901cac5f7f8402f22ee7c39fac064.stex" ]
+source_file="res://_resources/_card_artwork/overframe/01982.png"
+dest_files=[ "res://.import/01982.png-c22a01c2ea7f2e1089c44750578c02d0.stex" ]
 
 [params]
 

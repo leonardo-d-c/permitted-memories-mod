@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Card creator</title>
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root { color-scheme: dark; }
+body { margin: 0; background: #1d1f24; color: #e6e6e6; font: 14px/1.45 system-ui, sans-serif; display: flex; height: 100vh; overflow: hidden; }
+#form { flex: 1; min-width: 0; padding: 18px 22px 40px; overflow-y: auto; }
+#side { width: 400px; padding: 18px; background: #26292f; overflow-y: auto; flex-shrink: 0; }
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 15px; margin: 24px 0 8px; }
+.hint { color: #a4adbb; font-size: 12.5px; margin: 4px 0; }
+.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; padding: 10px 12px; background: #26292f; border-radius: 6px; }
+.bar b { font-size: 16px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 10px 14px; }
+.fields .wide { grid-column: 1 / -1; }
+.field > span { display: block; color: #c3c8d2; font-size: 12.5px; margin-bottom: 3px; }
+input[type=number], input[type=text], select { width: 100%; background: #16181c; color: #eee; border: 1px solid #555d6c; border-radius: 4px; padding: 7px 8px; font: inherit; text-overflow: ellipsis; }
+input:focus-visible, select:focus-visible, button:focus-visible, .btn:focus-visible, #card:focus-visible { outline: 2px solid #4fc3ff; outline-offset: 1px; }
+input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+input[type=file]:focus-visible + .btn { outline: 2px solid #4fc3ff; }
+button, .btn { display: inline-block; background: #3b4250; color: #fff; border: 1px solid #555d6c; border-radius: 4px; padding: 7px 12px; cursor: pointer; font: inherit; }
+button:hover, .btn:hover { background: #4a5263; }
+button.main { background: #94690a; border-color: #d9a520; font-weight: 600; }
+button.main:hover { background: #a9790d; }
+button:disabled { opacity: .45; cursor: default; }
+.effect { background: #26292f; border-radius: 6px; padding: 12px; margin-bottom: 10px; }
+.effect .fields { align-items: end; }
+.effect .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; color: #c3c8d2; font-size: 12.5px; }
+.effect .top button { padding: 3px 9px; font-size: 12.5px; }
+.effect .text { margin: 10px 0 0; }
+.effect .note { margin: 6px 0 0; color: #ffcf70; font-size: 12.5px; }
+.check { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+#card { display: block; width: 329px; height: 480px; margin: 0 auto; cursor: grab; touch-action: none; border-radius: 4px; }
+#drop { position: fixed; inset: 0; border: 4px dashed #d9a520; display: none; pointer-events: none; z-index: 5; }
+.artbuttons { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 10px 0 4px; flex-wrap: wrap; }
+pre { background: #16181c; padding: 10px; border-radius: 6px; font: 12px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; margin: 6px 0 0; }
+#problems { margin: 10px 0; padding: 0; list-style: none; font-size: 13px; }
+#problems li { padding: 3px 0; }
+.bad { color: #ff9d8f; }
+.warn { color: #ffcf70; }
+.good { color: #8fe0a0; }
+#message { min-height: 1.45em; margin: 10px 0 0; }
+#log { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+@media (max-width: 900px) { body { display: block; height: auto; overflow: auto; } #side { width: auto; } }
+</style>
+</head>
+<body>
+<main id="form">
+  <h1>Card creator</h1>
+  <div class="bar">
+    <span id="state">No mod folder selected yet.</span>
+    <button id="connect" class="main">Choose mod folder…</button>
+  </div>
+  <p class="hint" id="connectHint">Choose <code>C:\Users\Alexandre\Documents\GitHub\permitted-memories-mod</code> (the whole mod folder, not only _card_artwork). The browser remembers it for next time.</p>
+
+  <h2>Card</h2>
+  <div class="fields">
+    <label class="field wide"><span>Name</span><input type="text" id="name" autocomplete="off"></label>
+    <label class="field"><span>Kind of card</span><select id="kind"></select></label>
+    <label class="field monster"><span>Attribute</span><select id="attribute"></select></label>
+    <label class="field monster"><span>Type</span><select id="type"></select></label>
+    <label class="field monster"><span>Counts as</span><select id="countAs"></select></label>
+    <label class="field monster"><span>Level (0 for links)</span><input type="number" id="level" min="0" max="12" value="4"></label>
+    <label class="field monster"><span>ATK</span><input type="number" id="atk" min="0" max="9999" step="50"></label>
+    <label class="field monster"><span>DEF</span><input type="number" id="def" min="0" max="9999" step="50"></label>
+    <label class="field"><span>Passcode (8 digits)</span><input type="text" id="passcode" inputmode="numeric" autocomplete="off"></label>
+  </div>
+
+  <h2>Effect</h2>
+  <div id="effect"></div>
+
+  <section class="monster">
+    <h2>Overframe effects</h2>
+    <label class="check"><input type="checkbox" id="useOverframe"> The overframe version has its own effects</label>
+    <p class="hint">Leave it off and the overframe uses the normal effect.</p>
+    <div id="overframeArea" hidden>
+      <div id="overframe"></div>
+      <button id="addOverframe">Add effect</button>
+      <button id="copyEffect">Copy the normal effect here</button>
+      <p class="hint" id="overframeEmpty">With no effects in this list, the overframe has no effect at all.</p>
+    </div>
+  </section>
+</main>
+
+<aside id="side">
+  <canvas id="card" width="658" height="960" tabindex="0" aria-label="Card preview. Drag to move the picture, mouse wheel to zoom."></canvas>
+  <div class="artbuttons">
+    <span><input type="file" id="file" accept="image/*"><label class="btn" for="file">Choose image…</label></span>
+    <label class="check"><input type="checkbox" id="stretch"> Stretch to fit</label>
+    <button id="resetArt" hidden>Reset position</button>
+  </div>
+  <p class="hint" id="artHint">Or copy an image and press Ctrl+V anywhere on this page, or drop a file. It is saved as a 258x258 PNG.</p>
+  <ul id="problems"></ul>
+  <button id="add" class="main" style="width:100%">Add card</button>
+  <p id="message" role="status"></p>
+  <ol id="log"></ol>
+  <details open><summary>What will be written to card_list.gd</summary><pre id="json"></pre></details>
+</aside>
+<div id="drop"></div>
+<datalist id="monsters"></datalist>
+
+<script>
+"use strict";
+const LIST_PATH = "_scripts/card_list.gd", ART_PATH = "_resources/_card_artwork", ART_SIZE = 258;
+const $ = id => document.getElementById(id);
+
+// ==================================================================================================
+// EFFECTS. To add a new effect of the game to this tool, add one line here.
+//   name: [label, parameters, text(p, card), note]
+// Parameters: int(label, default) / pick(label, options) / amount(label, options) = a number or one of the options /
+//   monster(label) = a card ID / word(label) / fixed(value) = always written, never asked.
+// The text uses the game's own sentences: T("burn.part1") reads game_language.gd. It mirrors card_text.gd.
+// Effects used by some card in card_list.gd that are missing here still show up, as "not described in this tool".
+// ==================================================================================================
+const int = (label, value) => ({ kind: "int", label, value });
+const pick = (label, options, optional) => ({ kind: "pick", label, options, optional });
+const amount = (label, options, value) => ({ kind: "amount", label, options, value });
+const monster = label => ({ kind: "monster", label });
+const word = label => ({ kind: "word", label });
+const fixed = value => ({ kind: "fixed", value });
+const NON_INTERRUPT = "non_interrupt_battle";
+const ATTRIBUTES = ["dark", "divine", "earth", "fire", "light", "water", "wind"];
+const OPPOSITE = { dark: "light", light: "dark", water: "fire", fire: "water", earth: "wind", wind: "earth" };
+
+const points = v => v + " " + T("system.points") + ".";
+const typeName = t => T("types", t), attrName = a => T("attributes", a);
+const millText = n => T("mill") + n + " " + T(+n <= 1 ? "system.card" : "system.cards") + ".";
+const gain = v => T("lifepoint_change.lifepoint_up") + v + T("lifepoint_change.final");
+const parts = (key, ...v) => v.reduce((s, x, i) => s + x + T(key + ".part" + (i + 2)), T(key + ".part1"));
+const own = label => [label, []]; // the effect's text is the sentence with its own name
+
+const EFFECTS = {
+  on_summon: {
+    accept_all_equips: own("accepts every equip"),
+    air_neos: own("+ATK equal to the LP difference"),
+    atk_on_field_down: own("-500 ATK/DEF to all enemy monsters"),
+    attribute_booster: ["+500 ATK to its attribute, -400 to the opposite one", [], (p, c) => parts("attribute_booster", attrName(c.attribute), attrName(OPPOSITE[c.attribute]))],
+    attribute_reptile: ["destroys every monster of another attribute", [], (p, c) => T("attribute_reptile") + attrName(c.attribute) + "."],
+    castle_power_up: ["+ATK/DEF to your fiends and zombies", [int("Bonus", 200)], () => T("castle_power_up"), p => +p[0] !== 200 && "The game's text for this effect always says 200."],
+    copy_atk: own("copies the strongest enemy's ATK/DEF"),
+    count_as_power_up: ["+ATK for each monster with the same \"counts as\"", [int("Bonus for each", 300)], (p, c) => parts("count_as_power_up", p[0], c.count_as ? typeName(c.count_as) : "?")],
+    cyber_stein: own("pay 5000 LP to become your deck's strongest monster"),
+    damage_monster_count: ["damage for each monster on your side", [int("Damage for each", 300)], p => parts("damage_monster_count", p[0])],
+    debuff_for_graveyard: ["-ATK to enemies for each card out of your deck", [int("Reduction for each", 100)], p => parts("debuff_for_graveyard", p[0])],
+    deck_for_stat: ["discards 3 cards of your deck for +500 each", [pick("Stat", ["atk", "def"])], p => parts("deck_for_stat", p[0].toUpperCase())],
+    destroy_card: ["destroys cards", [pick("Target", ["random_monster", "all_enemy_monsters", "atk_highest", "random_spelltrap", "all_enemy_spelltraps", "dragon"])],
+      p => p[0] === "dragon" ? parts("specific_type_destroy", typeName(p[0])) : T("monster_destroy_effects", p[0])],
+    equip_boost: own("+500 ATK for each ATK boost it has"),
+    exodia_incarnate: own("+ATK equal to your LP"),
+    flip_enemy_down: own("flips an enemy face-down"),
+    friends_power_up: ["+ATK/DEF to your other monsters of its type", [int("Bonus", 300)], (p, c) => parts("friends_power_up", typeName(c.type)) + points(p[0])],
+    gandora: own("pay half your LP, destroy all monsters, +300 for each"),
+    get_atk_from_field: ["+ATK from your side of the field", [pick("Count", ["sum", "level"])], p => T("get_atk_from_field", p[0])],
+    graveyard_power_up: ["+ATK/DEF for each card out of your deck", [int("Bonus for each", 100)], p => parts("graveyard_power_up", p[0])],
+    halve_opp_LP: own("cuts the opponent's LP in half"),
+    honest: ["+1000 ATK to a random monster of its attribute", [], (p, c) => parts("honest", attrName(c.attribute))],
+    horakhty: own("you win the duel"),
+    ignore_effects: own("ignores all on-summon effects"),
+    ignore_effects_gods: ["ignores effects, like the gods", [pick("Spells and traps", [["", "still affect it"], ["ignore_spelltrap", "ignored when attacking"]], true)], () => T("ignore_effects_gods"),
+      p => !p[0] && "The game's text says it also ignores spells and traps. That only happens with \"ignored when attacking\"."],
+    jinzo: ["destroys enemy spells and traps, with damage", [int("Damage for each (0 = none)", 0)],
+      p => +p[0] === 0 ? T("jinzo.part1") + "." : T("jinzo.part1") + T("jinzo.part2") + p[0] + T("jinzo.part3")],
+    keyword_power_up: ["+ATK/DEF for each card with a word in its name", [word("Word in the name"), int("Bonus for each", 500)], p => parts("keyword_power_up", p[1], p[0])],
+    lifepoint_up: ["you gain LP", [int("LP", 1000)], p => gain(p[0])],
+    lifeup_monster_count: ["you gain LP for each monster on your side", [int("LP for each", 300)], p => parts("lifeup_monster_count", p[0])],
+    mill: ["the opponent's deck loses cards", [int("Cards", 1)], p => millText(p[0])],
+    monster_change_field: ["changes the field to its attribute", [], (p, c) => T("monster_change_field") + attrName(c.attribute)],
+    monster_count_boost: ["+ATK for each other monster on your side", [int("Bonus for each", 300)], p => parts("monster_count_boost", p[0])],
+    self_power_up: ["+ATK/DEF to itself", [amount("Bonus for each monster of its type", [["same_attribute", "500 for each of its attribute"], ["buster_blader", "500 for each dragon"], ["spelltrap_count", "500 for each spell and trap"], ["random_dice", "100 x dice roll"]], 500)],
+      p => T("self_power_up.part1") + (isNaN(p[0]) ? T("self_power_up", p[0]) : p[0] + T("self_power_up.part2"))],
+    set_atk_0: own("a random enemy's ATK becomes 0"),
+    steal_half_atk: own("steals half the ATK of a random enemy"),
+    stop_defense: own("enemies change to attack position"),
+    summon_friend: ["summons a card", [monster("Monster to summon")], p => T("summon_friend") + cardName(p[0])],
+    summon_pharaoh: ["summons two cards", [monster("First monster"), monster("Second monster")], () => T("summon_pharaoh")],
+    super_robo: ["+1000 ATK to the Super Robo pair", [], undefined, () => "This effect only works fully for Super Roboyarou and Super Robolady (it looks for those names)."],
+    white_horned: own("destroys enemy spells and traps, +300 for each"),
+    wicked_avatar: own("100 above the strongest monster"),
+    wicked_dreadroot: own("halves all other monsters"),
+    wicked_eraser: own("+1000 for each enemy card"),
+  },
+  on_attack: {
+    anti_flip: own("doesn't trigger flip effects"),
+    burn: ["damages the opponent's LP", [amount("Damage", [["enemy_atk", "the attacked monster's ATK"]], 500)], p => T("burn.part1") + (isNaN(p[0]) ? T("burn.monster_atk_dmg") : points(p[0]))],
+    can_direct: own("can attack directly"),
+    change_position: own("changes position after battle"),
+    clear_vice: own("copies the strongest enemy's ATK for the battle"),
+    get_power: ["+ATK on every attack", [int("Bonus", 300)], p => T("get_power") + points(p[0])],
+    halve_opp_LP: own("cuts the opponent's LP in half"),
+    ignore_spelltrap: own("ignores spells and traps"),
+    injection_fairy: own("pay 2000 LP for +3000 ATK"),
+    lifepoint_cost: ["you pay LP", [int("LP", 500)], p => T("lifepoint_change.lifepoint_cost") + p[0] + T("lifepoint_change.final")],
+    lifepoint_up: ["you gain LP", [int("LP", 500)], p => gain(p[0])],
+    mill: ["the opponent's deck loses cards", [int("Cards", 1)], p => millText(p[0])],
+    multiple_attacker: own("attacks twice"),
+    multiple_attacker_burn: own("attacks twice and burns 1000"),
+    mutual_banish: own("destroys both monsters"),
+    piercing: own("piercing damage"),
+    rocket_warrior: own("-500 ATK to the attacked monster"),
+    toon: own("direct attack for 500 LP"),
+  },
+  on_defend: {
+    cant_die: ["can't be destroyed by battle", [pick("Except against", [["", "nothing"], ...ATTRIBUTES], true)],
+      p => p[0] ? T("cant_die.basic") + T("cant_die.extra") + attrName(p[0]) + T("cant_die.final") : T("cant_die.basic") + "."],
+    change_position: own("changes to attack position after battle"),
+    debuff: ["-ATK to the attacker", [int("Reduction", 500)], p => T("debuff") + points(p[0])],
+    ehero_core: own("doubles its ATK for the battle"),
+    no_damage: own("you take no battle damage"),
+    return_damage: own("the opponent takes the same damage"),
+  },
+  on_flip: {
+    destroy_card: ["destroys cards", [pick("Target", ["random_monster", "all_enemy_monsters", "both_sides_monsters", "level4_enemy_monsters", "random_spelltrap"])], p => T("monster_destroy_effects", p[0])],
+    jigen_bakudan: own("destroys your monsters, damage equal to half their ATK"),
+    lifepoint_up: ["you gain LP", [int("LP", 1000)], p => gain(p[0])],
+    mill: ["the opponent's deck loses cards", [int("Cards", 1)], p => millText(p[0])],
+    slate_warrior: own("+500 ATK/DEF"),
+  },
+  on_death: {
+    burn: ["damages the opponent's LP", [int("Damage", 500)], p => T("burn.part1") + points(p[0])],
+    change_to_defense: ["its destroyer goes to defense position", [], () => T("on_death_change_to_defense")],
+    destroy_card: ["destroys spells and traps", [pick("Target", ["random_spelltrap", "all_enemy_spelltraps"])], p => T("monster_destroy_effects", p[0])],
+    halve_atk: ["halves a monster's ATK", [pick("Target", [["", "the monster that destroyed it"], ["random", "a random enemy"]], true)], p => T("on_death_halve_atk", p[0] || "destroyed_by")],
+    set_atk_0: ["a monster's ATK becomes 0", [pick("Target", [["", "the monster that destroyed it"], ["random", "a random enemy"]], true)], p => T("on_death_set_atk_0", p[0] || "destroyed_by")],
+    summon_friend: ["summons a card", [monster("Monster to summon")], p => T("summon_friend") + cardName(p[0])],
+  },
+  spell: {
+    atk_down: ["dice roll: weakens all enemies", [fixed("random_dice"), fixed("enemy_monsters")], () => T("dice_power_change.atk_down")],
+    atk_up: ["dice roll: strengthens your monsters", [fixed("random_dice"), fixed("player_monsters")], () => T("dice_power_change.atk_up")],
+    block_attack: ["enemies change to defense position", [], () => T("change_monster_position.block_attack")],
+    buff_field: ["+ATK to your monsters", [int("Bonus", 500)], p => T("buff_field") + p[0]],
+    change_of_heart: own("takes a random enemy monster"),
+    destroy_card: ["destroys cards", [pick("Target", () => [["enemy_monsters", "all enemy monsters"], ["enemy_spelltraps", "all enemy spells and traps"], ["dark_hole", "everything on the field"], ["fusion", "a random enemy fusion"], ["ritual", "a random enemy ritual"], ...monsterTypes().map(t => [t, "all enemy monsters: " + t])])],
+      p => p[0] === "dark_hole" ? T("spells_destroy_card.dark_hole")
+        : /^enemy_/.test(p[0]) ? T("spells_destroy_card.all_enemy1") + T("spells_destroy_card", p[0]) + T("spells_destroy_card.all_enemy2")
+        : /^(fusion|ritual)$/.test(p[0]) ? T("spells_destroy_card.targets_fusion_type1") + T("spells_destroy_card", p[0]) + T("spells_destroy_card.targets_fusion_type2")
+        : T("spells_destroy_card.type_specific_raigeki1") + typeName(p[0]) + T("spells_destroy_card.type_specific_raigeki2")],
+    power_bond: own("doubles your strongest fusion machine, costs LP"),
+    remove_attack: ["-ATK to all enemies (700)", [int("Reduction", 700)], () => T("remove_attack"), p => +p[0] !== 700 && "The game's text for this effect always says 700. For another value it fits better to use remove_attack2 (1000)."],
+    remove_attack2: ["-ATK to all enemies (1000)", [int("Reduction", 1000)], () => T("remove_attack2"), p => +p[0] !== 1000 && "The game's text for this effect always says 1000."],
+    revealing_light: ["the opponent can't attack for some turns", [int("Turns", 3)], () => T("revealing_light"), p => +p[0] !== 3 && "The game's text for this effect always says 3 turns."],
+    special_description: own("only used for fusions"),
+    stop_defense: ["enemies change to attack position", [], () => T("change_monster_position.stop_defense")],
+    sword_shield: own("switches ATK and DEF of all monsters"),
+    tokens: ["summons tokens", [int("Tokens", 2)], p => parts("tokens", p[0]), () => "It summons the card with the next ID, so create its Token right after this card (effect: token_monster)."],
+    tokens_for_damage: ["500 damage for each token", [], () => T("tokens_life_change.tokens_for_damage")],
+    tokens_for_life: ["+500 LP for each token", [], () => T("tokens_life_change.tokens_for_life")],
+  },
+  equip: {
+    atk_up: ["+ATK", [int("Bonus", 500), pick("Who can use it", equipTargets)], p => T("equip_spell_atk.part1") + equipName(p[1]) + T("equip_spell_atk.part2") + points(p[0])],
+    stats_up: ["+ATK and DEF", [int("Bonus", 300), pick("Who can use it", equipTargets)], p => p[1] === "special_case" ? parts("equip_mage_power_special_case", p[0])
+      : T("equip_spell_stats.part1") + equipName(p[1]) + T("equip_spell_stats.part2") + points(p[0])],
+  },
+  field: Object.fromEntries(ATTRIBUTES.filter(a => a !== "divine").map(a => [a, ["boosts " + a + " monsters", [], () => parts("field_spell", attrName(a))]])),
+  ritual: {
+    ritual: ["summons a ritual monster", [monster("Ritual monster")], p => {
+      const m = cards[pad(p[0])]; return m && !isSpell(m) ? parts("ritual_spell", typeName(m.type), m.card_name) + " (" + m.level + ")" : ""; }],
+  },
+  trap: {
+    chthonian_blast: ["destroys the attacker, damage for each of its levels", [int("Damage for each level", 350)], p => parts("chthonian_blast", p[0])],
+    copy_as_token: own("copies the attacker as your token"),
+    des_counterblow: own("destroys the attacker, damage equal to half its ATK"),
+    destroy_attacker: ["destroys the attacker", [int("ATK limit (9999 = no limit)", 9999)], p => T("destroy_attacker.basic_destroy") + (+p[0] === 9999 ? "." : T("destroy_attacker.points_limit") + points(p[0]))],
+    enchanted_javelin: own("you gain LP equal to the attacker's ATK"),
+    fire_darts: ["300 damage x dice roll", [fixed(NON_INTERRUPT)], () => T("fire_darts")],
+    fortify_tokens: nonInterrupt("+1000 DEF to your tokens"),
+    gift_of_elf: nonInterrupt("+300 LP for each monster"),
+    magic_cylinder: own("damage equal to the attacker's ATK"),
+    mirror_force: own("destroys all enemies in attack position"),
+    negate_attacker: ["negates the attack", [fixed(9999)], () => T("negate_attacker")],
+    nutrient_z: ["destroys the attacker, damage for each level if it's strong", [int("Minimum ATK for the damage", 3000), int("Damage for each level", 350)], p => parts("nutrient_z", p[0], p[1])],
+    pyramid_of_light: own("destroys a divine attacker"),
+    reveal_face_down: nonInterrupt("flips enemies face-up"),
+    ring_of_destruction: own("destroys the attacker, damage equal to its ATK"),
+    soul_absorption: ["destroys the attacker, +LP for each of its levels", [int("LP for each level", 300)], p => parts("soul_absorption", p[0])],
+    soul_drain: ["destroys the attacker, you gain LP", [int("LP", 1000)], p => parts("soul_drain", p[0])],
+    torrential_tribute: own("destroys all monsters but the attacked one"),
+    transform_in_token: own("the attacker becomes a token with half its power"),
+    waboku: nonInterrupt("no LP changes this turn"),
+  },
+};
+function nonInterrupt(label) { return [label, [fixed(NON_INTERRUPT)], (p, c, name) => T(name) + T("trap_non_interrupt_extra_text")]; }
+// Used by existing cards, but tied to those cards' names or without any code in the game, so they are never offered
+const NOT_OFFERED = ["trap.battle_trap", "trap.crystal_spam"];
+
+const TRIGGERS = [["", "No effect"], ["on_summon", "on_summon: when summoned"], ["on_attack", "on_attack: when it attacks"], ["on_defend", "on_defend: when attacked"],
+  ["on_flip", "on_flip: when flipped"], ["on_death", "on_death: when destroyed by battle"], ["special_description", "special_description: only used for fusions"], ["token_monster", "token_monster: this card is a token"]];
+const LONE = ["special_description", "token_monster"]; // one-word effects
+const KINDS = { monster: "Monster", spell: "Spell", equip: "Equip spell", field: "Field spell", ritual: "Ritual spell", trap: "Trap" };
+
+// ==================================================================================================
+// READING THE GAME'S FILES
+// ==================================================================================================
+// Reads the GDScript literal (dictionary, list, text, number) that starts at 'i'. For the outer dictionary it also returns where
+// its last entry ends, so a new one can be written right after it.
+function readLiteral(src, i) {
+  const fail = why => { throw new Error(why + " at line " + (src.slice(0, i).split("\n").length)); };
+  const skip = () => { for (;;) { while (i < src.length && /\s/.test(src[i])) i++; if (src[i] !== "#") return; while (i < src.length && src[i] !== "\n") i++; } };
+  let lastEntryEnd = -1, trailingComma = false;
+  function value(depth) {
+    skip();
+    const c = src[i];
+    if (c === "{" || c === "[") {
+      const close = c === "{" ? "}" : "]", out = c === "{" ? {} : [];
+      i++; skip();
+      while (src[i] !== close) {
+        if (i >= src.length) fail("The file ends too early");
+        let key;
+        if (c === "{") {
+          key = value(depth + 1); skip();
+          if (src[i] !== ":") fail("Expected \":\"");
+          i++;
+          if (Object.prototype.hasOwnProperty.call(out, key)) fail("\"" + key + "\" is repeated");
+        }
+        const v = value(depth + 1);
+        if (c === "{") out[key] = v; else out.push(v);
+        if (depth === 0) lastEntryEnd = i;
+        skip();
+        if (src[i] === ",") { i++; if (depth === 0) trailingComma = true; skip(); }
+        else { if (depth === 0) trailingComma = false; if (src[i] !== close) fail("Missing \",\" or \"" + close + "\""); }
+      }
+      i++;
+      return out;
+    }
+    if (c === "\"" || c === "'") {
+      let s = ""; i++;
+      while (src[i] !== c) {
+        if (i >= src.length) fail("A text is never closed");
+        if (src[i] === "\\") {
+          const e = src[++i];
+          if (e === "u") { s += String.fromCharCode(parseInt(src.substr(i + 1, 4), 16)); i += 4; }
+          else s += ({ n: "\n", t: "\t", r: "\r" })[e] ?? e;
+          i++;
+        } else s += src[i++];
+      }
+      i++;
+      return s;
+    }
+    const m = /^(?:[-+]?\d+(?:\.\d+)?|null|true|false)\b/.exec(src.slice(i, i + 40));
+    if (!m) fail("Unexpected \"" + (src[i] || "end of file") + "\"");
+    i += m[0].length;
+    return m[0] === "null" ? null : m[0] === "true" ? true : m[0] === "false" ? false : Number(m[0]);
+  }
+  const start = i, data = value(0);
+  return { data, start, end: i, lastEntryEnd, trailingComma };
+}
+
+function readCardList(src) {
+  const m = /^(?:const|var)\s+card_list\b[^{\n]*/m.exec(src);
+  if (!m) throw new Error("\"card_list\" isn't in the file");
+  const r = readLiteral(src, m.index + m[0].length);
+  const ids = Object.keys(r.data);
+  if (!ids.length) throw new Error("The card list is empty");
+  const bad = ids.find(id => !/^\d{5}$/.test(id));
+  if (bad !== undefined) throw new Error("\"" + bad + "\" isn't a 5-digit card ID");
+  r.lastId = ids[ids.length - 1];
+  const highest = ids.reduce((a, b) => a > b ? a : b);
+  if (highest !== r.lastId) throw new Error("The last card in the file is " + r.lastId + ", but " + highest + " is higher. Put the cards in order first");
+  return r;
+}
+const pad = id => String(id).padStart(5, "0");
+const isSpell = c => c.attribute === "spell" || c.attribute === "trap";
+
+// Returns the file's text with the card added after the last one. Nothing else in the file changes.
+function insertCard(src, list, entry) {
+  const nl = src.includes("\r\n") ? "\r\n" : "\n";
+  const at = list.lastEntryEnd;
+  const rest = src.slice(at);
+  const out = src.slice(0, at) + "," + nl + entry.replace(/\n/g, nl) + rest;
+  const check = readCardList(out);
+  if (Object.keys(check.data).length !== Object.keys(list.data).length + 1) throw new Error("The new file didn't check out, nothing was written");
+  return out;
+}
+
+let root = null, listFile = null, cards = {}, list = null, listStamp = "", listError = "", language = {}, equipList = null, types = [], assets = {};
+const monsterTypes = () => types.length ? types : ["aqua", "beast", "beast-warrior", "cyberse", "dinosaur", "divine-beast", "dragon", "fairy", "fiend", "fish", "illusion", "insect", "machine", "plant", "psychic", "pyro", "reptile", "rock", "sea serpent", "spellcaster", "thunder", "warrior", "winged beast", "wyrm", "zombie"];
+const cardName = id => cards[pad(id)] ? cards[pad(id)].card_name : "";
+const nextId = () => list ? pad(+list.lastId + 1) : "";
+
+function T(path, last) {
+  let v = language;
+  for (const k of path.split(".").concat(last === undefined ? [] : [last])) v = v && v[k];
+  if (!v || typeof v.en !== "string") throw new Error("no text");
+  return v.en;
+}
+function equipTargets() { return [["any", "any monster"], ...(equipList || [...ATTRIBUTES.filter(a => a !== "divine"), ...monsterTypes()]), ["special_case", "any monster, x spells and traps you have (Mage Power)"]]; }
+const equipName = t => ATTRIBUTES.includes(t) ? attrName(t) : typeName(t);
+
+async function handleAt(path, options) {
+  const names = path.split("/"), file = names.pop();
+  let dir = root;
+  for (const n of names) dir = await dir.getDirectoryHandle(n);
+  return dir.getFileHandle(file, options);
+}
+const decode = async f => new TextDecoder("utf-8", { ignoreBOM: true }).decode(await f.arrayBuffer()); // byte for byte, BOM included
+const readText = async path => (await (await handleAt(path)).getFile()).text();
+
+// Reads card_list.gd again if it changed. It runs every 2 seconds and right before each save.
+let refreshing = null;
+function refreshList(force) { return refreshing || (refreshing = doRefresh(force).finally(() => { refreshing = null; })); }
+async function doRefresh(force) {
+  if (!root) return;
+  let f;
+  try { f = await listFile.getFile(); }
+  catch (e) { list = null; listError = "card_list.gd can't be read right now (" + e.message + ")."; listStamp = ""; render(); return; }
+  const stamp = f.lastModified + ":" + f.size;
+  if (!force && stamp === listStamp) return;
+  const src = await decode(f);
+  listStamp = stamp;
+  try {
+    list = readCardList(src); list.src = src; cards = list.data; listError = "";
+    findUnlistedEffects(); fillMonsters();
+  } catch (e) { list = null; listError = "card_list.gd has an error: " + e.message + ". Fix it and this page picks it up by itself."; }
+  renderEffects(); render();
+}
+
+const unlisted = {}; // effects that cards use and this tool doesn't describe: trigger -> name -> example
+function findUnlistedEffects() {
+  for (const k in unlisted) delete unlisted[k];
+  for (const id in cards) {
+    const c = cards[id];
+    const all = [c.effect, ...(Array.isArray((c.overframe_effect || [])[0]) ? c.overframe_effect : [c.overframe_effect || []])];
+    for (const e of all) {
+      if (!Array.isArray(e) || !e.length || Array.isArray(e[0])) continue;
+      const group = isSpell(c) ? c.type : e[0], values = isSpell(c) ? e : e.slice(1);
+      if (!values.length || (EFFECTS[group] && EFFECTS[group][values[0]]) || NOT_OFFERED.includes(group + "." + values[0]) || (isSpell(c) && !EFFECTS[group])) continue;
+      (unlisted[group] = unlisted[group] || {})[values[0]] = ["not described in this tool (used by " + c.card_name + ")",
+        values.slice(1).map((v, i) => typeof v === "number" ? int("Value " + (i + 1), v) : Object.assign(word("Value " + (i + 1)), { value: String(v) })), () => { throw new Error(); }];
+    }
+  }
+}
+const effectsOf = group => ({ ...EFFECTS[group], ...unlisted[group] });
+function fillMonsters() {
+  $("monsters").replaceChildren(...Object.keys(cards).filter(id => !isSpell(cards[id])).map(id => new Option("", id + " " + cards[id].card_name)));
+}
+
+// ==================================================================================================
+// THE MOD FOLDER
+// ==================================================================================================
+function store(mode, run) { // remembers the folder between visits
+  return new Promise((ok, bad) => {
+    const open = indexedDB.open("permitted-memories-card-creator", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("folder");
+    open.onerror = () => bad(open.error);
+    open.onsuccess = () => { const db = open.result, r = run(db.transaction("folder", mode).objectStore("folder")); r.onsuccess = () => { ok(r.result); db.close(); }; r.onerror = () => { bad(r.error); db.close(); }; };
+  });
+}
+async function useFolder(handle) {
+  root = handle;
+  try { listFile = await handleAt(LIST_PATH); await handleAt(ART_PATH + "/00000.png"); }
+  catch (e) { root = null; setMessage("\"" + handle.name + "\" isn't the mod folder: it needs _scripts/card_list.gd and _resources/_card_artwork inside. Choose permitted-memories-mod.", "bad"); return false; }
+  try {
+    const src = await readText("_scripts/game_language.gd");
+    language = {};
+    for (const m of src.matchAll(/^var (\w+)\s*=\s*(?=\{)/gm)) try { language[m[1]] = readLiteral(src, m.index + m[0].length).data; } catch (e) { /* only the preview text needs it */ }
+    const refs = /types_reference\s*=\s*(?=\[)/, text = await readText("_scripts/card_text.gd"), r = refs.exec(text);
+    if (r) types = [...readLiteral(text, r.index + r[0].length).data, "divine-beast"].sort();
+    const fusions = await readText("_scripts/fusions.gd"), sets = ["attributes", "types", "secondary_types"].map(n => new RegExp("var " + n + " : Array = (?=\\[)").exec(fusions));
+    equipList = sets.every(Boolean) ? sets.flatMap(m => readLiteral(fusions, m.index + m[0].length).data) : null;
+  } catch (e) { console.warn("Some lists weren't read from the game, using the built-in ones", e); }
+  fillSelects();
+  loadAssets();
+  $("connect").textContent = "Change folder…"; $("connect").classList.remove("main"); $("connectHint").hidden = true;
+  setMessage("");
+  await refreshList(true);
+  return true;
+}
+let remembered = null;
+$("connect").onclick = async () => {
+  if (!window.showDirectoryPicker) return setMessage("This browser can't write to folders. Open this page in Chrome or Edge.", "bad");
+  try {
+    if (remembered) {
+      const h = remembered; remembered = null;
+      if (await h.requestPermission({ mode: "readwrite" }) === "granted") { if (await useFolder(h)) return; }
+      $("connect").textContent = "Choose mod folder…"; $("connectHint").hidden = false;
+      return;
+    }
+    const h = await window.showDirectoryPicker({ id: "permitted-memories", mode: "readwrite", startIn: "documents" });
+    if (await useFolder(h)) await store("readwrite", s => s.put(h, "root")).catch(e => console.warn(e));
+  } catch (e) { if (e.name !== "AbortError") setMessage("The folder couldn't be opened: " + e.message, "bad"); }
+};
+async function start() {
+  fillSelects(); reset(); render();
+  if (!window.showDirectoryPicker) return setMessage("This browser can't write to folders. Open this page in Chrome or Edge.", "bad");
+  try {
+    const h = await store("readonly", s => s.get("root"));
+    if (!h) return;
+    if (await h.queryPermission({ mode: "readwrite" }) === "granted") { await useFolder(h); return; }
+    remembered = h;
+    $("state").textContent = "The browser needs your OK to open the mod folder again.";
+    $("connect").textContent = "Open " + h.name; $("connectHint").hidden = true;
+  } catch (e) { console.warn(e); }
+}
+setInterval(() => { if (!document.hidden && !saving) refreshList(); }, 2000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !saving) refreshList(); });
+
+// ==================================================================================================
+// THE FORM
+// ==================================================================================================
+function options(select, items, keep) {
+  select.replaceChildren(...items.map(o => Array.isArray(o) ? new Option(o[1], o[0]) : new Option(o, o)));
+  if (keep !== undefined && [...select.options].some(o => o.value === String(keep))) select.value = keep;
+}
+function fillSelects() {
+  const v = id => $(id).value || undefined;
+  options($("kind"), Object.entries(KINDS), v("kind"));
+  options($("attribute"), ATTRIBUTES, v("attribute"));
+  options($("type"), monsterTypes(), v("type"));
+  const names = Object.keys(language.types || {}).filter(t => !["equip", "spell", "trap", "any", "special_case"].includes(t));
+  options($("countAs"), [["", "nothing"], ...(names.length ? names : monsterTypes()).slice().sort()], v("countAs"));
+}
+
+let effect, overframe; // {trigger, name, p: []}; overframe is a list of them
+const blank = trigger => { const e = { trigger, name: "", p: [] }; setTrigger(e, trigger); return e; };
+function setTrigger(e, trigger) { e.trigger = trigger; e.name = ""; e.p = []; if (KINDS[trigger] && trigger !== "monster") setName(e, Object.keys(effectsOf(trigger)).sort()[0]); }
+function setName(e, name) {
+  e.name = name;
+  e.p = paramsOf(e).map(q => q.kind === "pick" ? firstValue(q) : q.value ?? "");
+}
+const optionsOf = q => typeof q.options === "function" ? q.options() : q.options;
+const firstValue = q => { const o = optionsOf(q)[0]; return Array.isArray(o) ? o[0] : o; };
+const paramsOf = e => e.name ? effectsOf(e.trigger)[e.name]?.[1] || [] : [];
+const isInt = v => /^\d+$/.test(String(v).trim());
+
+// The list the game reads, like ["on_summon", "self_power_up", 500]
+function toArray(e) {
+  if (!e.trigger) return [];
+  if (LONE.includes(e.trigger)) return [e.trigger];
+  const out = KINDS[e.trigger] ? [] : [e.trigger];
+  if (e.name) out.push(e.name);
+  paramsOf(e).forEach((q, i) => {
+    const v = q.kind === "fixed" ? q.value : e.p[i];
+    if (q.optional && v === "") return;
+    out.push(typeof v === "number" || q.kind === "int" || q.kind === "monster" || q.kind === "amount" ? (isInt(v) ? Number(v) : v) : String(v).trim());
+  });
+  return out;
+}
+function effectProblem(e, card) {
+  if (!e.trigger || LONE.includes(e.trigger)) return "";
+  if (!e.name) return "choose what happens " + e.trigger + ".";
+  for (const [i, q] of paramsOf(e).entries()) {
+    const v = e.p[i];
+    if ((q.kind === "int" || (q.kind === "amount" && !optionsOf(q).some(o => o[0] === v))) && !isInt(v)) return "\"" + q.label + "\" needs a whole number.";
+    if (q.kind === "word" && !String(v).trim()) return "fill in \"" + q.label + "\".";
+    if (q.kind === "monster" && !(isInt(v) && cards[pad(v)] && !isSpell(cards[pad(v)]))) return "\"" + q.label + "\" needs a monster that is in the game.";
+  }
+  if (e.name === "count_as_power_up" && !card.count_as) return "count_as_power_up needs the card to count as something.";
+  if (e.name === "attribute_booster" && !OPPOSITE[card.attribute]) return "attribute_booster has no opposite for divine cards.";
+  return "";
+}
+function effectText(e, card) {
+  if (!e.trigger) return "";
+  try {
+    if (LONE.includes(e.trigger)) return T(e.trigger);
+    if (!e.name) return "";
+    const def = effectsOf(e.trigger)[e.name];
+    if (effectProblem(e, card)) return "";
+    const first = KINDS[e.trigger] ? "" : T(e.trigger + "_first");
+    return first + (def[2] || ((p, c, name) => T(name)))(e.p, card, e.name);
+  } catch (err) { return root ? "(no preview of this text)" : ""; }
+}
+
+function field(label, input) { const l = document.createElement("label"); l.className = "field"; const s = document.createElement("span"); s.textContent = label; l.append(s, input); return l; }
+const make = (tag, props) => Object.assign(document.createElement(tag), props);
+
+function editor(e, title, remove) {
+  const box = make("div", { className: "effect" }), fields = make("div", { className: "fields" });
+  if (title) { const top = make("div", { className: "top" }); top.append(make("span", { textContent: title })); if (remove) top.append(make("button", { textContent: "Remove", onclick: remove })); box.append(top); }
+  const kindOfSpell = KINDS[e.trigger] && e.trigger !== "monster";
+  if (!kindOfSpell) {
+    const s = make("select"); options(s, title ? TRIGGERS.slice(1) : TRIGGERS, e.trigger);
+    for (const t in unlisted) if (!EFFECTS[t]) s.add(new Option(t, t, false, t === e.trigger));
+    s.onchange = () => { setTrigger(e, s.value); renderEffects(); render(); };
+    fields.append(field("When", s));
+  }
+  if (e.trigger && !LONE.includes(e.trigger)) {
+    const all = effectsOf(e.trigger), s = make("select");
+    options(s, [...(kindOfSpell ? [] : [["", "Choose…"]]), ...Object.keys(all).sort((a, b) => a.localeCompare(b)).map(n => [n, n + ": " + all[n][0]])], e.name);
+    s.onchange = () => { setName(e, s.value); renderEffects(); render(); };
+    const f = field("Effect", s); f.style.gridColumn = "span 2"; fields.append(f);
+  }
+  paramsOf(e).forEach((q, i) => {
+    const set = v => { e.p[i] = v; render(); };
+    if (q.kind === "pick") { const s = make("select", { onchange: () => set(s.value) }); options(s, optionsOf(q), e.p[i]); fields.append(field(q.label, s)); }
+    else if (q.kind === "int") fields.append(field(q.label, make("input", { type: "number", min: 0, value: e.p[i], oninput: ev => set(ev.target.value) })));
+    else if (q.kind === "word") fields.append(field(q.label, make("input", { type: "text", value: e.p[i], oninput: ev => set(ev.target.value) })));
+    else if (q.kind === "amount") {
+      const special = optionsOf(q).some(o => o[0] === e.p[i]), s = make("select");
+      options(s, [["", "a fixed number"], ...optionsOf(q)], special ? e.p[i] : "");
+      s.onchange = () => { e.p[i] = s.value || q.value; renderEffects(); render(); };
+      fields.append(field("Amount", s));
+      if (!special) fields.append(field(q.label, make("input", { type: "number", min: 0, value: e.p[i], oninput: ev => set(ev.target.value) })));
+    } else if (q.kind === "monster") {
+      const inp = make("input", { type: "text", placeholder: "ID or name", value: isInt(e.p[i]) && cardName(e.p[i]) ? pad(e.p[i]) + " " + cardName(e.p[i]) : e.p[i] });
+      inp.setAttribute("list", "monsters");
+      inp.oninput = () => {
+        const t = inp.value.trim(), m = /^(\d{1,5})(?:\s|$)/.exec(t), low = t.toLowerCase();
+        const byName = Object.keys(cards).find(id => !isSpell(cards[id]) && cards[id].card_name.toLowerCase() === low);
+        set(byName ? +byName : m && cards[pad(m[1])] ? +m[1] : t);
+      };
+      fields.append(field(q.label, inp));
+    }
+  });
+  const text = make("p", { className: "text" }), note = make("p", { className: "note" });
+  box.append(fields, text, note);
+  box.update = card => {
+    text.textContent = effectText(e, card); text.hidden = !text.textContent;
+    const def = e.name && effectsOf(e.trigger)[e.name];
+    note.textContent = (def && def[3] && def[3](e.p, card)) || ""; note.hidden = !note.textContent;
+  };
+  return box;
+}
+function renderEffects() {
+  if (!effect) return;
+  // keep the cursor where it was: this also runs when the card list changes on disk
+  const inputs = () => [...document.querySelectorAll("#effect input, #effect select, #overframe input, #overframe select")];
+  const at = inputs().indexOf(document.activeElement);
+  const typed = at >= 0 && document.activeElement.type === "text" ? document.activeElement.value : null;
+  $("effect").replaceChildren(editor(effect));
+  $("overframe").replaceChildren(...overframe.map((e, i) => editor(e, "Effect " + (i + 1), () => { overframe.splice(i, 1); renderEffects(); render(); })));
+  const again = at >= 0 && inputs()[at];
+  if (again) { if (typed !== null && again.type === "text") again.value = typed; again.focus(); }
+}
+
+const isMonster = () => $("kind").value === "monster";
+function currentCard() {
+  const kind = $("kind").value, m = isMonster(), num = id => isInt($(id).value) ? +$(id).value : null;
+  const card = {
+    card_name: $("name").value.trim(),
+    attribute: m ? $("attribute").value : kind === "trap" ? "trap" : "spell",
+    level: m ? num("level") : null, atk: m ? num("atk") : null, def: m ? num("def") : null,
+    type: m ? $("type").value : kind,
+    count_as: m && $("countAs").value ? $("countAs").value : null,
+    effect: toArray(effect),
+  };
+  if (m && $("useOverframe").checked) card.overframe_effect = overframe.map(toArray);
+  const code = $("passcode").value.trim();
+  card.passcode = isInt(code) ? code.padStart(8, "0") : code;
+  return card;
+}
+function entryText(id, card) { // same layout as the rest of card_list.gd
+  const j = v => JSON.stringify(v), lines = [];
+  for (const k in card) {
+    const v = card[k];
+    if (!Array.isArray(v)) lines.push("\t" + j(k) + ": " + j(v));
+    else if (!v.length) lines.push("\t" + j(k) + ": []");
+    else lines.push("\t" + j(k) + ": [\n" + v.map(x => "\t\t" + (Array.isArray(x) ? "[" + x.map(j).join(", ") + "]" : j(x))).join(",\n") + "\n\t]");
+  }
+  return "  " + j(id) + ": {\n" + lines.join(",\n") + "\n  }";
+}
+
+function problems(card) { // [text, blocks saving]
+  const out = [], bad = t => out.push([t, true]), warn = t => out.push([t, false]);
+  if (listError) bad(listError); else if (!root) bad("Choose the mod folder first.");
+  if (!card.card_name) bad("The card needs a name.");
+  if (!artImage) bad("The card needs an image.");
+  if (isMonster()) {
+    if (card.level === null || card.level > 12) bad("Level goes from 0 to 12.");
+    for (const s of ["atk", "def"]) if (card[s] === null || card[s] > 9999) bad(s.toUpperCase() + " goes from 0 to 9999.");
+  }
+  if (!/^\d{8}$/.test(card.passcode)) bad("The passcode needs 8 digits.");
+  const p = effectProblem(effect, card); if (p) bad("Effect: " + p);
+  if (card.overframe_effect) overframe.forEach((e, i) => { const p = effectProblem(e, card); if (p) bad("Overframe effect " + (i + 1) + ": " + p); });
+  for (const id in cards) {
+    if (card.card_name && cards[id].card_name.toLowerCase() === card.card_name.toLowerCase() && card.effect[0] !== "token_monster") warn("There is already a card with this name: " + id + ".");
+    if (card.passcode && cards[id].passcode === card.passcode) warn("This passcode is already used by " + id + " " + cards[id].card_name + ". The shop would only find that one.");
+  }
+  return out;
+}
+
+let saving = false;
+function setMessage(text, cls) { $("message").textContent = text; $("message").className = cls || ""; }
+function render() {
+  if (!effect) return;
+  const card = currentCard(), id = nextId();
+  document.querySelectorAll(".monster").forEach(e => { e.hidden = !isMonster(); });
+  $("overframeArea").hidden = !$("useOverframe").checked; $("overframeEmpty").hidden = overframe.length > 0;
+  if (root) $("state").replaceChildren(...(list ? ["Next card ID: ", make("b", { textContent: id }), " (last in the file: " + list.lastId + " " + cards[list.lastId].card_name + ")"] : [make("span", { className: "bad", textContent: listError || "Reading the card list…" })]));
+  $("effect").firstChild?.update(card);
+  [...$("overframe").children].forEach(b => b.update(card));
+  const all = problems(card);
+  $("problems").replaceChildren(...all.map(([t, blocks]) => make("li", { className: blocks ? "bad" : "warn", textContent: t })));
+  $("add").disabled = saving || all.some(p => p[1]);
+  $("add").textContent = saving ? "Saving…" : "Add card" + (id ? " " + id : "");
+  $("json").textContent = entryText(id || "00000", card);
+  drawCard(card);
+}
+function reset() {
+  for (const id of ["name", "passcode", "atk", "def"]) $(id).value = "";
+  $("level").value = 4; $("countAs").value = ""; $("useOverframe").checked = false;
+  effect = blank(isMonster() ? "" : $("kind").value); overframe = [];
+  setArt(null); renderEffects();
+}
+for (const id of ["name", "attribute", "type", "countAs", "level", "atk", "def", "passcode"]) $(id).addEventListener("input", render);
+$("kind").onchange = () => { effect = blank(isMonster() ? "" : $("kind").value); renderEffects(); render(); };
+$("useOverframe").onchange = () => { if ($("useOverframe").checked && !overframe.length) overframe = [effect.trigger ? structuredClone(effect) : blank("on_summon")]; renderEffects(); render(); };
+$("addOverframe").onclick = () => { overframe.push(blank("on_summon")); renderEffects(); render(); };
+$("copyEffect").onclick = () => { if (effect.trigger) overframe.push(structuredClone(effect)); renderEffects(); render(); };
+
+// ==================================================================================================
+// THE IMAGE
+// ==================================================================================================
+let artImage = null, zoom = 1, offX = 0, offY = 0; // the picture covers the square; offsets are in final (258) pixels
+function setArt(image) { artImage = image; zoom = 1; offX = offY = 0; $("resetArt").hidden = true; }
+async function useImage(blob) {
+  try { setArt(await createImageBitmap(blob)); setMessage(""); }
+  catch (e) { setMessage("That file isn't an image the browser can open.", "bad"); }
+  render();
+}
+function artRect() {
+  if ($("stretch").checked) return [0, 0, ART_SIZE, ART_SIZE];
+  const s = Math.max(ART_SIZE / artImage.width, ART_SIZE / artImage.height) * zoom, w = artImage.width * s, h = artImage.height * s;
+  const limit = (v, size) => Math.max(-(size - ART_SIZE) / 2, Math.min((size - ART_SIZE) / 2, v)); // never show an empty border
+  offX = limit(offX, w); offY = limit(offY, h);
+  return [(ART_SIZE - w) / 2 + offX, (ART_SIZE - h) / 2 + offY, w, h];
+}
+let halves = null; // big pictures are halved step by step, a single big reduction looks jagged
+function reduced(targetW, targetH) {
+  if (!halves || halves[0] !== artImage) halves = [artImage];
+  let k = 0;
+  for (;;) {
+    const im = halves[k];
+    if (im.width < targetW * 2 || im.height < targetH * 2) return im;
+    if (!halves[k + 1]) {
+      const c = make("canvas", { width: Math.ceil(im.width / 2), height: Math.ceil(im.height / 2) }), x = c.getContext("2d");
+      x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, c.width, c.height); halves[k + 1] = c;
+    }
+    k++;
+  }
+}
+function artCanvas() {
+  const c = make("canvas", { width: ART_SIZE, height: ART_SIZE }), x = c.getContext("2d"), [l, t, w, h] = artRect();
+  x.imageSmoothingQuality = "high"; x.drawImage(reduced(w, h), l, t, w, h);
+  return c;
+}
+$("file").onchange = e => { if (e.target.files[0]) useImage(e.target.files[0]); e.target.value = ""; };
+$("stretch").onchange = render;
+$("resetArt").onclick = () => { setArt(artImage); render(); };
+document.addEventListener("paste", async e => {
+  const f = [...e.clipboardData.files].find(f => f.type.startsWith("image/"));
+  if (f) { e.preventDefault(); useImage(f); return; }
+  if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== "checkbox") return; // normal text paste
+  const url = e.clipboardData.getData("text").trim();
+  if (!/^https?:\/\//.test(url)) return;
+  e.preventDefault();
+  try { const r = await fetch(url); if (!r.ok) throw new Error(); await useImage(await r.blob()); }
+  catch (err) { setMessage("That site doesn't let this page open the link. Copy the image itself, or click \"Choose image\" and paste the link as the file name.", "bad"); }
+});
+let dragDepth = 0;
+document.addEventListener("dragenter", () => { dragDepth++; $("drop").style.display = "block"; });
+document.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("drop").style.display = "none"; } });
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => {
+  e.preventDefault(); dragDepth = 0; $("drop").style.display = "none";
+  const f = [...e.dataTransfer.files].find(f => f.type.startsWith("image/"));
+  if (f) useImage(f);
+});
+const cv = $("card"), PER_ART = 1.02; // screen pixels for each art pixel in the preview
+let drag = null;
+cv.onpointerdown = e => { if (artImage && !$("stretch").checked) { drag = [e.clientX - offX * PER_ART, e.clientY - offY * PER_ART]; cv.setPointerCapture(e.pointerId); } };
+cv.onpointermove = e => { if (drag) { offX = (e.clientX - drag[0]) / PER_ART; offY = (e.clientY - drag[1]) / PER_ART; $("resetArt").hidden = false; render(); } };
+cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+cv.addEventListener("wheel", e => {
+  if (!artImage || $("stretch").checked) return;
+  e.preventDefault();
+  const before = zoom; zoom = Math.max(1, Math.min(8, zoom * Math.pow(1.08, -Math.sign(e.deltaY))));
+  offX *= zoom / before; offY *= zoom / before; $("resetArt").hidden = false; render();
+}, { passive: false });
+cv.onkeydown = e => {
+  const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (k && artImage) { e.preventDefault(); offX += k[0]; offY += k[1]; $("resetArt").hidden = false; render(); }
+};
+
+// ==================================================================================================
+// CARD PREVIEW (positions from card_visual_only.tscn, drawn at 2x)
+// ==================================================================================================
+async function loadAssets() {
+  const design = "_resources/card_design/", load = async (key, path) => { try { assets[key] = await createImageBitmap(await (await handleAt(path)).getFile()); } catch (e) { /* preview only */ } };
+  const font = async (family, path) => { try { const f = new FontFace(family, await (await (await handleAt(path)).getFile()).arrayBuffer()); await f.load(); document.fonts.add(f); } catch (e) { /* preview only */ } };
+  await Promise.all([
+    ...["texture_yellow", "texture_orange", "texture_blue", "texture_white", "texture_black", "texture_link", "texture_gray", "texture_green", "texture_pink", "frame_monster", "frame_monster_white", "frame_spelltrap", "star_level", "star_level_xyz"].map(n => load(n, design + n + ".png")),
+    ...[...ATTRIBUTES, "spell", "trap"].map(a => load("attr_" + a, "_resources/_attributes/" + a + ".png")),
+    font("CardName", "_resources/fonts/Yu-Gi-Oh! Matrix Regular Small Caps 2.ttf"), font("CardStats", "_resources/fonts/kaiu.ttf"),
+  ]);
+  render();
+}
+function drawCard(card) {
+  const x = cv.getContext("2d"), S = 2, m = isMonster(), white = !m || card.count_as === "link" || card.count_as === "xyz";
+  const sprite = (key, cx, cy, scale) => { const im = typeof key === "string" ? assets[key] : key; if (im) x.drawImage(im, (cx - im.width * scale / 2) * S, (cy - im.height * scale / 2) * S, im.width * scale * S, im.height * scale * S); };
+  x.clearRect(0, 0, 658, 960); x.fillStyle = "#3a3d45"; x.fillRect(0, 0, 658, 960); x.imageSmoothingQuality = "high";
+  const special = { synchro: "white", link: "link", xyz: "black", ritual: "blue" }[card.count_as];
+  sprite("texture_" + (card.attribute === "trap" ? "pink" : !m ? (card.type === "ritual" ? "blue" : "green") : special || (card.effect.length ? "orange" : "yellow")), 165, 240, 1);
+  if (artImage) sprite(artCanvas(), 164, 240, 1.02);
+  else { x.fillStyle = "#16181c"; x.fillRect(33 * S, 109 * S, 263 * S, 263 * S); x.fillStyle = "#c3c8d2"; x.font = "28px system-ui, sans-serif"; x.textAlign = "center"; x.fillText("Ctrl+V to paste the image", 164 * S, 244 * S); x.textAlign = "left"; }
+  sprite("frame_" + (!m ? "spelltrap" : white ? "monster_white" : "monster"), 165, 240, 1.01);
+  sprite("attr_" + card.attribute, 280, 43, 0.71);
+  x.fillStyle = white ? "#fff" : "#000";
+  x.save(); x.font = 44 * S + "px CardName, serif"; x.translate(33 * S, 59 * S);
+  x.scale(Math.min(1, 225 * S / Math.max(1, x.measureText(card.card_name).width)), 1.05); x.fillText(card.card_name, 0, 0); x.restore();
+  x.textAlign = "right";
+  if (m) {
+    const n = Math.min(12, card.level || 0), step = n > 11 ? 23 : 25, start = n > 11 ? 2 : 0, xyz = card.count_as === "xyz";
+    for (let i = 0; i < n; i++) sprite(xyz ? "star_level_xyz" : "star_level", 165 + start + (xyz && n < 12 ? -1 : 1) * (125 - i * step), 84, 1);
+    x.font = 26 * S + "px CardStats, serif";
+    x.fillText(card.atk ?? "", 296 * S, 421 * S); x.fillText(card.def ?? "", 296 * S, 448 * S);
+  } else { x.fillStyle = "#000"; x.font = 28 * S + "px CardName, serif"; x.fillText((card.type !== card.attribute ? card.type + " " : "") + card.attribute + " card", 301 * S, 95 * S); }
+  x.textAlign = "left";
+}
+
+// ==================================================================================================
+// SAVING
+// ==================================================================================================
+async function writeFile(handle, data) { const w = await handle.createWritable(); try { await w.write(data); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; } }
+
+async function save() {
+  let id = "", png = null, pngIsNew = false;
+  const shown = nextId();
+  try {
+    await refreshList(); await refreshList(true); // the file as it is right now, not as it was when the form was filled
+    if (!list) throw new Error(listError);
+    const card = currentCard();
+    if (problems(card).some(p => p[1])) return;
+    id = nextId();
+    const src = list.src, out = insertCard(src, list, entryText(id, card));
+
+    // the image goes first: a card without its image breaks the game, an image without its card doesn't
+    const dir = await (await root.getDirectoryHandle("_resources")).getDirectoryHandle("_card_artwork");
+    const exists = await dir.getFileHandle(id + ".png").then(() => true, () => false);
+    if (exists && !confirm("_card_artwork already has a " + id + ".png, but no card uses that ID yet. Replace it?")) return setMessage("Nothing was saved.");
+    const blob = await new Promise(ok => artCanvas().toBlob(ok, "image/png"));
+    png = await dir.getFileHandle(id + ".png", { create: true }); pngIsNew = !exists;
+    await writeFile(png, blob);
+
+    if (await decode(await listFile.getFile()) !== src) throw new Error("card_list.gd changed at this very moment. Click the button again");
+    await writeFile(listFile, out);
+    png = null; // from here on the card needs its image
+    if (await decode(await listFile.getFile()) !== out) throw new Error("card_list.gd doesn't have what was written. Check it in GitHub Desktop");
+    $("log").append(make("li", { textContent: id + " " + card.card_name }));
+    reset();
+    setMessage("Added " + id + " " + card.card_name + "." + (shown && shown !== id ? " The file had changed, so it got " + id + " instead of " + shown + "." : ""), "good");
+  } catch (e) {
+    if (png && pngIsNew) { const dir = await (await root.getDirectoryHandle("_resources")).getDirectoryHandle("_card_artwork"); await dir.removeEntry(id + ".png").catch(() => {}); }
+    setMessage("The card wasn't added: " + e.message + ".", "bad");
+  }
+}
+$("add").onclick = async () => { if (saving) return; saving = true; setMessage(""); render(); try { await save(); } finally { saving = false; await refreshList(true); } };
+
+start();
+</script>
+</body>
+</html>

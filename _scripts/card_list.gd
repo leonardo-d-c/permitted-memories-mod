@@ -25308,5 +25308,23 @@ const card_list = {
 		01980
 	],
 	"passcode": "80696379"
+  },
+  "01982": {
+	"card_name": "Number 62: Galaxy-Eyes Prime Photon Dragon",
+	"attribute": "dark",
+	"level": 8,
+	"atk": 4000,
+	"def": 3000,
+	"type": "dragon",
+	"count_as": "xyz",
+	"effect": [
+		"on_summon",
+		"set_atk_0"
+	],
+	"overframe_effect": [
+		["on_summon", "set_atk_0"],
+		["on_summon", "keyword_power_up", "galaxy-eyes", 300]
+	],
+	"passcode": "31801517"
   }
 }

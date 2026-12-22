@@ -137,6 +137,8 @@ func validate_session():
 		s.options_rarity.append(get_rarity(card_id))
 	for opponent in s.opponents:
 		opponent.deck = clean_card_list(opponent.get("deck", []))
+		if typeof(opponent.get("deck_of")) != TYPE_DICTIONARY: #drafts saved before NPCs could use Mega Rares
+			opponent["deck_of"] = {}
 		opponent.intelligence = float(opponent.get("intelligence", 0.5))
 
 	#Fix the state if something is off
@@ -152,7 +154,8 @@ func validate_session():
 			for opponent in s.opponents:
 				if opponent.deck.size() != deck_size():
 					push_warning("DraftMode: " + String(opponent.get("name", "?")) + " had an invalid deck, drafting a new one")
-					opponent.deck = draft_npc_deck(float(opponent.intelligence))
+					opponent.deck_of = {}
+					opponent.deck = draft_npc_deck(float(opponent.intelligence), opponent.deck_of)
 			if s.opponent_index >= s.opponents.size():
 				s.state = "won"
 		"won":
@@ -446,45 +449,55 @@ func generate_opponents():
 		var intelligence = smart_min
 		if amount > 1:
 			intelligence = lerp(smart_min, smart_max, float(i) / float(amount - 1))
+		var deck_of : Dictionary = {}
+		var deck : Array = draft_npc_deck(intelligence, deck_of)
 		s.opponents.append({
 			"name" : npc_name,
 			"intelligence" : intelligence,
-			"deck" : draft_npc_deck(intelligence),
+			"deck" : deck,
+			"deck_of" : deck_of, #which cards of the deck are Mega Rares (overframes), {ID: copies}
 		})
 
 #Builds a deck exactly like the player does: 'deck_size' rounds of 'cards_per_selection' options,
 #with the same rarities and copy limits, keeping 1 card per round.
-func draft_npc_deck(intelligence : float) -> Array:
+#The Mega Rares it picks are counted in 'deck_of', {ID: copies}.
+func draft_npc_deck(intelligence : float, deck_of : Dictionary) -> Array:
 	var deck : Array = []
 	var weights : Dictionary = config().get("npc_weights", DraftConfig.NPC_WEIGHTS)
 	var safety = deck_size() * 3
 	while deck.size() < deck_size() and safety > 0:
 		safety -= 1
-		var options : Array = generate_selection(deck)[0]
+		var selection : Array = generate_selection(deck)
+		var options : Array = selection[0]
+		var rarities : Array = selection[1]
 		if options.size() == 0:
 			push_error("DraftMode: an NPC couldn't get any options to draft")
 			break
-		deck.append(npc_choose(options, deck, intelligence, weights))
+		var choice : int = npc_choose(options, rarities, deck, intelligence, weights)
+		deck.append(options[choice])
+		if rarities[choice] == Overframes.RARITY:
+			deck_of[options[choice]] = int(deck_of.get(options[choice], 0)) + 1
 	if deck.size() != deck_size():
 		push_error("DraftMode: an NPC deck ended with " + String(deck.size()) + " cards")
 	return deck
 
-func npc_choose(options : Array, deck : Array, intelligence : float, weights : Dictionary) -> String:
+#Returns the index of the option the NPC keeps
+func npc_choose(options : Array, rarities : Array, deck : Array, intelligence : float, weights : Dictionary) -> int:
 	#Less intelligent NPCs often just pick something at random
 	if rng.randf() > intelligence:
-		return options[rng.randi() % options.size()]
+		return rng.randi() % options.size()
 
-	var best_id : String = options[0]
+	var best_option : int = 0
 	var best_rating = -INF
-	for card_id in options:
-		var rating = rate_card_for_npc(card_id, deck, weights)
+	for i in range(options.size()):
+		var rating = rate_card_for_npc(options[i], deck, weights, rarities[i] == Overframes.RARITY)
 		if rating > best_rating:
 			best_rating = rating
-			best_id = card_id
-	return best_id
+			best_option = i
+	return best_option
 
 #How much an NPC wants a card, given what it already drafted
-func rate_card_for_npc(card_id : String, deck : Array, weights : Dictionary) -> float:
+func rate_card_for_npc(card_id : String, deck : Array, weights : Dictionary, is_overframe : bool = false) -> float:
 	var card : Dictionary = CardList.card_list[card_id]
 	var monsters_in_deck = 0
 	for other_id in deck:
@@ -497,7 +510,10 @@ func rate_card_for_npc(card_id : String, deck : Array, weights : Dictionary) -> 
 	var rating : float = 0.0
 
 	if is_monster(card_id):
-		rating = max(float(card.atk), float(card.def) * 0.8) * float(weights.get("stat_value", 1.0))
+		var stat : float = max(float(card.atk), float(card.def) * 0.8)
+		if is_overframe and card.atk == 0:
+			stat = max(stat, expected_overframe_atk(card_id))
+		rating = stat * float(weights.get("stat_value", 1.0))
 		if card.effect.size() > 0:
 			rating += float(weights.get("effect_bonus", 0))
 		rating += fusion_rating(card_id, deck, weights)
@@ -515,6 +531,15 @@ func rate_card_for_npc(card_id : String, deck : Array, weights : Dictionary) -> 
 	var noise = float(weights.get("random_noise", 0))
 	rating += rng.randf_range(-noise, noise)
 	return rating
+
+#Overframes printed with 0 ATK get it from their effect when summoned: roughly how much, in a normal duel
+func expected_overframe_atk(card_id : String) -> float:
+	var expected : float = 0.0
+	for effect in CardList.get_triggered_effects(card_id, true, ["on_summon"]):
+		match effect[1]:
+			"wicked_avatar": expected += 3000.0 #always above the strongest monster on the field
+			"graveyard_power_up": expected += 10.0 * float(effect[2]) #about 10 cards drawn by then
+	return expected
 
 #Bonus for the fusions this monster can make with the monsters already drafted
 func fusion_rating(card_id : String, deck : Array, weights : Dictionary) -> float:
@@ -599,6 +624,10 @@ func get_player_duel_deck_entries() -> Array:
 
 func get_opponent_duel_deck() -> Array:
 	return get_current_opponent().get("deck", []).duplicate()
+
+#Which cards of the opponent's deck are Mega Rares (overframes), {ID: copies}
+func get_opponent_duel_deck_of() -> Dictionary:
+	return get_current_opponent().get("deck_of", {}).duplicate()
 
 #The player's deck for this duel (some card effects count cards in the deck)
 func get_player_deck_in_use() -> Array:

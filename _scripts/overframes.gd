@@ -11,14 +11,15 @@ extends Node
 #for Blue-Eyes White Dragon) and open the project in Godot once so it gets imported. The render is a
 #TRANSPARENT PNG the size of the whole card, 329:480, ideally 658x960: the monster placed where it
 #should be, no background (tools/overframe_art_template.png shows the card under it).
-#That's all: the card becomes a Mega Rare drop for every NPC that has it in its lists (npc_decks.gd),
-#shows up in their Free Duel card list, and can be offered in Draft Mode.
+#That's all: the card can be offered in Draft Mode. Add it to the "MR" list of an NPC (npc_decks.gd) and that
+#NPC drops it, plays it and shows it in its Free Duel card list.
 #
 #Overframes are owned and put in decks exactly like alternates (see alt_cards.gd, variant "of"):
 #	PlayerData.player_of_trunk : {card_id : copies} -> 0 to 3 each, separate from the normal copies
 #	PlayerData.player_deck_of  : {card_id : copies} -> how many copies in 'player_deck' are overframes
 #	deck builder / reward key "ID_of", duel flag this_card_flags.of_id
-#They are never sold in the shop, never rainbow, and NPCs never put them in their decks.
+#They are never sold in the shop and never rainbow. NPCs play the ones in their "MR" list to match the
+#Mega Rares in the player's deck (see add_mega_rares() in npc_decks.gd).
 #
 #The overlays are made by tools/make_overframe_frames.py from the normal frame and type textures.
 
@@ -28,8 +29,8 @@ const OVERLAY_FOLDER : String = "res://_resources/card_design/overframe/"
 
 #When the third duel reward lands on an Ultra Rare, it has this chance of becoming one of the NPC's
 #Mega Rares instead (only if the NPC has an "MR" list, see npc_decks.gd). E.g. on S+ (always UR):
-#2/3 UR, 1/3 MR.
-const MR_PER_UR : float = 1.0 / 3.0
+#90% UR, 10% MR.
+const MR_PER_UR : float = 1.0 / 10.0
 
 #FOR TESTING: beating TEST_DUELIST always gives TEST_CARD's overframe as the first reward (if it has one).
 #Leave TEST_DUELIST as "" to turn it off.
@@ -84,7 +85,7 @@ func get_artwork(card_id : String) -> Texture:
 # Mega Rare drops
 #---------------------------------------------------------------------------------------------------
 #An NPC's Mega Rares: its optional "MR" list in npc_decks.gd (only cards that have an overframe).
-#That list is only for drops: NPC decks are built from UR/SR/R/C, so NPCs never play these.
+#Used for its drops and for the ones it plays (add_mega_rares() in npc_decks.gd).
 func npc_mr_pool(npc_lists : Dictionary) -> Array:
 	var pool : Array = []
 	for raw_id in npc_lists.get(RARITY, []):

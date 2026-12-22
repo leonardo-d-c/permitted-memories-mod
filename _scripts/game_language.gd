@@ -1194,6 +1194,10 @@ var injection_fairy = {
 	"en" : "At the cost of 2000 Life Points, it gains 3000 ATK points during this battle.",
 	"pt" : "Ao custo de 2000 Pontos de Vida, ele ganha 3000 pontos de ATK durante essa batalha."
 }
+var on_attack_halve_atk = {
+	"en" : "It cuts the ATK of the attacked Monster in half before damage.",
+	"pt" : "Ele corta pela metade o ATK do Monstro atacado antes do dano."
+}
 var rocket_warrior = {
 	"en" : "It causes the opponent's Monster to lose 500 ATK points.",
 	"pt" : "Ele faz o Monstro do oponente perder 500 pontos de ATK."
@@ -1480,6 +1484,10 @@ var gandora = {
 var set_atk_0 = {
 	"en" : "It sets the ATK of a random monster on your opponent's side of the Field to 0.",
 	"pt" : "Ele define o ATK de um monstro aleatório no lado do campo do seu oponente como 0."
+}
+var halve_atk = {
+	"en" : "It cuts the ATK of a random monster on your opponent's side of the Field in half.",
+	"pt" : "Ele corta pela metade o ATK de um monstro aleatório no lado do campo do seu oponente."
 }
 var steal_half_atk = {
 	"en" : "It steals half the ATK from a random monster on your opponent's side of the Field.",

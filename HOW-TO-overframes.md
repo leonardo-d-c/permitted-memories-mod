@@ -6,9 +6,10 @@
 3. Open the project in Godot once so the image gets imported. Revert the `project.godot` input line if the editor rewrites it. Set the image's import to Lossy 0.9, the same as the other card art.
 
 That's all. From then on, the card:
-- is a **Mega Rare (MR)** drop from every NPC that lists it, at any rarity. It can only be the 3rd reward, with 1/3 of that reward's UR chance (S+ = 75% UR / 25% MR).
+- can be a **Mega Rare (MR)** drop: add its ID to an NPC's `"MR"` list in `_scripts/npc_decks.gd`. It can only be the 3rd reward: when that reward lands on a UR, it has a 1/10 chance to be an MR instead (S+ = 90% UR / 10% MR).
+- is played by the NPCs that have it in their `"MR"` list. They match the number of MRs in the player's deck, up to 5 (`add_mega_rares()` in `npc_decks.gd`).
 - shows up in that NPC's Free Duel card list in an MR row.
-- can be offered in Draft Mode as an MR pick (weight 1, next to UR's 3, set in `draft_config.gd`).
+- can be offered in Draft Mode as an MR pick (0.5% per card, next to UR's 3%, set in `draft_config.gd`), for the player and for the NPCs.
 - is added 3 times by the debug "add all cards" button.
 - gets the rainbow fractal foil automatically.
 
@@ -16,7 +17,7 @@ That's all. From then on, the card:
 The 8 overlays (normal, effect, ritual, fusion, synchro, xyz, link, token) hold only the text box and the ATK/DEF box, half see-through. They are in `_resources/card_design/overframe/`. They are built from the normal frame and the type textures by `tools/make_overframe_frames.py`, which needs Pillow. Re-run it if you change a frame or texture. The golden name is a shader in `_scripts/overframes.gd` (`GOLD_SHADER_CODE`). It is used on every card type. `overframe_art_template.png` in `tools/` is a 658×960 guide to where the boxes sit.
 
 ## Settings (`_scripts/overframes.gd`)
-- `MR_PER_UR`: MR chance as a fraction of the UR chance (1/3).
+- `MR_PER_UR`: chance of a UR 3rd reward becoming an MR (1/10).
 - `TEST_DUELIST` / `TEST_CARD`: beating that duelist always gives that card's overframe as the 1st reward (off by default).
 - `WINDOW_ART_TINT`: how much the normal art in the window is dimmed behind the render.
 - Foil: `strength`, `period` and `sweep_time` at the top of the foil shader set how strong it is and how often it shines (every 4 s).

@@ -160,6 +160,14 @@ func sanitize_deck_alt():
 		else:
 			PlayerData.player_deck_alt = fixed
 
+#How many overframes (Mega Rares) the player's deck has, all cards together
+func count_overframes_in_deck() -> int:
+	sanitize_deck_alt()
+	var total : int = 0
+	for card_id in PlayerData.player_deck_of.keys():
+		total += int(PlayerData.player_deck_of[card_id])
+	return total
+
 #The variant of each copy of 'card_id' in the deck, in order: overframes first, then alternates, then normal
 func deck_copy_variants(variants_left : Dictionary, card_id : String) -> String:
 	for variant in VARIANTS:

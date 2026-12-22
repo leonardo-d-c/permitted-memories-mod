@@ -32,10 +32,10 @@ const MAX_COPIES_PER_CARD : int = 3
 #they are used as weights. A rarity with no cards left to offer has its chance shared among the others.
 const RARITY_WEIGHTS : Dictionary = {
 	"C"  : 25,
-	"R"  : 60,
+	"R"  : 59.5,
 	"SR" : 12,
 	"UR" : 3,
-	"MR" : 1, #Mega Rare = the overframe version of a card (only cards with an overframe, see overframes.gd)
+	"MR" : 0.5, #Mega Rare = the overframe version of a card (only cards with an overframe, see overframes.gd)
 }
 
 #---------------------------------------------------------------------------------------------------

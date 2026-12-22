@@ -277,7 +277,7 @@ func get_card_rewards():
 	var random_card_index_3 = randi()%pool_for_reward_3.size()
 	reward_3 = pool_for_reward_3[random_card_index_3].pad_zeros(5)
 	
-	#MEGA RARE (see overframes.gd): when the third reward lands on an Ultra Rare, it has a 1/3 chance
+	#MEGA RARE (see overframes.gd): when the third reward lands on an Ultra Rare, it has a 1/10 chance
 	#(Overframes.MR_PER_UR) of becoming one of the NPC's Mega Rares ("MR" list in npc_decks.gd) instead
 	var reward_3_is_mega_rare : bool = false
 	var mega_rare_pool : Array = Overframes.npc_mr_pool(npc_card_pool)

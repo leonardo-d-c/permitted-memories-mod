@@ -7,14 +7,17 @@ signal after_try_move_ahead
 var enemy_LP : int
 var enemy_deck : Array = []
 var enemy_hand : Array = [] #stores card IDs
+var enemy_overframes_left : Dictionary = {} #{card ID : copies} of the deck + hand that are overframes (Mega Rares). The first copies played are the overframes
 
 #-------------------------------------------------------------------------------
 func _ready():
 	#Load  Enemy Deck
 	if DraftMode.is_draft_duel(): #Draft Mode opponents use the deck they drafted (see draft_mode.gd)
 		enemy_deck = DraftMode.get_opponent_duel_deck()
+		enemy_overframes_left = DraftMode.get_opponent_duel_deck_of()
 	else:
 		enemy_deck = $npc_decks_gd.get_a_deck(PlayerData.going_to_duel)
+		enemy_overframes_left = $npc_decks_gd.add_mega_rares(enemy_deck, PlayerData.going_to_duel)
 	enemy_deck.shuffle()
 
 #-------------------------------------------------------------------------------
@@ -127,7 +130,7 @@ func enemy_choosing_card_to_play():
 		var fusion_roll = randf()
 		if fusion_roll <= 0.85:
 			var fusion_of_cards = look_for_fusion_in_hand() #returns as an Empty array if it fails, or [card_a, card_b, fusion_atk]
-			if fusion_of_cards.size() != 0 and fusion_of_cards[2] >= CardList.card_list[get_strongest_monster_in_hand()].atk:
+			if fusion_of_cards.size() != 0 and fusion_of_cards[2] >= get_hand_stat(get_strongest_monster_in_hand()):
 				final_card_to_play = ["monster", fusion_of_cards[0], fusion_of_cards[1]]
 		
 		#Catch the result of choosing a Monster. If a card was already chosen, skip all other checks bellow
@@ -138,6 +141,7 @@ func enemy_choosing_card_to_play():
 	elif player_has_more_monsters_than_com == true:
 		#Look for monsters with effects that have the potential to turn the game
 		for card_id in enemy_hand:
+			var is_overframe : bool = is_com_overframe(card_id)
 			if not CardList.card_list[card_id].attribute in ["spell", "trap"]:
 				if player_monster_list.size() >= 1 and CardList.card_list[card_id].card_name in ["The Wicked Avatar", "The Unstoppable Exodia Incarnate", "Horakhty, the Creator of Light", "Yubel"]:
 					final_card_to_play = ["monster", card_id]
@@ -145,22 +149,22 @@ func enemy_choosing_card_to_play():
 				elif player_monster_list.size() >= 2 and CardList.card_list[card_id].card_name in ["Gandora the Dragon of Destruction", "The Wicked Avatar", "The Wicked Eraser", "The Unstoppable Exodia Incarnate", "Horakhty, the Creator of Light", "Destiny HERO - Dreadmaster", "Yubel"]: #Monsters with 0 attack but specific effects that would be skipped
 					final_card_to_play = ["monster", card_id]
 					break
-				elif ((CardList.has_effect(card_id, null, 2, ["steal_half_atk", "set_atk_0", "exodia_incarnate", "atk_on_field_down", "summon_friend"], "on_summon")) if CardList.has_multiple_effects(card_id, null) else (CardList.card_list[card_id].effect.size() > 2 and CardList.card_list[card_id].effect[0] == "on_summon" and CardList.card_list[card_id].effect[2] in ["steal_half_atk", "set_atk_0", "exodia_incarnate", "atk_on_field_down", "summon_friend"])): #on_summon, destroy_card, random_monster
+				elif ((CardList.has_effect(card_id, is_overframe, 2, ["steal_half_atk", "set_atk_0", "exodia_incarnate", "atk_on_field_down", "summon_friend"], "on_summon")) if CardList.has_multiple_effects(card_id, is_overframe) else (CardList.card_list[card_id].effect.size() > 2 and CardList.card_list[card_id].effect[0] == "on_summon" and CardList.card_list[card_id].effect[2] in ["steal_half_atk", "set_atk_0", "exodia_incarnate", "atk_on_field_down", "summon_friend"])): #on_summon, destroy_card, random_monster
 					final_card_to_play = ["monster", card_id]
 					break
-				elif player_monster_list.size() >= 1 and CardList.get_triggered_effects(card_id, null, ["on_death"]).size() > 0 and CardList.card_list[get_strongest_monster_in_hand()].atk <= int(player_monster_list[0].get_node("card_design/monster_features/atk_def/atk").text): #COM would lose the fight anyway, so make the player pay for it
+				elif player_monster_list.size() >= 1 and CardList.get_triggered_effects(card_id, is_overframe, ["on_death"]).size() > 0 and get_hand_stat(get_strongest_monster_in_hand()) <= int(player_monster_list[0].get_node("card_design/monster_features/atk_def/atk").text): #COM would lose the fight anyway, so make the player pay for it
 					final_card_to_play = ["monster", card_id]
 					break
-				elif ((CardList.has_effect(card_id, null, 1, ["mutual_banish"])) if CardList.has_multiple_effects(card_id, null) else (CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] == "mutual_banish")): #on_attack, mutual_banish
+				elif ((CardList.has_effect(card_id, is_overframe, 1, ["mutual_banish"])) if CardList.has_multiple_effects(card_id, is_overframe) else (CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] == "mutual_banish")): #on_attack, mutual_banish
 					final_card_to_play = ["monster", card_id]
 					break
-				elif ((CardList.has_effect(card_id, null, 1, ["copy_atk"])) if CardList.has_multiple_effects(card_id, null) else (CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] == "copy_atk")):
+				elif ((CardList.has_effect(card_id, is_overframe, 1, ["copy_atk"])) if CardList.has_multiple_effects(card_id, is_overframe) else (CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] == "copy_atk")):
 					final_card_to_play = ["monster", card_id]
 					break
-				elif ((CardList.has_effect(card_id, null, 1, ["graveyard_power_up"])) if CardList.has_multiple_effects(card_id, null) else (CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] == "graveyard_power_up")) and enemy_deck.size() <= 35:
+				elif ((CardList.has_effect(card_id, is_overframe, 1, ["graveyard_power_up"])) if CardList.has_multiple_effects(card_id, is_overframe) else (CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] == "graveyard_power_up")) and enemy_deck.size() <= 35:
 					final_card_to_play = ["monster", card_id]
 					break
-				elif ((CardList.has_effect(card_id, null, 1, ["can_direct", "toon"])) if CardList.has_multiple_effects(card_id, null) else (CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] in ["can_direct", "toon"])) and CardList.card_list[card_id].atk >= int(get_node("../../user_interface/top_info_box/player_info/lifepoints").text):
+				elif ((CardList.has_effect(card_id, is_overframe, 1, ["can_direct", "toon"])) if CardList.has_multiple_effects(card_id, is_overframe) else (CardList.card_list[card_id].effect.size() > 1 and CardList.card_list[card_id].effect[1] in ["can_direct", "toon"])) and CardList.card_list[card_id].atk >= int(get_node("../../user_interface/top_info_box/player_info/lifepoints").text):
 					final_card_to_play = ["monster", card_id]
 					break
 		#Catch the result of choosing a Monster. If a card was already chosen, skip all other checks bellow
@@ -171,7 +175,7 @@ func enemy_choosing_card_to_play():
 		#Look for the strongest monster it could play, either a single card from the hand or a Fusion stronger than anything it has
 		final_card_to_play = ["monster", get_strongest_monster_in_hand()]
 		var fusion_of_cards = look_for_fusion_in_hand() #returns as an Empty array if it fails, or [card_a, card_b, fusion_atk] or [card_monster, card_spell, [stats_up, value]]
-		if fusion_of_cards.size() != 0 and fusion_of_cards[2] >= CardList.card_list[get_strongest_monster_in_hand()].atk:
+		if fusion_of_cards.size() != 0 and fusion_of_cards[2] >= get_hand_stat(get_strongest_monster_in_hand()):
 			final_card_to_play = ["monster", fusion_of_cards[0], fusion_of_cards[1]]
 		
 		#Look for defensive spells or traps: Raigeki, Mirror Force, or even tokens, etc
@@ -209,7 +213,7 @@ func enemy_choosing_card_to_play():
 		#As the last resort, try to play the monster with the highest Def on it's hand
 		var com_actual_atk : int
 		if final_card_to_play.size() == 2:
-			com_actual_atk = CardList.card_list[final_card_to_play[1]].atk
+			com_actual_atk = get_hand_stat(final_card_to_play[1])
 		elif final_card_to_play.size() > 2: #fusion
 			com_actual_atk = fusion_of_cards[2]
 		
@@ -217,7 +221,7 @@ func enemy_choosing_card_to_play():
 		if player_monster_list.size() > 0:
 			player_highest_atk_on_field = int(player_monster_list[0].get_node("card_design/monster_features/atk_def/atk").text)
 		if com_actual_atk < player_highest_atk_on_field:
-			if CardList.card_list[get_strongest_monster_in_hand("def")].def > com_actual_atk:
+			if get_hand_stat(get_strongest_monster_in_hand("def"), "def") > com_actual_atk:
 				#Even the strongest monster COM can play isn't a match for Player's, so look for highest def in hand
 				final_card_to_play = ["monster", get_strongest_monster_in_hand("def")]
 		#Catch the result of choosing a Monster. If a card was already chosen, skip all other checks bellow
@@ -255,13 +259,54 @@ func get_field_monsters_array(which_player : String):
 	
 	return final_monsters_array
 
+#Will the next copy of this card COM plays be an overframe (Mega Rare)?
+func is_com_overframe(card_id : String) -> bool:
+	return int(enemy_overframes_left.get(card_id, 0)) > 0
+
+#The variant of the card COM is playing from its hand. Call it once per card: it uses up the overframe copy
+func take_hand_variant(card_id : String) -> String:
+	if not is_com_overframe(card_id):
+		return ""
+	enemy_overframes_left[card_id] = int(enemy_overframes_left[card_id]) - 1
+	return AltCards.VARIANT_OF
+
+#ATK or DEF a monster in COM's hand is worth. Normal cards: the printed value. Overframes: what they will have on
+#the field, because some are printed with 0 ATK and get it all from their on_summon effects (Slifer, Deep-Eyes).
+func get_hand_stat(card_id : String, atk_or_def : String = "atk") -> int:
+	var stat : int = int(CardList.card_list[card_id][atk_or_def])
+	if not is_com_overframe(card_id):
+		return stat
+	for effect in CardList.get_triggered_effects(card_id, true, ["on_summon"]):
+		match effect[1]:
+			"wicked_avatar": #strongest monster on the field + 100, same rules as in effects.gd
+				var highest_atk : int = 0
+				for which_player in ["player", "enemy"]:
+					for monster in get_field_monsters_array(which_player):
+						if monster.this_card_flags.is_facedown == false and monster.this_card_flags.ignore_effects == false:
+							highest_atk = int(max(highest_atk, int(monster.get_node("card_design/monster_features/atk_def/atk").text)))
+				stat += highest_atk + 100
+			"graveyard_power_up":
+				stat += (40 - enemy_deck.size()) * int(effect[2])
+			"self_power_up": #a number is given for each other monster of its type on COM's side
+				if typeof(effect[2]) in [TYPE_INT, TYPE_REAL]:
+					for monster in get_field_monsters_array("enemy"):
+						if monster.this_card_flags.is_facedown == false and CardList.card_list[monster.this_card_id].type == CardList.card_list[card_id].type:
+							stat += int(effect[2])
+			"keyword_power_up": #the card itself is still in the hand here, but not when the effect counts
+				var keyword : String = String(effect[2])
+				var keyword_cards : int = get_node("../effects").count_keyword_cards("enemy", keyword)
+				if keyword.to_lower() in CardList.card_list[card_id].card_name.to_lower():
+					keyword_cards -= 1
+				stat += int(effect[3]) * keyword_cards
+	return stat
+
 func get_strongest_monster_in_hand(atk_or_def = "atk"):
 	var strongest_monster_id : String = ""
 	var strongest_attack : int = 0
 	for i in range(enemy_hand.size()):
-		if !(CardList.card_list[enemy_hand[i]].attribute in ["spell", "trap"]) and CardList.card_list[enemy_hand[i]][atk_or_def] >= strongest_attack: #gotta be a monster
+		if !(CardList.card_list[enemy_hand[i]].attribute in ["spell", "trap"]) and get_hand_stat(enemy_hand[i], atk_or_def) >= strongest_attack: #gotta be a monster
 			strongest_monster_id = enemy_hand[i]
-			strongest_attack = CardList.card_list[strongest_monster_id][atk_or_def]
+			strongest_attack = get_hand_stat(strongest_monster_id, atk_or_def)
 	
 	if strongest_monster_id != "":
 		return strongest_monster_id
@@ -331,8 +376,10 @@ func look_for_fusion_in_hand():
 func enemy_play_that_card(card_to_play_array : Array):
 	var kind_of_card : String = card_to_play_array[0] #easy way to say it's a 'monster' or 'spelltrap' for node searching
 	#remove the main card being played from enemy hand
+	var card_variants : Array = ["", ""] #overframe variant of card_to_play_array [1] and [2]
 	if enemy_hand.has(card_to_play_array[1]):
 		enemy_hand.remove(enemy_hand.find(card_to_play_array[1]))
+		card_variants[0] = take_hand_variant(card_to_play_array[1])
 	else:
 		var error_prevent_pop = enemy_hand.pop_back()
 		print("enemy_play_that_card resorted to a last case scenario and popped ", CardList.card_list[error_prevent_pop].card_name)
@@ -359,6 +406,7 @@ func enemy_play_that_card(card_to_play_array : Array):
 		#Rearrange card_to_play_array (it is ["monster", card_1, {card_2}]
 		var compose = ["monster", weakest_monster_on_com_field.this_card_id, card_to_play_array[1]]
 		card_to_play_array = compose
+		card_variants = [AltCards.node_variant(weakest_monster_on_com_field), card_variants[0]]
 	
 	#Check if a fusion will happen
 	var is_fusion_summon : bool = false
@@ -376,13 +424,25 @@ func enemy_play_that_card(card_to_play_array : Array):
 		
 		if enemy_hand.has(card_to_play_array[2]):
 			enemy_hand.remove(enemy_hand.find(card_to_play_array[2])) #remove the extra card from Enemy Hand
+			if card_variants[1] == "":
+				card_variants[1] = take_hand_variant(card_to_play_array[2])
 	
 	#FUSE IF NEEDED
 	var card_being_played : String = card_to_play_array[1] #by default, just the passed card. Fusion will change this
+	var played_variant : String = card_variants[0]
 	var result_of_fusion = []
 	if is_fusion_summon:
 		result_of_fusion = GAME_LOGIC.fusion_list.check_for_fusion(card_to_play_array[1], card_to_play_array[2])
 		card_being_played = result_of_fusion[0]
+		
+		#Overframes: same rules as the player's fusions (player_logic.gd, call_fusion_logic). An equipped overframe stays
+		#one, and a real fusion made with an overframe is an overframe too if the result has overframe art
+		played_variant = ""
+		for i in range(2):
+			if card_variants[i] == AltCards.VARIANT_OF:
+				var is_real_fusion : bool = typeof(result_of_fusion[1]) == TYPE_BOOL and result_of_fusion[1] == true
+				if card_to_play_array[i + 1] == card_being_played or (is_real_fusion and Overframes.can_be_overframe(card_being_played)):
+					played_variant = AltCards.VARIANT_OF
 		
 		#Add to the history if it's a successfull monster fusion
 		if typeof(result_of_fusion[1]) == TYPE_BOOL and result_of_fusion[1] == true:
@@ -403,6 +463,8 @@ func enemy_play_that_card(card_to_play_array : Array):
 		
 		$fusion_animation/fusion_order_0.rect_position = fusion_start_pos_0
 		$fusion_animation/fusion_order_1.rect_position = fusion_start_pos_1
+		AltCards.set_node_variant($fusion_animation/fusion_order_0, card_to_play_array[1], card_variants[0])
+		AltCards.set_node_variant($fusion_animation/fusion_order_1, card_to_play_array[2], card_variants[1])
 		$fusion_animation/fusion_order_0.update_card_information(card_to_play_array[1])
 		$fusion_animation/fusion_order_1.update_card_information(card_to_play_array[2])
 		$fusion_animation/fusion_order_0.show()
@@ -418,6 +480,7 @@ func enemy_play_that_card(card_to_play_array : Array):
 		$fusion_animation/fusion_order_1.hide()
 		
 		#Do the changes to the resulting card
+		AltCards.set_node_variant(field_node_to_use, card_being_played, played_variant)
 		field_node_to_use.this_card_flags.fusion_type = "fusion"
 		field_node_to_use.this_card_flags.is_facedown = false
 		field_node_to_use.get_node("card_design/card_back").hide()
@@ -445,6 +508,7 @@ func enemy_play_that_card(card_to_play_array : Array):
 	
 	#Update node on the field with the new card's info
 	field_node_to_use.this_card_id = card_being_played
+	AltCards.set_node_variant(field_node_to_use, card_being_played, played_variant)
 	
 	match CardList.card_list[field_node_to_use.this_card_id].attribute:
 		"spell": #Spells are placed face up so they can insta-activate
@@ -460,7 +524,7 @@ func enemy_play_that_card(card_to_play_array : Array):
 					force_facedown = true
 				elif CardList.card_list[field_node_to_use.this_card_id].def > CardList.card_list[field_node_to_use.this_card_id].atk:
 					force_facedown = true
-				elif CardList.card_list[field_node_to_use.this_card_id].effect.size() == 0:
+				elif CardList.get_effects(field_node_to_use.this_card_id, field_node_to_use).size() == 0:
 					force_facedown = true
 				if ((CardList.has_effect(field_node_to_use.this_card_id, field_node_to_use, 0, ["on_summon"])) if CardList.has_multiple_effects(field_node_to_use.this_card_id, field_node_to_use) else (CardList.card_list[field_node_to_use.this_card_id].effect.size() > 0 and CardList.card_list[field_node_to_use.this_card_id].effect[0] in ["on_summon"])):
 					force_facedown = false
@@ -516,7 +580,7 @@ func enemy_play_that_card(card_to_play_array : Array):
 		get_node("../../user_interface/card_info_box/card_text").hide()
 	
 	#If it's not facedown, check if it has an effect to activate
-	if field_node_to_use.this_card_flags.is_facedown == false and CardList.card_list[field_node_to_use.this_card_id].effect.size() > 0:
+	if field_node_to_use.this_card_flags.is_facedown == false and CardList.get_effects(field_node_to_use.this_card_id, field_node_to_use).size() > 0:
 		GAME_LOGIC.effect_activation(field_node_to_use, "on_summon")
 		yield(get_node("../effects"), "effect_fully_executed")
 	
@@ -611,6 +675,9 @@ func enemy_main_phase():
 								stat_of_target -= 500
 							elif ((CardList.has_effect(COM_attacker.this_card_id, COM_attacker, 1, ["injection_fairy"])) if CardList.has_multiple_effects(COM_attacker.this_card_id, COM_attacker) else (CardList.card_list[COM_attacker.this_card_id].effect[1] == "injection_fairy")) and int(get_node("../../user_interface/top_info_box/com_info/lifepoints").text) > 2000:
 								stat_of_target -= 3000
+						#Monsters that halve the ATK of the monster they attack (it still uses its full DEF in defense position)
+						if CardList.has_effect(COM_attacker.this_card_id, COM_attacker, 1, ["halve_atk"], "on_attack") and not target_monster.this_card_flags.is_defense_position and not target_monster.this_card_flags.is_facedown and not target_monster.this_card_flags.ignore_effects:
+							stat_of_target = stat_of_target/2
 						#Monsters with mutual banish will ignore opponent's atk value
 						if ((CardList.has_effect(COM_attacker.this_card_id, COM_attacker, 1, ["mutual_banish"])) if CardList.has_multiple_effects(COM_attacker.this_card_id, COM_attacker) else (CardList.card_list[COM_attacker.this_card_id].effect.size() > 1 and CardList.card_list[COM_attacker.this_card_id].effect[1] == "mutual_banish")):
 							stat_of_target = 0

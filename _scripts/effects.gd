@@ -28,7 +28,7 @@ func call_effect(card_node : Node, type_of_activation : String, only_names : Arr
 	var force_animation_on_special_cases = false
 	if type_of_activation == "on_flip" and CardList.card_list[card_node.this_card_id].effect[0] == "on_flip":
 		force_animation_on_special_cases = true
-	if type_of_activation == "on_attack" and CardList.card_list[card_node.this_card_id].effect[1] in ["mutual_banish", "injection_fairy", "rocket_warrior", "mill", "toon", "lifepoint_cost", "lifepoint_up", "get_power"]:
+	if type_of_activation == "on_attack" and CardList.card_list[card_node.this_card_id].effect[1] in ["mutual_banish", "injection_fairy", "rocket_warrior", "halve_atk", "mill", "toon", "lifepoint_cost", "lifepoint_up", "get_power"]:
 			force_animation_on_special_cases = true
 	if type_of_activation == "on_defend" and CardList.card_list[card_node.this_card_id].effect[1] in ["debuff", "ehero_core"]:
 		force_animation_on_special_cases = true
@@ -174,7 +174,7 @@ func call_multiple_effects(card_node : Node, type_of_activation : String, only_n
 		var effect_name = effect[1] if effect.size() > 1 else null
 		if effect[0] == "on_flip":
 			show_animation = true
-		elif effect[0] == "on_attack" and effect_name in ["mutual_banish", "injection_fairy", "rocket_warrior", "mill", "toon", "lifepoint_cost", "lifepoint_up", "get_power"]:
+		elif effect[0] == "on_attack" and effect_name in ["mutual_banish", "injection_fairy", "rocket_warrior", "halve_atk", "mill", "toon", "lifepoint_cost", "lifepoint_up", "get_power"]:
 			show_animation = true
 		elif effect[0] == "on_defend" and effect_name in ["debuff", "ehero_core"]:
 			show_animation = true
@@ -1698,6 +1698,24 @@ func monster_on_summon(card_node : Node):
 			#print(value_change)
 			return String(0)
 			
+		"halve_atk": #["on_summon", "halve_atk"]: cuts the ATK of a random enemy monster in half, same targets as "set_atk_0"
+			var list_of_targets : Array = []
+			var target_side_of_field = GAME_LOGIC.get_parent().get_node("duel_field/" + caller_and_target[1] + "_side_zones")
+			
+			for i in range(5):
+				var monster_being_checked = target_side_of_field.get_node("monster_" + String(i))
+				if monster_being_checked.is_visible() and monster_being_checked.this_card_flags.is_facedown == false and monster_being_checked.this_card_flags.ignore_effects == false:
+					list_of_targets.append(monster_being_checked)
+			
+			if list_of_targets.size() > 0:
+				randomize()
+				var random_target = list_of_targets[randi()%list_of_targets.size()]
+				var current_atk : int = int(random_target.get_node("card_design/monster_features/atk_def/atk").text)
+				random_target.this_card_flags.atk_up -= current_atk - current_atk/2
+				random_target.update_card_information(random_target.this_card_id)
+			
+			return String(0)
+			
 		"steal_half_atk":
 			#Steals half the attack from a random enemy
 			var list_of_targets : Array = []
@@ -2156,6 +2174,15 @@ func monster_on_attack(card_node : Node):
 				get_attacked_monster.update_card_information(get_attacked_monster.this_card_id)
 			
 			return "rocket warrior"
+		
+		"halve_atk": #["on_attack", "halve_atk"]: cuts the ATK of the attacked monster in half, before the battle damage
+			var get_attacked_monster = GAME_LOGIC.card_ready_to_defend
+			if get_attacked_monster != null and get_attacked_monster.is_visible() and get_attacked_monster.this_card_flags.ignore_effects == false:
+				var current_atk : int = int(get_attacked_monster.get_node("card_design/monster_features/atk_def/atk").text)
+				get_attacked_monster.this_card_flags.atk_up -= current_atk - current_atk/2
+				get_attacked_monster.update_card_information(get_attacked_monster.this_card_id)
+			
+			return "attacked monster atk halved"
 		
 		"mutual_banish":
 			var get_attacked_monster = GAME_LOGIC.card_ready_to_defend

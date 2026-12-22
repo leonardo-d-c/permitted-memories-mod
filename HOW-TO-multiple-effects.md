@@ -40,7 +40,7 @@ Every card keeps its normal `"effect"`, written exactly as today. Add `"overfram
 - **Passive abilities.** piercing, can_direct, toon, cant_die, no_damage, return_damage, multiple_attacker, ignore_spelltrap, anti_flip and the rest apply if any entry has them.
 - **Battle timing stays the same.** For example, the pre-battle on_attack step skips piercing, toon and change_position, and change_position still resolves after the battle.
 - **Card leaves the field.** If an entry takes the card off the field or turns it into another card, the entries after it don't resolve.
-- **AI.** NPC decks never have overframes, so the AI reads only normal effects. It does see all of an overframe's effects when it is attacking or defending against one.
+- **AI.** NPCs play the overframes in their `"MR"` list, with every effect of the overframe. They also see all of an overframe's effects when attacking or defending against one.
 
 ## Text and look
 

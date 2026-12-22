@@ -22,7 +22,10 @@
 - New overframe (full-art) card versions with a new Mega Rare (MR) rarity.
 - Overframe design: full-card render over the normal frame, half see-through text boxes, golden name and a rainbow fractal foil.
 - Optional per-NPC MR drop lists, plus MR picks in Draft Mode.
-- NPCs never play MR cards even if they are in their drop list.
+- NPCs match the MRs in your deck: for each one (up to 5) they play one from their own MR list, or an extra UR if they have none left. Proxy and Dexterities always play all of theirs.
+- MRs you own count towards the NPC difficulty.
+- Draft Mode enemies play the MRs they draft as real MRs.
+- MR odds: 1/10 of a UR 3rd reward, and 0.5% per card in Draft Mode.
 - Render placer tool for making overframe art.
 - Overframe and alternate cards keep their look after failed fusions, being played on top of another card, equips, and being returned to the hand.
 - A fusion made with an overframe comes out as an overframe if the result has overframe art.
@@ -32,6 +35,10 @@
 - Overframe cards can have exclusive effects, through `overframe_effect`.
 - New keyword power-up effect: on summon, +ATK/DEF for each card with a chosen keyword in its name in your remaining deck and hand.
 - New spell and trap card mechanics
+
+## New: halve_atk on summon and on attack
+["on_summon", "halve_atk"]: cuts the ATK of a random face-up enemy monster in half.
+["on_attack", "halve_atk"]: cuts the ATK of the attacked monster in half, before damage.
 
 ## New: on_death effects
 They trigger only when the monster is destroyed in battle, never by card effects.

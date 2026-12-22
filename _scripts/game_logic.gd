@@ -813,9 +813,9 @@ func do_direct_attack(attacking_card):
 	if ((CardList.has_effect(attacking_card.this_card_id, attacking_card, 1, ["multiple_attacker"])) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 1 and CardList.card_list[attacking_card.this_card_id].effect[1] == "multiple_attacker")) and attacking_card.this_card_flags.multiple_attacks == 0:
 		attacking_card.get_node("card_design/darken_card").hide()
 	
-	#Check for on_attack effects right before battle starts
-	if ((CardList.get_triggered_effects(attacking_card.this_card_id, attacking_card, ["on_attack"], [], ["piercing"]).size() > 0) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 0 and CardList.card_list[attacking_card.this_card_id].effect[0] == "on_attack" and CardList.card_list[attacking_card.this_card_id].effect[1] != "piercing")):
-		effect_activation(attacking_card, "on_attack", [], ["piercing"])
+	#Check for on_attack effects right before battle starts ("halve_atk" needs an attacked monster)
+	if ((CardList.get_triggered_effects(attacking_card.this_card_id, attacking_card, ["on_attack"], [], ["piercing", "halve_atk"]).size() > 0) if CardList.has_multiple_effects(attacking_card.this_card_id, attacking_card) else (CardList.card_list[attacking_card.this_card_id].effect.size() > 0 and CardList.card_list[attacking_card.this_card_id].effect[0] == "on_attack" and not CardList.card_list[attacking_card.this_card_id].effect[1] in ["piercing", "halve_atk"])):
+		effect_activation(attacking_card, "on_attack", [], ["piercing", "halve_atk"])
 		yield($effects, "effect_fully_executed")
 		$battle_visuals/battle_timer_node.start(0.3); yield($battle_visuals/battle_timer_node, "timeout")
 	#Check for Ritual Monsters Attack effects

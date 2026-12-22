@@ -1,8 +1,9 @@
 extends Node
 
 #Each NPC: "UR", "SR", "R", "C" = cards it builds its decks from and drops.
-#Optional "MR" : ["01976", ...] = Mega Rares it can drop (overframes, see overframes.gd). Drops only:
-#NPCs never play them. A third reward that lands on UR has a 1/3 chance to become one of these.
+#Optional "MR" : ["01976", ...] = Mega Rares (overframes, see overframes.gd) it can drop and play.
+#Drops: a third reward that lands on UR has a 1/10 chance to become one of these.
+#Decks: an NPC plays as many of them as the player has Mega Rares in their deck, see add_mega_rares() below.
 var list_of_decks = {
 	"shadi" : {
 		"UR" : ["00317", "00415", "01121", "00320", "00117", "00401", "00430"],
@@ -339,7 +340,8 @@ var list_of_decks = {
 #Function to generate a deck using the lists above
 func get_a_deck(npc_name):
 	var final_built_deck = [] 
-	var player_card_count = PlayerData.player_trunk.size() 
+	#Different cards the player owns. The Mega Rares have their own trunk, but they count too
+	var player_card_count = PlayerData.player_trunk.size() + PlayerData.player_of_trunk.size()
 	
 	#Responsive difficulty of the game
 	var rarity_counter : Dictionary
@@ -383,3 +385,32 @@ func get_a_deck(npc_name):
 			final_built_deck.append(list_of_decks[npc_name][rarity][random_index].pad_zeros(5))
 	
 	return final_built_deck.duplicate(true)
+
+#MEGA RARES: the NPC matches the player. For each Mega Rare in the player's deck (up to MR_MATCH_LIMIT), one of
+#the weakest cards of the NPC's deck becomes a Mega Rare of its "MR" list, 1 copy of each. When the list runs
+#out (or the NPC doesn't have one), the card becomes an Ultra Rare instead.
+#The MR_BOSSES always play their whole "MR" list, whatever the player uses.
+const MR_MATCH_LIMIT : int = 5
+const MR_BOSSES : Array = ["proxy", "dexterities"]
+
+#Changes 'deck' (made by get_a_deck, sorted from UR to C) and returns which cards are Mega Rares, {card_id : copies}
+func add_mega_rares(deck : Array, npc_name : String) -> Dictionary:
+	var deck_of : Dictionary = {}
+	var mega_rares : Array = Overframes.npc_mr_pool(list_of_decks[npc_name])
+	
+	var slots : int = int(min(AltCards.count_overframes_in_deck(), MR_MATCH_LIMIT))
+	if npc_name in MR_BOSSES:
+		slots = int(max(slots, mega_rares.size()))
+	
+	randomize()
+	mega_rares.shuffle()
+	var ultra_rares : Array = list_of_decks[npc_name].UR
+	for i in range(int(min(slots, deck.size()))):
+		var weakest_card : int = deck.size() - 1 - i
+		if i < mega_rares.size():
+			deck[weakest_card] = mega_rares[i]
+			deck_of[mega_rares[i]] = 1
+		else:
+			deck[weakest_card] = ultra_rares[randi() % ultra_rares.size()].pad_zeros(5)
+	
+	return deck_of

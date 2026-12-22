@@ -20332,6 +20332,10 @@ const card_list = {
 	  "graveyard_power_up",
 	  1000
 	],
+	"overframe_effect": [
+		["on_summon", "graveyard_power_up", 1000],
+		["on_attack", "ignore_spelltrap"]
+	],
 	"passcode": "56315645"
   },
   "01605": {

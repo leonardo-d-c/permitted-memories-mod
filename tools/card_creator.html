@@ -15,6 +15,11 @@ h2 { font-size: 15px; margin: 24px 0 8px; }
 .hint { color: #a4adbb; font-size: 12.5px; margin: 4px 0; }
 .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; padding: 10px 12px; background: #26292f; border-radius: 6px; }
 .bar b { font-size: 16px; }
+#search { flex: 1; min-width: 220px; position: relative; }
+#found { position: absolute; z-index: 4; left: 0; right: 0; top: calc(100% + 4px); max-height: 320px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; background: #16181c; border: 1px solid #555d6c; border-radius: 4px; }
+#found li { padding: 5px 8px; border-radius: 3px; cursor: pointer; }
+#found li[aria-selected=true] { background: #3b4250; }
+#found li.info { color: #a4adbb; cursor: default; }
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 10px 14px; }
 .fields .wide { grid-column: 1 / -1; }
 .field > span { display: block; color: #c3c8d2; font-size: 12.5px; margin-bottom: 3px; }
@@ -50,12 +55,17 @@ pre { background: #16181c; padding: 10px; border-radius: 6px; font: 12px/1.45 ui
 </head>
 <body>
 <main id="form">
-  <h1>Card creator</h1>
+  <h1>Card creator and editor</h1>
   <div class="bar">
     <span id="state">No mod folder selected yet.</span>
     <button id="connect" class="main">Choose mod folder…</button>
   </div>
   <p class="hint" id="connectHint">Choose <code>C:\Users\Alexandre\Documents\GitHub\permitted-memories-mod</code> (the whole mod folder, not only _card_artwork). The browser remembers it for next time.</p>
+  <div class="bar" id="editBar" hidden>
+    <label for="find" id="editing">Edit an existing card:</label>
+    <span id="search"><input type="text" id="find" placeholder="Part of the name, or the ID" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="found"><ul id="found" role="listbox" hidden></ul></span>
+    <button id="newCard" hidden>Back to new card</button>
+  </div>
 
   <h2>Card</h2>
   <div class="fields">
@@ -297,11 +307,12 @@ const KINDS = { monster: "Monster", spell: "Spell", equip: "Equip spell", field:
 // READING THE GAME'S FILES
 // ==================================================================================================
 // Reads the GDScript literal (dictionary, list, text, number) that starts at 'i'. For the outer dictionary it also returns where
-// its last entry ends, so a new one can be written right after it.
+// each entry's value is ([start, end]) and where the last one ends, so cards can be added or changed without touching the rest.
 function readLiteral(src, i) {
   const fail = why => { throw new Error(why + " at line " + (src.slice(0, i).split("\n").length)); };
   const skip = () => { for (;;) { while (i < src.length && /\s/.test(src[i])) i++; if (src[i] !== "#") return; while (i < src.length && src[i] !== "\n") i++; } };
-  let lastEntryEnd = -1, trailingComma = false;
+  let lastEntryEnd = -1;
+  const spans = {};
   function value(depth) {
     skip();
     const c = src[i];
@@ -317,12 +328,13 @@ function readLiteral(src, i) {
           i++;
           if (Object.prototype.hasOwnProperty.call(out, key)) fail("\"" + key + "\" is repeated");
         }
-        const v = value(depth + 1);
-        if (c === "{") out[key] = v; else out.push(v);
-        if (depth === 0) lastEntryEnd = i;
         skip();
-        if (src[i] === ",") { i++; if (depth === 0) trailingComma = true; skip(); }
-        else { if (depth === 0) trailingComma = false; if (src[i] !== close) fail("Missing \",\" or \"" + close + "\""); }
+        const from = i, v = value(depth + 1);
+        if (c === "{") out[key] = v; else out.push(v);
+        if (depth === 0) { lastEntryEnd = i; spans[key] = [from, i]; }
+        skip();
+        if (src[i] === ",") { i++; skip(); }
+        else if (src[i] !== close) fail("Missing \",\" or \"" + close + "\"");
       }
       i++;
       return out;
@@ -347,7 +359,7 @@ function readLiteral(src, i) {
     return m[0] === "null" ? null : m[0] === "true" ? true : m[0] === "false" ? false : Number(m[0]);
   }
   const start = i, data = value(0);
-  return { data, start, end: i, lastEntryEnd, trailingComma };
+  return { data, start, end: i, lastEntryEnd, spans };
 }
 
 function readCardList(src) {
@@ -376,6 +388,34 @@ function insertCard(src, list, entry) {
   if (Object.keys(check.data).length !== Object.keys(list.data).length + 1) throw new Error("The new file didn't check out, nothing was written");
   return out;
 }
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const nested = e => e.length && !Array.isArray(e[0]) ? [e] : e; // "overframe_effect" can be one effect or a list of them
+// The fields of the card that differ from what the file has (undefined = the field goes away)
+function changedFields(old, card) {
+  const out = {};
+  for (const k in card) if (!(k in old) || !(k === "overframe_effect" ? same(nested(old[k]), nested(card[k])) : same(old[k], card[k]))) out[k] = card[k];
+  if (old.overframe_effect && !card.overframe_effect) out.overframe_effect = undefined;
+  return out;
+}
+// Returns the file's text with only those fields of that card rewritten. Fields this tool doesn't know stay as they are.
+function changeCard(src, list, id, changes) {
+  const nl = src.includes("\r\n") ? "\r\n" : "\n", { spans } = readLiteral(src, list.spans[id][0]), keys = Object.keys(spans);
+  const edits = []; // [start, end, new text]
+  for (const k in changes) {
+    const text = changes[k] === undefined ? "" : valueText(changes[k]).replace(/\n/g, nl);
+    if (changes[k] === undefined) edits.push([spans[keys[keys.indexOf(k) - 1]][1], spans[k][1], ""]);
+    else if (spans[k]) edits.push([...spans[k], text]);
+    else { const at = (k === "overframe_effect" && spans.effect || spans[keys[keys.length - 1]])[1]; edits.push([at, at, "," + nl + "\t" + JSON.stringify(k) + ": " + text]); }
+  }
+  let out = src;
+  for (const [a, b, text] of edits.sort((x, y) => y[0] - x[0] || y[1] - x[1])) out = out.slice(0, a) + text + out.slice(b);
+  const check = readCardList(out).data, want = { ...list.data[id], ...changes };
+  const sorted = c => Object.keys(c).filter(k => c[k] !== undefined).sort().map(k => [k, c[k]]);
+  if (Object.keys(check).length !== Object.keys(list.data).length || !same(sorted(check[id]), sorted(want))) throw new Error("The new file didn't check out, nothing was written");
+  return out;
+}
+const sourceOf = id => list && list.spans[id] ? list.src.slice(...list.spans[id]) : "";
 
 let root = null, listFile = null, cards = {}, list = null, listStamp = "", listError = "", language = {}, equipList = null, types = [], assets = {};
 const monsterTypes = () => types.length ? types : ["aqua", "beast", "beast-warrior", "cyberse", "dinosaur", "divine-beast", "dragon", "fairy", "fiend", "fish", "illusion", "insect", "machine", "plant", "psychic", "pyro", "reptile", "rock", "sea serpent", "spellcaster", "thunder", "warrior", "winged beast", "wyrm", "zombie"];
@@ -463,6 +503,8 @@ async function useFolder(handle) {
     const fusions = await readText("_scripts/fusions.gd"), sets = ["attributes", "types", "secondary_types"].map(n => new RegExp("var " + n + " : Array = (?=\\[)").exec(fusions));
     equipList = sets.every(Boolean) ? sets.flatMap(m => readLiteral(fusions, m.index + m[0].length).data) : null;
   } catch (e) { console.warn("Some lists weren't read from the game, using the built-in ones", e); }
+  codeText = "";
+  for (const f of ["effects", "game_logic", "card_text", "fusions", "player_logic", "enemy_logic"]) codeText += await readText("_scripts/" + f + ".gd").catch(() => "");
   fillSelects();
   loadAssets();
   $("connect").textContent = "Change folder…"; $("connect").classList.remove("main"); $("connectHint").hidden = true;
@@ -470,6 +512,7 @@ async function useFolder(handle) {
   await refreshList(true);
   return true;
 }
+let codeText = ""; // only to know which card names the game looks for
 let remembered = null;
 $("connect").onclick = async () => {
   if (!window.showDirectoryPicker) return setMessage("This browser can't write to folders. Open this page in Chrome or Edge.", "bad");
@@ -506,6 +549,10 @@ function options(select, items, keep) {
   select.replaceChildren(...items.map(o => Array.isArray(o) ? new Option(o[1], o[0]) : new Option(o, o)));
   if (keep !== undefined && [...select.options].some(o => o.value === String(keep))) select.value = keep;
 }
+function choose(select, value) { // a value the list doesn't have is added, so an odd card isn't changed by opening it
+  if (![...select.options].some(o => o.value === String(value))) select.add(new Option(value, value));
+  select.value = value;
+}
 function fillSelects() {
   const v = id => $(id).value || undefined;
   options($("kind"), Object.entries(KINDS), v("kind"));
@@ -515,20 +562,30 @@ function fillSelects() {
   options($("countAs"), [["", "nothing"], ...(names.length ? names : monsterTypes()).slice().sort()], v("countAs"));
 }
 
-let effect, overframe; // {trigger, name, p: []}; overframe is a list of them
+let effect, overframe; // {trigger, name, p: []}; overframe is a list of them. An effect that came from the file also has:
+// raw = exactly what the file says, used until it's changed here; extra = values after the ones this tool knows
 const blank = trigger => { const e = { trigger, name: "", p: [] }; setTrigger(e, trigger); return e; };
-function setTrigger(e, trigger) { e.trigger = trigger; e.name = ""; e.p = []; if (KINDS[trigger] && trigger !== "monster") setName(e, Object.keys(effectsOf(trigger)).sort()[0]); }
+function setTrigger(e, trigger) { delete e.raw; delete e.extra; e.trigger = trigger; e.name = ""; e.p = []; if (KINDS[trigger] && trigger !== "monster") setName(e, Object.keys(effectsOf(trigger)).sort()[0]); }
 function setName(e, name) {
+  delete e.raw; delete e.extra;
   e.name = name;
   e.p = paramsOf(e).map(q => q.kind === "pick" ? firstValue(q) : q.value ?? "");
 }
 const optionsOf = q => typeof q.options === "function" ? q.options() : q.options;
 const firstValue = q => { const o = optionsOf(q)[0]; return Array.isArray(o) ? o[0] : o; };
 const paramsOf = e => e.name ? effectsOf(e.trigger)[e.name]?.[1] || [] : [];
+function fromArray(raw, kind) { // the other way around: from the file to the form
+  const spell = kind !== "monster", e = { trigger: spell ? kind : raw[0] || "", name: String(raw[spell ? 0 : 1] ?? ""), p: [] };
+  const values = raw.slice(spell ? 1 : 2), known = paramsOf(e);
+  e.p = known.map((q, i) => values[i] ?? (q.kind === "pick" ? firstValue(q) : q.value ?? ""));
+  e.extra = values.slice(known.length); e.raw = raw;
+  return e;
+}
 const isInt = v => /^\d+$/.test(String(v).trim());
 
 // The list the game reads, like ["on_summon", "self_power_up", 500]
 function toArray(e) {
+  if (e.raw) return e.raw;
   if (!e.trigger) return [];
   if (LONE.includes(e.trigger)) return [e.trigger];
   const out = KINDS[e.trigger] ? [] : [e.trigger];
@@ -538,12 +595,12 @@ function toArray(e) {
     if (q.optional && v === "") return;
     out.push(typeof v === "number" || q.kind === "int" || q.kind === "monster" || q.kind === "amount" ? (isInt(v) ? Number(v) : v) : String(v).trim());
   });
-  return out;
+  return out.concat(e.extra || []);
 }
 function effectProblem(e, card) {
   if (!e.trigger || LONE.includes(e.trigger)) return "";
-  if (!e.name) return "choose what happens " + e.trigger + ".";
-  for (const [i, q] of paramsOf(e).entries()) {
+  if (!e.name && !e.raw) return "choose what happens " + e.trigger + ".";
+  if (!e.raw) for (const [i, q] of paramsOf(e).entries()) {
     const v = e.p[i];
     if ((q.kind === "int" || (q.kind === "amount" && !optionsOf(q).some(o => o[0] === v))) && !isInt(v)) return "\"" + q.label + "\" needs a whole number.";
     if (q.kind === "word" && !String(v).trim()) return "fill in \"" + q.label + "\".";
@@ -559,6 +616,7 @@ function effectText(e, card) {
     if (LONE.includes(e.trigger)) return T(e.trigger);
     if (!e.name) return "";
     const def = effectsOf(e.trigger)[e.name];
+    if (!def) return "This effect isn't described in this tool. It stays as it is unless you choose another one.";
     if (effectProblem(e, card)) return "";
     const first = KINDS[e.trigger] ? "" : T(e.trigger + "_first");
     return first + (def[2] || ((p, c, name) => T(name)))(e.p, card, e.name);
@@ -580,19 +638,20 @@ function editor(e, title, remove) {
   }
   if (e.trigger && !LONE.includes(e.trigger)) {
     const all = effectsOf(e.trigger), s = make("select");
-    options(s, [...(kindOfSpell ? [] : [["", "Choose…"]]), ...Object.keys(all).sort((a, b) => a.localeCompare(b)).map(n => [n, n + ": " + all[n][0]])], e.name);
+    options(s, [...(kindOfSpell ? [] : [["", "Choose…"]]), ...Object.keys(all).sort((a, b) => a.localeCompare(b)).map(n => [n, n + ": " + all[n][0]])]);
+    choose(s, e.name);
     s.onchange = () => { setName(e, s.value); renderEffects(); render(); };
     const f = field("Effect", s); f.style.gridColumn = "span 2"; fields.append(f);
   }
   paramsOf(e).forEach((q, i) => {
-    const set = v => { e.p[i] = v; render(); };
-    if (q.kind === "pick") { const s = make("select", { onchange: () => set(s.value) }); options(s, optionsOf(q), e.p[i]); fields.append(field(q.label, s)); }
+    const set = v => { delete e.raw; e.p[i] = v; render(); };
+    if (q.kind === "pick") { const s = make("select", { onchange: () => set(s.value) }); options(s, optionsOf(q)); choose(s, e.p[i]); fields.append(field(q.label, s)); }
     else if (q.kind === "int") fields.append(field(q.label, make("input", { type: "number", min: 0, value: e.p[i], oninput: ev => set(ev.target.value) })));
     else if (q.kind === "word") fields.append(field(q.label, make("input", { type: "text", value: e.p[i], oninput: ev => set(ev.target.value) })));
     else if (q.kind === "amount") {
       const special = optionsOf(q).some(o => o[0] === e.p[i]), s = make("select");
       options(s, [["", "a fixed number"], ...optionsOf(q)], special ? e.p[i] : "");
-      s.onchange = () => { e.p[i] = s.value || q.value; renderEffects(); render(); };
+      s.onchange = () => { delete e.raw; e.p[i] = s.value || q.value; renderEffects(); render(); };
       fields.append(field("Amount", s));
       if (!special) fields.append(field(q.label, make("input", { type: "number", min: 0, value: e.p[i], oninput: ev => set(ev.target.value) })));
     } else if (q.kind === "monster") {
@@ -629,7 +688,9 @@ function renderEffects() {
 
 const isMonster = () => $("kind").value === "monster";
 function currentCard() {
-  const kind = $("kind").value, m = isMonster(), num = id => isInt($(id).value) ? +$(id).value : null;
+  const kind = $("kind").value, m = isMonster();
+  // Ojama King and others have a tiny fraction as ATK (0.00000002): a number nobody touched stays exactly as it was
+  const num = id => editing && $(id).value === String(editing.card[id]) ? editing.card[id] : isInt($(id).value) ? +$(id).value : null;
   const card = {
     card_name: $("name").value.trim(),
     attribute: m ? $("attribute").value : kind === "trap" ? "trap" : "spell",
@@ -643,22 +704,21 @@ function currentCard() {
   card.passcode = isInt(code) ? code.padStart(8, "0") : code;
   return card;
 }
+function valueText(v) {
+  const j = x => JSON.stringify(x);
+  if (!Array.isArray(v) || !v.length) return j(v);
+  return "[\n" + v.map(x => "\t\t" + (Array.isArray(x) ? "[" + x.map(j).join(", ") + "]" : j(x))).join(",\n") + "\n\t]";
+}
 function entryText(id, card) { // same layout as the rest of card_list.gd
-  const j = v => JSON.stringify(v), lines = [];
-  for (const k in card) {
-    const v = card[k];
-    if (!Array.isArray(v)) lines.push("\t" + j(k) + ": " + j(v));
-    else if (!v.length) lines.push("\t" + j(k) + ": []");
-    else lines.push("\t" + j(k) + ": [\n" + v.map(x => "\t\t" + (Array.isArray(x) ? "[" + x.map(j).join(", ") + "]" : j(x))).join(",\n") + "\n\t]");
-  }
-  return "  " + j(id) + ": {\n" + lines.join(",\n") + "\n  }";
+  const lines = Object.keys(card).filter(k => card[k] !== undefined).map(k => "\t" + JSON.stringify(k) + ": " + valueText(card[k]));
+  return "  " + JSON.stringify(id) + ": {\n" + lines.join(",\n") + "\n  }";
 }
 
 function problems(card) { // [text, blocks saving]
   const out = [], bad = t => out.push([t, true]), warn = t => out.push([t, false]);
   if (listError) bad(listError); else if (!root) bad("Choose the mod folder first.");
   if (!card.card_name) bad("The card needs a name.");
-  if (!artImage) bad("The card needs an image.");
+  if (!artImage && !editing) bad("The card needs an image.");
   if (isMonster()) {
     if (card.level === null || card.level > 12) bad("Level goes from 0 to 12.");
     for (const s of ["atk", "def"]) if (card[s] === null || card[s] > 9999) bad(s.toUpperCase() + " goes from 0 to 9999.");
@@ -666,7 +726,10 @@ function problems(card) { // [text, blocks saving]
   if (!/^\d{8}$/.test(card.passcode)) bad("The passcode needs 8 digits.");
   const p = effectProblem(effect, card); if (p) bad("Effect: " + p);
   if (card.overframe_effect) overframe.forEach((e, i) => { const p = effectProblem(e, card); if (p) bad("Overframe effect " + (i + 1) + ": " + p); });
+  if (editing && list && sourceOf(editing.id) !== editing.source) bad("This card changed in card_list.gd after you opened it here. Open it again to see the new version.");
+  if (editing && card.card_name !== editing.card.card_name && codeText.includes("\"" + editing.card.card_name + "\"")) warn("The game's code looks for the name \"" + editing.card.card_name + "\". With another name, part of what this card does can stop working.");
   for (const id in cards) {
+    if (editing && id === editing.id) continue;
     if (card.card_name && cards[id].card_name.toLowerCase() === card.card_name.toLowerCase() && card.effect[0] !== "token_monster") warn("There is already a card with this name: " + id + ".");
     if (card.passcode && cards[id].passcode === card.passcode) warn("This passcode is already used by " + id + " " + cards[id].card_name + ". The shop would only find that one.");
   }
@@ -685,12 +748,82 @@ function render() {
   [...$("overframe").children].forEach(b => b.update(card));
   const all = problems(card);
   $("problems").replaceChildren(...all.map(([t, blocks]) => make("li", { className: blocks ? "bad" : "warn", textContent: t })));
-  $("add").disabled = saving || all.some(p => p[1]);
-  $("add").textContent = saving ? "Saving…" : "Add card" + (id ? " " + id : "");
-  $("json").textContent = entryText(id || "00000", card);
+  const pending = !editing || hasChanges(card);
+  $("add").disabled = saving || !pending || all.some(p => p[1]);
+  $("add").textContent = saving ? "Saving…" : !pending ? "No changes to save" : editing ? "Save changes to " + editing.id : "Add card" + (id ? " " + id : "");
+  $("editBar").hidden = !list; $("newCard").hidden = !editing;
+  $("editing").replaceChildren(...(editing ? ["Editing ", make("b", { textContent: editing.id + " " + editing.card.card_name }), ". Open another:"] : ["Edit an existing card:"]));
+  $("json").textContent = entryText(editing ? editing.id : id || "00000", editing ? { ...editing.card, ...card, overframe_effect: card.overframe_effect } : card);
   drawCard(card);
 }
+let editing = null; // {id, card, source}: the card that is open, as the file had it. null = making a new card
+const hasChanges = card => artIsNew || Object.keys(changedFields(editing.card, card)).length > 0;
+const canLeave = () => !(editing ? hasChanges(currentCard()) : $("name").value.trim() || artImage) || confirm("The card in the form isn't saved. Leave it?");
+async function openCard(id) {
+  const c = cards[id], kind = isSpell(c) ? c.type : "monster";
+  reset();
+  editing = { id, card: c, source: sourceOf(id) };
+  choose($("kind"), kind);
+  $("name").value = c.card_name; $("passcode").value = c.passcode ?? "";
+  if (kind === "monster") {
+    choose($("attribute"), c.attribute); choose($("type"), c.type); choose($("countAs"), c.count_as ?? "");
+    for (const f of ["level", "atk", "def"]) $(f).value = c[f] ?? "";
+  }
+  effect = fromArray(c.effect, kind);
+  $("useOverframe").checked = !!c.overframe_effect; overframe = nested(c.overframe_effect || []).map(e => fromArray(e, "monster"));
+  renderEffects(); render();
+  try {
+    const image = await createImageBitmap(await (await handleAt(ART_PATH + "/" + id + ".png")).getFile());
+    if (editing && editing.id === id && !artImage) { setArt(image); artIsNew = false; render(); }
+  } catch (e) { if (editing && editing.id === id && !artImage) setMessage("This card has no image yet.", "warn"); }
+}
+// The search: every word (or piece of a word) has to be in the name, in any order. Accents, capitals and symbols don't matter.
+const plain = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function searchCards(text) {
+  const t = plain(text), words = t.split(" ");
+  if (!t) return [];
+  const rank = id => { // the ID, then names that start with it, then names with a word that starts with it, then the rest
+    if (/^\d+$/.test(t) && id === pad(t)) return 0;
+    const name = plain(cards[id].card_name);
+    if (!words.every(w => name.includes(w)) && !name.replace(/ /g, "").includes(t.replace(/ /g, ""))) return 9;
+    return name === t ? 1 : name.startsWith(t) ? 2 : (" " + name).includes(" " + t) ? 3 : 4;
+  };
+  return Object.keys(cards).map(id => [rank(id), id]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).map(x => x[1]);
+}
+let found = [], picked = 0;
+const SHOWN = 50;
+function showFound() {
+  const open = !!plain($("find").value) && document.activeElement === $("find");
+  $("found").hidden = !open; $("find").setAttribute("aria-expanded", open);
+  if (!open) return;
+  const rows = found.slice(0, SHOWN).map((id, i) => {
+    const li = make("li", { id: "found" + i, textContent: id + " " + cards[id].card_name });
+    li.setAttribute("role", "option"); li.setAttribute("aria-selected", i === picked);
+    li.onmousedown = e => { e.preventDefault(); pickCard(id); };
+    return li;
+  });
+  if (!found.length) rows.push(make("li", { className: "info", textContent: "No card has that in its name." }));
+  if (found.length > SHOWN) rows.push(make("li", { className: "info", textContent: "And " + (found.length - SHOWN) + " more. Type a bit more to narrow it down." }));
+  $("found").replaceChildren(...rows);
+  $("find").setAttribute("aria-activedescendant", found.length ? "found" + picked : "");
+  if (found.length) rows[picked].scrollIntoView({ block: "nearest" });
+}
+function pickCard(id) {
+  if (!cards[id] || !canLeave()) return;
+  $("find").value = ""; $("find").blur(); setMessage(""); openCard(id);
+}
+$("find").oninput = () => { found = searchCards($("find").value); picked = 0; showFound(); };
+$("find").onfocus = () => $("find").oninput();
+$("find").onblur = showFound;
+$("find").onkeydown = e => {
+  const last = Math.min(found.length, SHOWN) - 1;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); picked = Math.max(0, Math.min(last, picked + (e.key === "ArrowDown" ? 1 : -1))); showFound(); }
+  else if (e.key === "Enter" && found.length) pickCard(found[picked]);
+  else if (e.key === "Escape") { $("find").value = ""; showFound(); }
+};
+$("newCard").onclick = () => { if (canLeave()) { $("kind").value = "monster"; reset(); setMessage(""); render(); } };
 function reset() {
+  editing = null; fillSelects();
   for (const id of ["name", "passcode", "atk", "def"]) $(id).value = "";
   $("level").value = 4; $("countAs").value = ""; $("useOverframe").checked = false;
   effect = blank(isMonster() ? "" : $("kind").value); overframe = [];
@@ -705,15 +838,16 @@ $("copyEffect").onclick = () => { if (effect.trigger) overframe.push(structuredC
 // ==================================================================================================
 // THE IMAGE
 // ==================================================================================================
+let artIsNew = false; // false while the picture is the one the open card already has
 let artImage = null, zoom = 1, offX = 0, offY = 0; // the picture covers the square; offsets are in final (258) pixels
-function setArt(image) { artImage = image; zoom = 1; offX = offY = 0; $("resetArt").hidden = true; }
+function setArt(image) { artImage = image; artIsNew = !!image; zoom = 1; offX = offY = 0; $("resetArt").hidden = true; }
 async function useImage(blob) {
   try { setArt(await createImageBitmap(blob)); setMessage(""); }
   catch (e) { setMessage("That file isn't an image the browser can open.", "bad"); }
   render();
 }
 function artRect() {
-  if ($("stretch").checked) return [0, 0, ART_SIZE, ART_SIZE];
+  if ($("stretch").checked || !artIsNew) return [0, 0, ART_SIZE, ART_SIZE];
   const s = Math.max(ART_SIZE / artImage.width, ART_SIZE / artImage.height) * zoom, w = artImage.width * s, h = artImage.height * s;
   const limit = (v, size) => Math.max(-(size - ART_SIZE) / 2, Math.min((size - ART_SIZE) / 2, v)); // never show an empty border
   offX = limit(offX, w); offY = limit(offY, h);
@@ -762,18 +896,18 @@ document.addEventListener("drop", e => {
 });
 const cv = $("card"), PER_ART = 1.02; // screen pixels for each art pixel in the preview
 let drag = null;
-cv.onpointerdown = e => { if (artImage && !$("stretch").checked) { drag = [e.clientX - offX * PER_ART, e.clientY - offY * PER_ART]; cv.setPointerCapture(e.pointerId); } };
+cv.onpointerdown = e => { if (artIsNew && !$("stretch").checked) { drag = [e.clientX - offX * PER_ART, e.clientY - offY * PER_ART]; cv.setPointerCapture(e.pointerId); } };
 cv.onpointermove = e => { if (drag) { offX = (e.clientX - drag[0]) / PER_ART; offY = (e.clientY - drag[1]) / PER_ART; $("resetArt").hidden = false; render(); } };
 cv.onpointerup = cv.onpointercancel = () => { drag = null; };
 cv.addEventListener("wheel", e => {
-  if (!artImage || $("stretch").checked) return;
+  if (!artIsNew || $("stretch").checked) return;
   e.preventDefault();
   const before = zoom; zoom = Math.max(1, Math.min(8, zoom * Math.pow(1.08, -Math.sign(e.deltaY))));
   offX *= zoom / before; offY *= zoom / before; $("resetArt").hidden = false; render();
 }, { passive: false });
 cv.onkeydown = e => {
   const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-  if (k && artImage) { e.preventDefault(); offX += k[0]; offY += k[1]; $("resetArt").hidden = false; render(); }
+  if (k && artIsNew) { e.preventDefault(); offX += k[0]; offY += k[1]; $("resetArt").hidden = false; render(); }
 };
 
 // ==================================================================================================
@@ -817,7 +951,29 @@ function drawCard(card) {
 // ==================================================================================================
 async function writeFile(handle, data) { const w = await handle.createWritable(); try { await w.write(data); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; } }
 
+async function saveChanges() {
+  try {
+    await refreshList(); await refreshList(true);
+    if (!list) throw new Error(listError);
+    const card = currentCard(), { id } = editing, changes = changedFields(editing.card, card);
+    if (problems(card).some(p => p[1]) || !hasChanges(card)) return;
+    const picture = artIsNew ? await new Promise(ok => artCanvas().toBlob(ok, "image/png")) : null;
+    if (Object.keys(changes).length) {
+      const src = list.src, out = changeCard(src, list, id, changes);
+      if (await decode(await listFile.getFile()) !== src) throw new Error("card_list.gd changed at this very moment. Click the button again");
+      await writeFile(listFile, out);
+      if (await decode(await listFile.getFile()) !== out) throw new Error("card_list.gd doesn't have what was written. Check it in GitHub Desktop");
+    }
+    if (picture) try { await writeFile(await handleAt(ART_PATH + "/" + id + ".png", { create: true }), picture); }
+    catch (e) { throw new Error("the image couldn't be written (" + e.message + "), but the rest of the card was saved"); }
+    await refreshList(true);
+    $("log").append(make("li", { textContent: id + " " + card.card_name + " (edited)" }));
+    await openCard(id);
+    setMessage("Saved " + id + " " + card.card_name + ".", "good");
+  } catch (e) { setMessage("Not everything was saved: " + e.message + ".", "bad"); }
+}
 async function save() {
+  if (editing) return saveChanges();
   let id = "", png = null, pngIsNew = false;
   const shown = nextId();
   try {

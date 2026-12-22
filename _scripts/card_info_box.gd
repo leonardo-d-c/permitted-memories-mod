@@ -261,7 +261,12 @@ var scroll_time : float = 1
 func _on_description_mouse_over_mouse_entered():
 	if text_node.get_line_count() > 2:
 		if text_node.rect_position.y == 5:
-			text_tween.interpolate_property(text_node, "rect_position:y", text_node.rect_position.y, clamp(text_node.rect_position.y-32, 5-32, 5), scroll_time/2, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
+			#Scroll far enough to show the last line (one line of 32 px for most cards; more for long texts, like overframes with several effects)
+			var hidden_lines : int = text_node.get_line_count() - 2
+			if text_node.text.ends_with("\n"):
+				hidden_lines -= 1 #the empty line at the end doesn't need to be shown
+			hidden_lines = int(max(hidden_lines, 1))
+			text_tween.interpolate_property(text_node, "rect_position:y", text_node.rect_position.y, 5 - 32 * hidden_lines, scroll_time/2 * hidden_lines, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
 			text_tween.start()
 
 func _on_description_mouse_over_mouse_exited():

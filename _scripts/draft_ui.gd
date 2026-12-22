@@ -198,6 +198,7 @@ static func fill_deck_list(list : ItemList, deck : Array, rarities : Array) -> A
 		list.add_item(line, CardSorter.get_artwork(card_id))
 		list.set_item_custom_fg_color(list.get_item_count() - 1, RARITY_COLORS.get(card_rarity[key], Color(1, 1, 1)))
 		list.set_item_tooltip(list.get_item_count() - 1, tooltip)
+		list.set_item_metadata(list.get_item_count() - 1, key) #"ID_of" for Mega Rare (overframe) lines
 		ids.append(card_id)
 	return ids
 
@@ -231,6 +232,13 @@ class DeckSorter:
 #Something card_info_box.update_user_interface() can read, for cards that aren't on screen as a card node
 class InfoProxy extends Node:
 	var this_card_id : String = "00000"
+	var this_card_variant : String = "" #"of" = overframe (Mega Rare)
+	
+	#Shows the card of an ItemList line filled by fill_deck_list()
+	func show_list_item(list : ItemList, index : int, card_id : String):
+		this_card_id = card_id
+		var key = list.get_item_metadata(index)
+		this_card_variant = AltCards.key_variant(key) if typeof(key) == TYPE_STRING else ""
 	var this_card_flags : Dictionary = {
 		"is_defense_position" : false,
 		"has_field_boost" : false,

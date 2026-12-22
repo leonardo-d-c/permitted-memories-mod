@@ -306,7 +306,7 @@ func _on_deck_item_selected(index : int, from_reward : bool):
 	if index < 0 or index >= ids.size():
 		return
 	SoundControl.play_sound("poc_cursor")
-	info_proxy.this_card_id = ids[index]
+	info_proxy.show_list_item(reward_list if from_reward else deck_list, index, ids[index])
 	card_info_box.update_user_interface(info_proxy)
 
 #---------------------------------------------------------------------------------------------------

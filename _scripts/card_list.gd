@@ -28,7 +28,9 @@ func is_overframe_variant(variant) -> bool:
 	if typeof(variant) == TYPE_BOOL:
 		return variant
 	if typeof(variant) == TYPE_OBJECT and variant != null:
-		return AltCards.node_variant(variant) == AltCards.VARIANT_OF
+		if "this_card_variant" in variant: #deck builder, drop lists, rewards, shop and draft cards keep it in this variable
+			return variant.this_card_variant == AltCards.VARIANT_OF
+		return AltCards.node_variant(variant) == AltCards.VARIANT_OF #duel cards keep it in their flags
 	return false
 
 #True when this card's effects must be read with the helpers below instead of the original code:

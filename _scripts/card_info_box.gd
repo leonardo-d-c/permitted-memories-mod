@@ -78,6 +78,7 @@ func update_user_interface(card_node):
 	$card_text.show()
 	var card_text = $card_text_gd.get_card_text(card_node.this_card_id, null, CardList.is_overframe_variant(card_node))
 	$card_text/Container/description_line1.text = card_text
+	start_auto_scroll()
 	
 	#Start the timer so the information gets cleaned after a while. Pure aesthetic reasons.
 	$interface_timer.start(20.0)
@@ -149,6 +150,9 @@ var name_scroll_time : float = 0.0
 
 func _ready():
 	set_process(false)
+	auto_scroll_timer = Timer.new()
+	auto_scroll_timer.one_shot = true
+	add_child(auto_scroll_timer)
 
 func text_width(label : Label, text : String) -> float:
 	return label.get_font("font").get_string_size(text).x + TEXT_SHADOW
@@ -239,6 +243,7 @@ func _process(delta):
 func _on_interface_timer_timeout():
 	#Reset all info about a card on user_interface
 	name_hovered = false
+	auto_scroll_run += 1
 	$colored_bar.hide()
 	$card_name.hide()
 	$atk_def.hide()
@@ -258,7 +263,43 @@ onready var text_node = $card_text/Container/description_line1
 onready var text_tween = $card_text/description_tween
 var scroll_time : float = 1
 
+#Descriptions longer than the box (two lines) scroll down by themselves and back up, over and over,
+#so every line can be read while the mouse stays on the card
+const AUTO_SCROLL_WAIT : float = 2.0 #seconds before scrolling down, and at the bottom before going back up
+const DESCRIPTION_LINE_HEIGHT : float = 32.0
+var auto_scroll_run : int = 0 #a new number stops the previous loop
+var auto_scroll_timer : Timer
+
+func hidden_description_lines() -> int:
+	var hidden_lines : int = text_node.get_line_count() - 2
+	if text_node.text.ends_with("\n"):
+		hidden_lines -= 1 #the empty line at the end doesn't need to be shown
+	return hidden_lines
+
+func start_auto_scroll():
+	auto_scroll_run += 1
+	var this_run : int = auto_scroll_run
+	var hidden_lines : int = hidden_description_lines()
+	if hidden_lines <= 0:
+		return
+	var scroll_down_time : float = scroll_time/2 * hidden_lines
+	while this_run == auto_scroll_run and $card_text.is_visible():
+		auto_scroll_timer.start(AUTO_SCROLL_WAIT); yield(auto_scroll_timer, "timeout")
+		if this_run != auto_scroll_run:
+			return
+		text_tween.interpolate_property(text_node, "rect_position:y", 5, 5 - DESCRIPTION_LINE_HEIGHT * hidden_lines, scroll_down_time, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
+		text_tween.start()
+		auto_scroll_timer.start(scroll_down_time + AUTO_SCROLL_WAIT); yield(auto_scroll_timer, "timeout")
+		if this_run != auto_scroll_run:
+			return
+		text_tween.interpolate_property(text_node, "rect_position:y", text_node.rect_position.y, 5, scroll_time/3, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
+		text_tween.start()
+		auto_scroll_timer.start(scroll_time/3); yield(auto_scroll_timer, "timeout")
+
 func _on_description_mouse_over_mouse_entered():
+	auto_scroll_run += 1 #the mouse takes over from the automatic scroll
+	text_tween.stop_all()
+	text_node.rect_position.y = 5
 	if text_node.get_line_count() > 2:
 		if text_node.rect_position.y == 5:
 			#Scroll far enough to show the last line (one line of 32 px for most cards; more for long texts, like overframes with several effects)
@@ -272,6 +313,7 @@ func _on_description_mouse_over_mouse_entered():
 func _on_description_mouse_over_mouse_exited():
 	text_tween.interpolate_property(text_node, "rect_position:y", text_node.rect_position.y, 5, scroll_time/3, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
 	text_tween.start()
+	start_auto_scroll()
 
 #The button to toggle between the Containers for card description: either show TXT form (classic) or IMG form (testing)
 #var container_mode = "TXT"

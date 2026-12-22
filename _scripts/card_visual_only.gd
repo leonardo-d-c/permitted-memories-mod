@@ -44,7 +44,7 @@ func update_card_information(card_id : String, variant : String = ""):
 	this_card_id = card_id
 	
 	#The only basic ones are setting the card Artwork and Attribute
-	#Alternate cards (see alt_cards.gd) get their own artwork, if any, and the rainbow shader.
+	#Alternate cards (see alt_cards.gd) get their own artwork here and their foil at the end of this function.
 	#Overframes (overframes.gd) get their design at the end of this function.
 	#Battle/effect visuals copy the flags of the duel card, so 'alt_id'/'of_id' are checked too
 	if variant == "":
@@ -52,7 +52,6 @@ func update_card_information(card_id : String, variant : String = ""):
 	this_card_variant = variant
 	var is_alt : bool = variant == AltCards.VARIANT_ALT
 	$card_design/artwork.texture = AltCards.get_artwork(card_id, is_alt)
-	$card_design/artwork.material = AltCards.get_rainbow_material() if is_alt else null
 	#$summon_controls/faceup_summon/artwork.texture = load("res://_resources/_card_artwork/" + card_id + ".png")
 	$card_design/attribute.texture = load("res://_resources/_attributes/" + this_card.attribute + ".png")
 	
@@ -171,6 +170,7 @@ func update_card_information(card_id : String, variant : String = ""):
 	
 	#Overframe design (or back to the normal one)
 	Overframes.apply_design($card_design, card_id, variant == AltCards.VARIANT_OF)
+	AltCards.apply_design($card_design, variant) #alternate foil, see alt_cards.gd
 	
 	#Show or hide card_back based on 'is_facedown' flag
 	if this_card_flags.is_facedown == true:

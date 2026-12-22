@@ -28,7 +28,6 @@ func update_card_information(card_id : String, variant : String = ""):
 	
 	#The only basic ones are setting the card Artwork and Attribute
 	$z_indexer/card_design/artwork.texture = AltCards.get_artwork(card_id, is_alt) #cached between scenes
-	$z_indexer/card_design/artwork.material = AltCards.get_rainbow_material() if is_alt else null
 	#$summon_controls/faceup_summon/artwork.texture = load("res://_resources/_card_artwork/" + card_id + ".png")
 	$z_indexer/card_design/attribute.texture = load("res://_resources/_attributes/" + this_card.attribute + ".png")
 	
@@ -140,6 +139,7 @@ func update_card_information(card_id : String, variant : String = ""):
 	
 	#Overframe design (or back to the normal one), see overframes.gd
 	Overframes.apply_design($z_indexer/card_design, card_id, variant == AltCards.VARIANT_OF)
+	AltCards.apply_design($z_indexer/card_design, variant) #alternate foil, see alt_cards.gd
 
 #---------------------------------------------------------------------------------------------------
 onready var deck_building_root = get_node("/root/deck_building")

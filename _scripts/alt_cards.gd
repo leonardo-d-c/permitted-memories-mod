@@ -2,7 +2,7 @@ extends Node
 
 #ALTERNATE CARDS
 #An "alternate" card is the same card (same ID, stats, fusions, guardian stars) with its alternate
-#artwork and a flowing rainbow shader on it. Only the player can own them: they come from duel rewards
+#artwork, a rainbow foil on its artwork and borders, and a golden name. Only the player can own them: they come from duel rewards
 #(never the shop) and are never put in NPC decks.
 #
 #HOW TO ADD AN ALTERNATE: put its artwork in ALT_ARTWORK_FOLDER named after the card ID
@@ -218,55 +218,184 @@ func get_artwork(card_id : String, is_alt : bool) -> Texture:
 		return _alt_artwork_cache[card_id]
 	return CardSorter.get_artwork(card_id)
 
-#Rainbow shader. Uses TIME, so it keeps flowing on its own; one material is shared by every card.
-#'mask_radius' > 0 cuts the art into a circle (used by the round summon art on card_node).
-const RAINBOW_SHADER_CODE = """
+#CHROME RAINBOW FOIL: polished rainbow metal on the outer border, the frame around the artwork and the
+#artwork itself. The card color, stars, attribute, text boxes and ATK/DEF are never touched.
+#The rainbow flows diagonally without end and, every 'shine_period' seconds, one line of light crosses the card.
+#Uses TIME, so it keeps moving on its own; the same few materials are shared by every alternate card.
+const FOIL_FLOW_PERIOD : float = 8.0 #seconds the rainbow takes to flow through the whole card once
+const FOIL_SHINE_PERIOD : float = 4.0 #seconds between two lines of light
+const FOIL_SHINE_TIME : float = 1.8 #seconds the line takes to cross the card
+
+#One turn of the rainbow, [position, color]: dark indigo metal, blue, green, yellow, red, dark purple metal.
+#The last color must be the same as the first one, because it repeats.
+const FOIL_COLORS : Array = [
+	[0.0, Color(0.40, 0.45, 0.76)],
+	[0.04, Color(0.27, 0.21, 0.47)],
+	[0.12, Color(0.22, 0.15, 0.40)],
+	[0.19, Color(0.18, 0.15, 0.62)],
+	[0.25, Color(0.02, 0.06, 0.90)],
+	[0.31, Color(0.00, 0.12, 0.98)],
+	[0.355, Color(0.00, 0.36, 0.96)],
+	[0.39, Color(0.02, 0.62, 0.78)],
+	[0.43, Color(0.00, 0.76, 0.52)],
+	[0.47, Color(0.10, 0.88, 0.25)],
+	[0.5, Color(0.55, 0.92, 0.10)],
+	[0.53, Color(1.00, 0.80, 0.12)],
+	[0.56, Color(1.00, 0.42, 0.14)],
+	[0.595, Color(0.98, 0.08, 0.16)],
+	[0.65, Color(0.96, 0.01, 0.32)],
+	[0.7, Color(0.74, 0.02, 0.34)],
+	[0.77, Color(0.36, 0.06, 0.34)],
+	[0.86, Color(0.25, 0.13, 0.40)],
+	[0.95, Color(0.25, 0.20, 0.50)],
+	[1.0, Color(0.40, 0.45, 0.76)]
+]
+
+const FOIL_SHADER_CODE = """
 shader_type canvas_item;
 
-uniform float strength : hint_range(0.0, 1.0) = 0.5;
-uniform float speed = 0.18;
-uniform float mask_radius = 0.0;
+uniform sampler2D rainbow; //FOIL_COLORS as a 1 pixel tall texture
+uniform bool is_artwork = true; //true for the artwork, false for the card frame
+uniform vec2 sprite_position; //where the sprite is in card_design, so the foil lines up between sprites
+uniform float sprite_scale = 1.0;
+uniform float mask_radius = 0.0; //above 0 cuts the art into a circle (the round summon art on card_node)
+uniform float flow_period = 8.0;
+uniform float shine_period = 4.0;
+uniform float shine_time = 1.8;
 
-vec3 hue_to_rgb(float h) {
-	return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+const vec2 CARD_SIZE = vec2(330.0, 480.0);
+
+float luminance(vec3 color) {
+	return dot(color, vec3(0.299, 0.587, 0.114));
+}
+float random(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(random(i), random(i + vec2(1.0, 0.0)), f.x),
+		mix(random(i + vec2(0.0, 1.0)), random(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
 void fragment() {
 	vec4 base = texture(TEXTURE, UV);
-	if (mask_radius > 0.0 && distance(UV, vec2(0.5)) > mask_radius) {
-		base.a = 0.0;
+	vec3 color = base.rgb;
+	float lum = luminance(color);
+	vec2 px = sprite_position + (UV - 0.5) / TEXTURE_PIXEL_SIZE * sprite_scale; //pixel of card_design
+	vec2 card_uv = px / CARD_SIZE;
+
+	//Diagonal rainbow, always flowing
+	float flow = card_uv.x * 0.55 + card_uv.y * 0.8 - TIME / flow_period;
+	vec3 foil = textureLod(rainbow, vec2(fract(flow), 0.5), 0.0).rgb;
+
+	//The line of light: a soft glow with a thin sharp line next to it
+	float crossing = clamp(mod(TIME, shine_period) / shine_time, 0.0, 1.0);
+	float shine_dist = (card_uv.y + card_uv.x * 0.6 - mix(-0.4, 2.0, crossing)) * 0.8;
+	float shine = 0.55 * exp(-pow(shine_dist / 0.055, 2.0)) + 0.8 * smoothstep(0.012, 0.004, abs(shine_dist - 0.095));
+
+	if (is_artwork) {
+		//Dark and smooth areas (the background) are bare foil; bright or detailed ones (the monster) are
+		//"printed" on it and keep most of their colors
+		vec3 blurred = vec3(0.0);
+		float detail = 0.0;
+		for (int i = 0; i < 8; i++) {
+			float angle = float(i) * 0.785398;
+			vec3 near = texture(TEXTURE, UV + vec2(cos(angle), sin(angle)) * TEXTURE_PIXEL_SIZE * 4.0).rgb;
+			blurred += near;
+			detail += abs(luminance(near) - lum);
+		}
+		float bare = 1.0 - smoothstep(0.30, 0.80, luminance(blurred / 8.0));
+		bare *= 1.0 - 0.65 * smoothstep(0.05, 0.17, detail / 8.0);
+
+		float flecks = smoothstep(0.62, 0.95, noise(vec2(px.x * 0.45 + px.y * 0.25, px.y * 2.1 - px.x * 0.3)));
+		vec3 bare_foil = foil * (0.22 + 1.55 * lum) + color * 0.12 + flecks * (0.10 + 0.30 * foil) * (0.4 + lum);
+		vec3 printed = color * mix(vec3(1.0), foil * 0.85 + 0.42, 0.36);
+
+		//Outlines of the drawing catch the light
+		vec2 d = TEXTURE_PIXEL_SIZE;
+		float darkest = min(
+			min(luminance(texture(TEXTURE, UV + vec2(d.x, 0.0)).rgb), luminance(texture(TEXTURE, UV - vec2(d.x, 0.0)).rgb)),
+			min(luminance(texture(TEXTURE, UV + vec2(0.0, d.y)).rgb), luminance(texture(TEXTURE, UV - vec2(0.0, d.y)).rgb)));
+
+		color = mix(printed, bare_foil, bare * 0.88);
+		color += smoothstep(0.07, 0.35, lum - darkest) * (0.20 + 0.30 * foil);
+		color += shine * (0.18 + 0.42 * foil) * (0.30 + 0.9 * lum);
+
+		if (mask_radius > 0.0 && distance(UV, vec2(0.5)) > mask_radius) {
+			base.a = 0.0;
+		}
+	} else {
+		//Only the outer border and the frame around the artwork are metal
+		float edge = min(min(px.x, CARD_SIZE.x - px.x), min(px.y, CARD_SIZE.y - px.y));
+		bool is_border = edge < 11.5;
+		bool is_art_frame = px.x > 25.5 && px.x < 303.5 && px.y > 101.5 && px.y < 379.0;
+		if (is_border || is_art_frame) {
+			vec3 metal;
+			if (is_border) { //rounded: bright ridge in the middle
+				float ridge = exp(-pow((edge - 5.0) / 2.6, 2.0));
+				metal = foil * (0.80 + 0.34 * ridge) + vec3(0.16) * ridge * ridge + (lum - 0.45) * 0.10;
+			} else { //lighter metal that keeps the bevel of the frame
+				metal = mix(foil, vec3(1.0), 0.16) * (0.62 + 1.05 * lum) + vec3(0.03);
+			}
+			metal += shine * (0.45 + 0.45 * foil);
+			color = mix(color, metal, smoothstep(0.55, 0.95, base.a)); //not on the soft shadows
+		}
 	}
-	float t = TIME * speed;
-
-	//Flowing rainbow: diagonal bands bent by slow waves
-	float wave = sin(UV.y * 7.0 + TIME * 1.1) * 0.07 + sin(UV.x * 5.0 - TIME * 0.8) * 0.05;
-	float hue = fract((UV.x + UV.y) * 0.75 + wave - t);
-	vec3 rainbow = hue_to_rgb(hue);
-
-	//Foil look: brighter parts of the art catch more of the rainbow
-	float lum = dot(base.rgb, vec3(0.299, 0.587, 0.114));
-	vec3 foil = base.rgb * (1.0 - strength * 0.45) + rainbow * strength * (0.25 + 0.75 * lum);
-
-	//A soft glint that sweeps across the art
-	float band = abs(fract((UV.x - UV.y) * 0.5 - t * 1.6) - 0.5);
-	foil += vec3(smoothstep(0.06, 0.0, band) * 0.35);
-
-	COLOR = vec4(clamp(foil, 0.0, 1.0), base.a);
+	COLOR = vec4(clamp(color, 0.0, 1.0), base.a);
 }
 """
 
-var _rainbow_material : ShaderMaterial
-var _rainbow_masked_material : ShaderMaterial
+var _foil_materials : Dictionary = {}
 
-func get_rainbow_material(masked : bool = false) -> ShaderMaterial:
-	if _rainbow_material == null:
+#part: "artwork" and "frame" are the sprites of card_design, "summon" is the round summon art of card_node
+func get_foil_material(part : String) -> ShaderMaterial:
+	if _foil_materials.empty():
 		var shader = Shader.new()
-		shader.code = RAINBOW_SHADER_CODE
-		_rainbow_material = ShaderMaterial.new()
-		_rainbow_material.shader = shader
-		_rainbow_masked_material = ShaderMaterial.new()
-		_rainbow_masked_material.shader = shader
-		_rainbow_masked_material.set_shader_param("mask_radius", 0.4) #same circle as card_node's own mask (amt/2.5)
-	if masked:
-		return _rainbow_masked_material
-	return _rainbow_material
+		shader.code = FOIL_SHADER_CODE
+		var rainbow : ImageTexture = _create_rainbow_texture()
+		for new_part in ["artwork", "frame", "summon"]:
+			var material = ShaderMaterial.new()
+			material.shader = shader
+			material.set_shader_param("rainbow", rainbow)
+			material.set_shader_param("flow_period", FOIL_FLOW_PERIOD)
+			material.set_shader_param("shine_period", FOIL_SHINE_PERIOD)
+			material.set_shader_param("shine_time", FOIL_SHINE_TIME)
+			#same position and scale as the sprites in the card scenes
+			material.set_shader_param("is_artwork", new_part != "frame")
+			material.set_shader_param("sprite_position", Vector2(165, 240) if new_part == "frame" else Vector2(164, 240))
+			material.set_shader_param("sprite_scale", 1.01 if new_part == "frame" else 1.02)
+			material.set_shader_param("mask_radius", 0.4 if new_part == "summon" else 0.0) #same circle as card_node's own mask (amt/2.5)
+			_foil_materials[new_part] = material
+	return _foil_materials[part]
+
+func _create_rainbow_texture() -> ImageTexture:
+	var width : int = 256
+	var image = Image.new()
+	image.create(width, 1, false, Image.FORMAT_RGB8)
+	image.lock()
+	var stop : int = 0
+	for x in range(width):
+		var position : float = float(x) / width
+		while position >= FOIL_COLORS[stop + 1][0]:
+			stop += 1
+		var weight : float = smoothstep(FOIL_COLORS[stop][0], FOIL_COLORS[stop + 1][0], position)
+		image.set_pixel(x, 0, FOIL_COLORS[stop][1].linear_interpolate(FOIL_COLORS[stop + 1][1], weight))
+	image.unlock()
+	var texture = ImageTexture.new()
+	texture.create_from_image(image, Texture.FLAG_FILTER | Texture.FLAG_REPEAT)
+	return texture
+
+#Puts the foil and the golden name on a card's 'card_design', or takes them off. Call it at the end of
+#update_card_information, after Overframes.apply_design (which also changes the name).
+func apply_design(card_design : Node, variant : String):
+	var is_alt : bool = variant == VARIANT_ALT
+	card_design.get_node("artwork").material = get_foil_material("artwork") if is_alt else null
+	card_design.get_node("card_frame").material = get_foil_material("frame") if is_alt else null
+	
+	if is_alt:
+		Overframes.set_golden_name(card_design)
+	elif card_design.get_meta("alt_on", false) and not card_design.get_meta("of_on", false):
+		Overframes.reset_name(card_design)
+	card_design.set_meta("alt_on", is_alt)

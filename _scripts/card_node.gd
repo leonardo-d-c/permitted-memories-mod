@@ -43,7 +43,7 @@ func update_card_information(card_id : String):
 	this_card_id = card_id
 	
 	#The only basic ones are setting the card Artwork and Attribute
-	#Alternate cards (see alt_cards.gd) get their own artwork, if any, and the rainbow shader
+	#Alternate cards (see alt_cards.gd) get their own artwork here and their foil at the end of this function
 	var variant : String = AltCards.node_variant(self)
 	var is_alt : bool = variant == AltCards.VARIANT_ALT
 	var artwork_texture : Texture = AltCards.get_artwork(card_id, is_alt)
@@ -53,10 +53,8 @@ func update_card_information(card_id : String):
 		summon_art_default_material = $summon_controls/faceup_summon/artwork.material
 		summon_art_material_saved = true
 	if is_alt:
-		$card_design/artwork.material = AltCards.get_rainbow_material()
-		$summon_controls/faceup_summon/artwork.material = AltCards.get_rainbow_material(true)
+		$summon_controls/faceup_summon/artwork.material = AltCards.get_foil_material("summon")
 	else:
-		$card_design/artwork.material = null
 		$summon_controls/faceup_summon/artwork.material = summon_art_default_material
 	$card_design/attribute.texture = load("res://_resources/_attributes/" + this_card.attribute + ".png")
 	
@@ -178,6 +176,7 @@ func update_card_information(card_id : String):
 	
 	#Overframe design (or back to the normal one), see overframes.gd
 	Overframes.apply_design($card_design, card_id, variant == AltCards.VARIANT_OF)
+	AltCards.apply_design($card_design, variant) #alternate foil, see alt_cards.gd
 	
 	#Show or hide card_back based on 'is_facedown' flag
 	if this_card_flags.is_facedown == true:

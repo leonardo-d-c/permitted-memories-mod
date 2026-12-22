@@ -129,8 +129,7 @@ func apply_design(card_design : Node, card_id : String, is_overframe : bool):
 			boxes.hide()
 			card_design.get_node("overframe_foil").hide()
 			card_design.get_node("artwork").modulate = Color(1, 1, 1)
-			card_name.material = null
-			card_name.add_font_override("font", card_design.get_meta("of_name_font"))
+			reset_name(card_design)
 		return
 	
 	#Layer 2: the render, right above the normal frame, sized to the whole card
@@ -178,10 +177,21 @@ func apply_design(card_design : Node, card_id : String, is_overframe : bool):
 	foil.show()
 	
 	#Layer 4 is already on top. Golden name, for every card type
+	set_golden_name(card_design)
+	card_design.set_meta("of_on", true)
+
+#Golden name, also used by the alternates (alt_cards.gd). apply_design must have been called on the card before.
+func set_golden_name(card_design : Node):
+	var card_name : Label = card_design.get_node("card_name")
 	card_name.add_color_override("font_color", Color(1, 1, 1))
 	card_name.add_font_override("font", get_gold_font(card_design.get_meta("of_name_font")))
 	card_name.material = get_gold_material()
-	card_design.set_meta("of_on", true)
+
+#Back to the scene's own font. The normal color is set by update_card_information
+func reset_name(card_design : Node):
+	var card_name : Label = card_design.get_node("card_name")
+	card_name.material = null
+	card_name.add_font_override("font", card_design.get_meta("of_name_font"))
 
 const WINDOW_ART_TINT : Color = Color(0.55, 0.55, 0.62)
 const COVER_SIZE : Vector2 = Vector2(331, 483) #card area covered by the art, in card_design pixels

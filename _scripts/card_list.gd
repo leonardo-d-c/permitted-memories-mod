@@ -5207,6 +5207,9 @@ const card_list = {
 	"type": "spellcaster",
 	"count_as": null,
 	"effect": [],
+	"overframe_effect": [
+		["on_summon", "ignore_effects_gods"]
+	],
 	"passcode": "30208479"
   },
   "00429": {
@@ -20824,6 +20827,9 @@ const card_list = {
 	"type": "spellcaster",
 	"count_as": null,
 	"effect": [],
+	"overframe_effect": [
+		["on_defend", "cant_die", "light"]
+	],
 	"passcode": "09603252"
   },
   "01642": {
@@ -25322,12 +25328,13 @@ const card_list = {
 	"type": "dragon",
 	"count_as": "xyz",
 	"effect": [
-		"on_summon",
-		"set_atk_0"
+		"on_attack",
+		"get_power",
+		300
 	],
 	"overframe_effect": [
-		["on_summon", "set_atk_0"],
-		["on_summon", "keyword_power_up", "galaxy-eyes", 300]
+		["on_attack", "get_power", 300],
+		["on_summon", "keyword_power_up", "galaxy-eyes", 200]
 	],
 	"passcode": "31801517"
   },
@@ -25370,5 +25377,253 @@ const card_list = {
 	"count_as": "xyz",
 	"effect": [],
 	"passcode": "81330115"
+  },
+  "01986": {
+	"card_name": "Number 20: Giga-Brilliant",
+	"attribute": "light",
+	"level": 3,
+	"atk": 1800,
+	"def": 1800,
+	"type": "insect",
+	"count_as": "xyz",
+	"effect": [
+		"on_summon",
+		"count_as_power_up",
+		300
+	],
+	"passcode": "47805931"
+  },
+  "01987": {
+	"card_name": "Number 10: Illumiknight",
+	"attribute": "light",
+	"level": 4,
+	"atk": 2400,
+	"def": 2400,
+	"type": "warrior",
+	"count_as": "xyz",
+	"effect": [
+		"on_summon",
+		"flip_enemy_down"
+	],
+	"passcode": "11411223"
+  },
+  "01988": {
+	"card_name": "Neo Galaxy-Eyes Photon Dragon",
+	"attribute": "light",
+	"level": 8,
+	"atk": 4500,
+	"def": 3000,
+	"type": "dragon",
+	"count_as": "xyz",
+	"effect": [
+		"on_summon",
+		"friends_power_up",
+		500
+	],
+	"overframe_effect": [
+		["on_summon", "friends_power_up", 500],
+		["on_attack", "can_direct"]
+	],
+	"passcode": "39272762"
+  },
+  "01989": {
+	"card_name": "Unchained Abomination",
+	"attribute": "dark",
+	"level": 0,
+	"atk": 3000,
+	"def": 0,
+	"type": "fiend",
+	"count_as": "link",
+	"effect": [
+		"on_attack",
+		"multiple_attacker"
+	],
+	"passcode": "29479265"
+  },
+  "01990": {
+	"card_name": "Red-Eyes Black Dragon Exceed",
+	"attribute": "dark",
+	"level": 9,
+	"atk": 3400,
+	"def": 3000,
+	"type": "dragon",
+	"count_as": null,
+	"effect": [
+		"on_attack",
+		"ignore_spelltrap"
+	],
+	"overframe_effect": [
+		["on_attack", "ignore_spelltrap"],
+		["on_attack", "burn", 1000]
+	],
+	"passcode": "17242022"
+  },
+  "01991": {
+	"card_name": "CXyz Hope Chaos Barian Dragon",
+	"attribute": "dark",
+	"level": 7,
+	"atk": 0,
+	"def": 0,
+	"type": "dragon",
+	"count_as": "xyz",
+	"effect": [
+		"on_summon",
+		"keyword_power_up",
+		"Number",
+		500
+	],
+	"overframe_effect": [
+		["on_summon", "keyword_power_up", "Number", 1000],
+		["on_attack", "piercing"]
+	],
+	"passcode": "79791695"
+  },
+  "01992": {
+	"card_name": "Dominusteer Rosepamela",
+	"attribute": "light",
+	"level": 4,
+	"atk": 0,
+	"def": 2000,
+	"type": "spellcaster",
+	"count_as": null,
+	"effect": [
+		"on_summon",
+		"ignore_effects"
+	],
+	"overframe_effect": [
+		["on_summon", "ignore_effects"],
+		["on_defend", "cant_die", "dark"],
+		["on_death", "set_atk_0"]
+	],
+	"passcode": "65302903"
+  },
+  "01993": {
+	"card_name": "Diabellze The Original Sinkeeper",
+	"attribute": "light",
+	"level": 7,
+	"atk": 2500,
+	"def": 2000,
+	"type": "illusion",
+	"count_as": null,
+	"effect": [
+		"on_summon",
+		"destroy_card",
+		"random_spelltrap"
+	],
+	"overframe_effect": [
+		["on_summon", "destroy_card", "all_enemy_spelltraps"]
+	],
+	"passcode": "53765052"
+  },
+  "01994": {
+	"card_name": "Blue-Eyes Chaos MAXIMUM Dragon",
+	"attribute": "light",
+	"level": 8,
+	"atk": 4000,
+	"def": 0,
+	"type": "dragon",
+	"count_as": null,
+	"effect": [
+		"on_attack",
+		"piercing"
+	],
+	"overframe_effect": [
+		["on_attack", "piercing"],
+		["on_attack", "halve_atk"]
+	],
+	"passcode": "58391724"
+  },
+  "01995": {
+	"card_name": "Diabellstar, the Seeker of Sinful Spoils",
+	"attribute": "dark",
+	"level": 7,
+	"atk": 2500,
+	"def": 2000,
+	"type": "spellcaster",
+	"count_as": null,
+	"effect": [
+		"on_summon",
+		"destroy_card",
+		"all_enemy_spelltraps"
+	],
+	"overframe_effect": [
+		["on_summon", "destroy_card", "all_enemy_spelltraps"],
+		["on_summon", "destroy_card", "all_enemy_monsters"]
+	],
+	"passcode": "07184629"
+  },
+  "01996": {
+	"card_name": "Elzette of the White Forest",
+	"attribute": "light",
+	"level": 2,
+	"atk": 0,
+	"def": 0,
+	"type": "spellcaster",
+	"count_as": null,
+	"effect": [
+		"on_defend",
+		"cant_die",
+		"dark"
+	],
+	"overframe_effect": [
+		["on_defend", "cant_die", "dark"],
+		["on_death", "set_atk_0"]
+	],
+	"passcode": "61980241"
+  },
+  "01997": {
+	"card_name": "Astellar of the White Forest",
+	"attribute": "light",
+	"level": 2,
+	"atk": 0,
+	"def": 0,
+	"type": "spellcaster",
+	"count_as": null,
+	"effect": [
+		"on_defend",
+		"cant_die",
+		"dark"
+	],
+	"overframe_effect": [
+		["on_defend", "cant_die", "dark"],
+		["on_death", "set_atk_0"]
+	],
+	"passcode": "25592142"
+  },
+  "01998": {
+	"card_name": "Galaxy-Eyes Photon Change Dragon",
+	"attribute": "light",
+	"level": 8,
+	"atk": 3000,
+	"def": 2500,
+	"type": "dragon",
+	"count_as": null,
+	"effect": [
+		"on_summon",
+		"halve_atk"
+	],
+	"overframe_effect": [
+		["on_summon", "halve_atk"],
+		["on_summon", "destroy_card", "random_spelltrap"]
+	],
+	"passcode": "54725177"
+  },
+  "01999": {
+	"card_name": "Neo Galaxy-Eyes Photon Dragon - Photon Howling",
+	"attribute": "light",
+	"level": 8,
+	"atk": 4500,
+	"def": 3000,
+	"type": "dragon",
+	"count_as": "xyz",
+	"effect": [
+		"on_summon",
+		"ignore_effects_gods"
+	],
+	"overframe_effect": [
+		["on_summon", "ignore_effects_gods"],
+		["on_summon", "summon_friend", 1593]
+	],
+	"passcode": "28331069"
   }
 }

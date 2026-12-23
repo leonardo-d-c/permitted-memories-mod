@@ -50,7 +50,7 @@ Total chance per duel won, so everything is already included. An MR can only be 
 | Joey | Red-Eyes Black Dragon Exceed | 3.31% | 3.31% | 10.00% |
 | Kaiba | Deep-Eyes White Dragon, the Blue Abyss; Obelisk the Tormentor; Dragon Master Magia; Blue-Eyes Chaos MAXIMUM Dragon | 3.64% | 0.91% | 2.50% |
 | Nitemare | Magician of Black Chaos | 3.93% | 3.93% | 10.00% |
-| Zane | Cyber End Dragon | 4.33% | 4.33% | 10.00% |
+| Zane | Cyber End Dragon | 4.48% | 4.48% | 10.00% |
 | Atticus | Red-Eyes Black Dragon Exceed | 3.48% | 3.48% | 10.00% |
 | Nightshroud | Cyber End Dragon | 3.88% | 3.88% | 10.00% |
 | Don Thousand | CXyz Hope Chaos Barian Dragon | 3.73% | 3.73% | 10.00% |
@@ -65,10 +65,23 @@ Total chance per duel won, so everything is already included. An MR can only be 
 | Kite Tenjo | Number 62: Galaxy-Eyes Prime Photon Dragon; Neo Galaxy-Eyes Photon Dragon; Galaxy-Eyes Photon Change Dragon; Neo Galaxy-Eyes Photon Dragon - Photon Howling | 3.52% | 0.88% | 2.50% |
 
 ## Alternate card drop rates
-Two alternates are in the game: Blue-Eyes White Dragon and Blue-Eyes Ultimate Dragon. Once one of these cards is picked as a reward, it has a 5% chance to be the alternate. The table is the total chance per duel won, all 3 reward cards together.
+12 cards have an alternate: Meteor Black Dragon, St. Joan, Blue-Eyes White Dragon, Blue-Eyes Ultimate Dragon, Arcana Knight Joker, Cyberdark End Dragon, Five-Headed Dragon, Gate Guardian, Dragon Master Knight, Jupiter the Power Patron of Destruction, Dragon Master Magia, Master of Oz.
+
+Once one of these cards is picked as a reward, it has a 5% chance to be the alternate. The table is the total chance per duel won, all 3 reward cards together.
+
+Dragon Master Magia's alternate can't drop yet: the normal card is only made by fusion, and only normal drops can become alternates.
 
 | Alternate | NPC | S+ | S | A | B | C and D |
 |---|---|---|---|---|---|---|
+| Meteor Black Dragon | Joey | 0.38% | 0.12% | - | - | - |
+| Meteor Black Dragon | Nitemare | 0.06% | 0.17% | 0.14% | - | - |
+| Meteor Black Dragon | Atticus | 0.45% | 0.16% | - | - | - |
+| Meteor Black Dragon | Thief Bakura | 0.20% | 0.09% | - | - | - |
+| Meteor Black Dragon | Yami Marik | 0.20% | 0.09% | - | - | - |
+| St. Joan | Tea | 0.62% | 0.17% | - | - | - |
+| St. Joan | Nitemare | 0.09% | 0.10% | 0.11% | 0.16% | 0.09% |
+| St. Joan | Blair | 0.11% | 0.38% | 0.36% | - | - |
+| St. Joan | Alexis | 0.11% | 0.35% | 0.31% | - | - |
 | Blue-Eyes White Dragon | Grandpa | 0.62% | 0.21% | - | - | - |
 | Blue-Eyes White Dragon | Kaiba | 0.06% | 0.16% | 0.13% | - | - |
 | Blue-Eyes White Dragon | Nitemare | 0.09% | 0.10% | 0.11% | 0.16% | 0.09% |
@@ -76,6 +89,29 @@ Two alternates are in the game: Blue-Eyes White Dragon and Blue-Eyes Ultimate Dr
 | Blue-Eyes Ultimate Dragon | Nitemare | 0.17% | 0.07% | - | - | - |
 | Blue-Eyes Ultimate Dragon | Proxy | 0.08% | 0.03% | - | - | - |
 | Blue-Eyes Ultimate Dragon | Yami Marik | 0.20% | 0.09% | - | - | - |
+| Arcana Knight Joker | Yugi | 0.26% | 0.09% | - | - | - |
+| Arcana Knight Joker | Nitemare | 0.17% | 0.07% | - | - | - |
+| Arcana Knight Joker | Atem | 0.20% | 0.08% | - | - | - |
+| Arcana Knight Joker | Thief Bakura | 0.20% | 0.09% | - | - | - |
+| Arcana Knight Joker | Yami Marik | 0.20% | 0.09% | - | - | - |
+| Cyberdark End Dragon | Zane | 0.32% | 0.14% | - | - | - |
+| Cyberdark End Dragon | Proxy | 0.08% | 0.03% | - | - | - |
+| Cyberdark End Dragon | Dexterities | 0.10% | 0.04% | - | - | - |
+| Five-Headed Dragon | Nitemare | 0.17% | 0.07% | - | - | - |
+| Five-Headed Dragon | Nightshroud | 0.14% | 0.05% | - | - | - |
+| Five-Headed Dragon | Proxy | 0.08% | 0.03% | - | - | - |
+| Five-Headed Dragon | Dexterities | 0.10% | 0.04% | - | - | - |
+| Five-Headed Dragon | Thief Bakura | 0.20% | 0.09% | - | - | - |
+| Five-Headed Dragon | Yami Marik | 0.20% | 0.09% | - | - | - |
+| Gate Guardian | Nitemare | 0.06% | 0.17% | 0.14% | - | - |
+| Gate Guardian | Thief Bakura | 0.20% | 0.09% | - | - | - |
+| Dragon Master Knight | Nitemare | 0.17% | 0.07% | - | - | - |
+| Dragon Master Knight | Proxy | 0.08% | 0.03% | - | - | - |
+| Dragon Master Knight | Dexterities | 0.10% | 0.04% | - | - | - |
+| Dragon Master Knight | Atem | 0.20% | 0.08% | - | - | - |
+| Jupiter the Power Patron of Destruction | Mizar | 0.25% | 0.10% | - | - | - |
+| Jupiter the Power Patron of Destruction | Astral | 0.25% | 0.11% | - | - | - |
+| Master of Oz | Thief Bakura | 0.20% | 0.09% | - | - | - |
 
 These tables come from the current NPC lists. Adding or removing cards in an NPC's lists changes them.
 

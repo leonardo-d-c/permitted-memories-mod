@@ -9,7 +9,6 @@ extends Node
 # Changing any modifier restarts the S ranks and the win counts.
 # Draft Mode ignores every modifier, and is closed while permadeath or insanity is on.
 
-const NpcDecks = preload("res://_scripts/npc_decks.gd")
 const DraftUI = preload("res://_scripts/draft_ui.gd")
 
 const WIN_LIMITS : Array = [10, 30, 50]
@@ -108,7 +107,8 @@ func start_hardcore(key : String) -> bool:
 #---------------------------------------------------------------------------------------------------
 func npc_names() -> Array:
 	if _npc_names.empty():
-		var npc_decks = NpcDecks.new()
+		#Not a preload: npc_decks.gd uses Modifiers, so preloading it here would be a cyclic reference
+		var npc_decks = load("res://_scripts/npc_decks.gd").new()
 		_npc_names = npc_decks.list_of_decks.keys()
 		npc_decks.free()
 	return _npc_names

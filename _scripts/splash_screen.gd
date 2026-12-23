@@ -15,6 +15,9 @@ const VISIBLE = Color(1,1,1,1)
 var can_start = false
 
 func _ready():
+	#Only the window title, set in the first scene. Changing the project name would move the save folder
+	OS.set_window_title("Permitted Memories Mod v3")
+	
 	SoundControl.play_sound("lohweo_game_over", "music")
 	
 	#Initial status of stuff

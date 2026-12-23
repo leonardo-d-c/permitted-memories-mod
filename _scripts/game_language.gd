@@ -432,7 +432,7 @@ var modifiers = {
 		"pt" : "Morte permanente"
 	},
 	"permadeath_text" : {
-		"en" : "Lose a single duel and you lose everything. Turning it on starts a new game.",
+		"en" : "Lose a single duel and you lose everything. Starts a new game.",
 		"pt" : "Perca um único duelo e você perde tudo. Ativar começa um novo jogo."
 	},
 	"win_limit" : {
@@ -491,6 +491,10 @@ var modifiers = {
 		"en" : "OFF",
 		"pt" : "INATIVO"
 	},
+	"no_turning_off" : {
+		"en" : "Warning: once it's on, it can't be turned off. Only death ends it.",
+		"pt" : "Atenção: depois de ativada, não pode ser desativada. Só a morte acaba com ela."
+	},
 	"locked" : {
 		"en" : "Only death can reset it.",
 		"pt" : "Só a morte pode desativar."
@@ -504,8 +508,8 @@ var modifiers = {
 		"pt" : "Objetivo: pelo menos rank S contra todos os %d duelistas no Duelo Livre."
 	},
 	"start_warning" : {
-		"en" : "%s starts a new game: a new starter deck, no other cards and no Starchips. Your current save is kept as a backup file.\n\nIt can't be turned off. If you lose a duel, forfeit, or close the game in the middle of a duel, you lose everything.",
-		"pt" : "%s começa um novo jogo: um novo deck inicial, sem outras cartas e sem Starchips. Seu save atual fica guardado em um arquivo de backup.\n\nNão pode ser desativado. Se você perder um duelo, desistir ou fechar o jogo no meio de um duelo, você perde tudo."
+		"en" : "WARNING: %s can't be turned off once it starts.\n\nIt starts a new game: a new starter deck, no other cards and no Starchips. Your current save is kept as a backup file.\n\nIf you lose a duel, forfeit, or close the game in the middle of a duel, you lose everything.",
+		"pt" : "ATENÇÃO: %s não pode mais ser desativada depois de começar.\n\nIsso começa um novo jogo: um novo deck inicial, sem outras cartas e sem Starchips. Seu save atual fica guardado em um arquivo de backup.\n\nSe você perder um duelo, desistir ou fechar o jogo no meio de um duelo, você perde tudo."
 	},
 	"change_warning" : {
 		"en" : "Changing the modifiers restarts your S ranks and your win counts.\n\nYou have %d of %d S ranks.",

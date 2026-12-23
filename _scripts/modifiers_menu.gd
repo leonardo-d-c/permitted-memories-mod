@@ -100,6 +100,10 @@ func add_row(y : float, key : String, options : Array):
 	if locked:
 		description.text = Modifiers.text("locked")
 		description.add_color_override("font_color", WARNING_COLOR)
+	elif key == "permadeath":
+		var warning = DraftUI.label(Modifiers.text("no_turning_off"), 15, false, WARNING_COLOR)
+		warning.rect_position = Vector2(20, 59)
+		row.add_child(warning)
 	
 	var button_size = Vector2(130, 46) if options.size() > 1 else Vector2(200, 46)
 	var x = 1160 - 20 - options.size() * (button_size.x + 12) + 12
@@ -179,9 +183,11 @@ func add_insanity(y : float):
 	if is_on:
 		add_centered_text(Modifiers.text("locked_all"), y + 100, 18, WARNING_COLOR)
 	else:
-		add_centered_text(Modifiers.text("insanity_alone"), y + 100, 18, WARNING_COLOR)
+		add_centered_text(Modifiers.text("no_turning_off"), y + 98, 18, WARNING_COLOR)
+		var alone = Modifiers.text("insanity_alone")
 		if Modifiers.any_active() and not Modifiers.is_on("permadeath"):
-			add_centered_text(Modifiers.text("insanity_turn_off"), y + 124, 16, Color(0.85, 0.85, 0.85))
+			alone += " " + Modifiers.text("insanity_turn_off")
+		add_centered_text(alone, y + 124, 16, Color(0.85, 0.85, 0.85))
 
 #Fire made of moving noise, denser and brighter at the bottom. Fades out at the sides and at the top.
 const FLAMES_SHADER = """

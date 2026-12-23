@@ -25334,7 +25334,7 @@ const card_list = {
 	],
 	"overframe_effect": [
 		["on_attack", "get_power", 300],
-		["on_summon", "keyword_power_up", "galaxy-eyes", 200]
+		["on_summon", "keyword_power_up", "galaxy-eyes", 50]
 	],
 	"passcode": "31801517"
   },

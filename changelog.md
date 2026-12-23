@@ -30,6 +30,55 @@
 - Overframe and alternate cards keep their look after failed fusions, being played on top of another card, equips, and being returned to the hand.
 - A fusion made with an overframe comes out as an overframe if the result has overframe art.
 
+## Kite Tenjo and new cards in NPC decks
+- Kite's deck now has his bosses (both Neo Galaxy-Eyes Photon Dragons), Galaxy-Eyes Photon Change Dragon, the two Starlieges, Numbers 10, 20 and 30, and seven traps.
+- Every overframe now drops as an MR from at least one NPC, and every new card drops from at least one NPC.
+- Abominable Unchained Soul (Jack) and Evigishki Soul Ogre (Mako) drop again. They had fallen out of every deck.
+- Fixed a script error when a card's on summon effect brings out a monster that has no effect (Kaibaman, Proto-Cyber Dragon, Photon Howling).
+
+## MR drop rates
+Total chance per duel won, so everything is already included. An MR can only be the 3rd reward card, and only on rank S or S+ (S+ is a Horakhty win). Lower ranks never give one.
+
+- Rank S+: 10% for any MR, on every NPC below.
+- Rank S: 80% chance that UR cards join the 3rd reward pool, then the share of UR cards in that NPC's SR + UR list, then 1/10.
+- The chance is split equally between the NPC's MRs.
+- Draft Mode: 0.5% per card offered, about 1.5% per round of 3 cards.
+
+| NPC | MRs | Any MR, rank S | Each MR, rank S | Each MR, rank S+ |
+|---|---|---|---|---|
+| Yugi | Magician of Black Chaos; Dragon Master Magia | 3.58% | 1.79% | 5.00% |
+| Joey | Red-Eyes Black Dragon Exceed | 3.31% | 3.31% | 10.00% |
+| Kaiba | Deep-Eyes White Dragon, the Blue Abyss; Obelisk the Tormentor; Dragon Master Magia; Blue-Eyes Chaos MAXIMUM Dragon | 3.64% | 0.91% | 2.50% |
+| Nitemare | Magician of Black Chaos | 3.93% | 3.93% | 10.00% |
+| Zane | Cyber End Dragon | 4.33% | 4.33% | 10.00% |
+| Atticus | Red-Eyes Black Dragon Exceed | 3.48% | 3.48% | 10.00% |
+| Nightshroud | Cyber End Dragon | 3.88% | 3.88% | 10.00% |
+| Don Thousand | CXyz Hope Chaos Barian Dragon | 3.73% | 3.73% | 10.00% |
+| Yuma | CXyz Hope Chaos Barian Dragon | 4.00% | 4.00% | 10.00% |
+| Jack | Red Hypernova Dragon; Chaos Angel; Unchained Abomination | 4.67% | 1.56% | 3.33% |
+| Proxy | Underworld Goddess of the Closed World; Kurikara Divincarnate; Jupiter the Power Patron of Destruction; Junora the Power Patron of Tuning; A Bao A Qu, the Lightless Shadow; Witchcrafter Vice-Madame; Dominusteer Rosepamela | 3.66% | 0.52% | 1.43% |
+| Dexterities | Darklord Eveningstar; The Chaotic Phantasmal Sacred Beasts; Diabellze The Original Sinkeeper; Diabellstar, the Seeker of Sinful Spoils; Elzette of the White Forest; Astellar of the White Forest | 3.53% | 0.59% | 1.67% |
+| Atem | The Winged Dragon of Ra; Slifer the Sky Dragon; Obelisk the Tormentor | 4.00% | 1.33% | 3.33% |
+| Mizar | Jupiter the Power Patron of Destruction | 4.00% | 4.00% | 10.00% |
+| Yami Marik | The Winged Dragon of Ra; Slifer the Sky Dragon | 4.63% | 2.32% | 5.00% |
+| Astral | Jupiter the Power Patron of Destruction | 4.36% | 4.36% | 10.00% |
+| Kite Tenjo | Number 62: Galaxy-Eyes Prime Photon Dragon; Neo Galaxy-Eyes Photon Dragon; Galaxy-Eyes Photon Change Dragon; Neo Galaxy-Eyes Photon Dragon - Photon Howling | 3.52% | 0.88% | 2.50% |
+
+## Alternate card drop rates
+Two alternates are in the game: Blue-Eyes White Dragon and Blue-Eyes Ultimate Dragon. Once one of these cards is picked as a reward, it has a 5% chance to be the alternate. The table is the total chance per duel won, all 3 reward cards together.
+
+| Alternate | NPC | S+ | S | A | B | C and D |
+|---|---|---|---|---|---|---|
+| Blue-Eyes White Dragon | Grandpa | 0.62% | 0.21% | - | - | - |
+| Blue-Eyes White Dragon | Kaiba | 0.06% | 0.16% | 0.13% | - | - |
+| Blue-Eyes White Dragon | Nitemare | 0.09% | 0.10% | 0.11% | 0.16% | 0.09% |
+| Blue-Eyes Ultimate Dragon | Kaiba | 0.18% | 0.07% | - | - | - |
+| Blue-Eyes Ultimate Dragon | Nitemare | 0.17% | 0.07% | - | - | - |
+| Blue-Eyes Ultimate Dragon | Proxy | 0.08% | 0.03% | - | - | - |
+| Blue-Eyes Ultimate Dragon | Yami Marik | 0.20% | 0.09% | - | - | - |
+
+These tables come from the current NPC lists. Adding or removing cards in an NPC's lists changes them.
+
 ## Card effects
 - Monsters can have multiple effects. 
 - Overframe cards can have exclusive effects, through `overframe_effect`.

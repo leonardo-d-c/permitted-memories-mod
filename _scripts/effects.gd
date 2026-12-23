@@ -1967,7 +1967,8 @@ func monster_on_summon(card_node : Node):
 					monster_being_checked.this_card_id = summon
 					monster_being_checked.update_card_information(monster_being_checked.this_card_id)
 					monster_being_checked.show()
-					GAME_LOGIC.effect_activation(monster_being_checked, "on_summon")
+					if CardList.card_list[summon].effect.size() > 0: #monsters without effects have nothing to activate
+						GAME_LOGIC.effect_activation(monster_being_checked, "on_summon")
 					break
 			
 			return "summoned friend"

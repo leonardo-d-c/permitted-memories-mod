@@ -6,7 +6,7 @@ Optional rules that make the game harder. Open them with the **Modifiers** butto
 
 | Modifier | Options | What it does | Reward |
 |---|---|---|---|
-| **Permadeath** | on / off | Lose one duel and you lose everything: cards, decks, Starchips and the save file. | 5 cards |
+| **Permadeath** | on / off | Lose one duel and you lose everything: all of your records and your inventory. | 5 cards |
 | **Limit duel wins** | 10, 30, 50 | You can only beat each duelist that many times. After that, their Duel button is greyed out. | 10: 3 cards<br>30: 2 cards<br>50: 1 card |
 | **ATK clause** | 2500, 3500, 4000 | Monsters above that ATK can't be added to your deck. A monster with exactly that ATK is allowed. | 2500: 3 cards<br>3500: 2 cards<br>4000: 1 card |
 | **No fusion** | on / off | All of your fusions fail. | 5 cards |
@@ -18,7 +18,7 @@ You can combine any of them, except Insanity, which only works alone.
 - Turning it on starts a new game: a new starter deck, no other cards and no Starchips. The game asks first.
 - Forfeiting counts as a loss, and so does closing the game in the middle of a duel (a crash too).
 - After a loss you see the death screen and go back to the main menu. The game doesn't need to be closed.
-- It can't be turned off. Only a death resets it, or the end of the challenge (beaten or failed).
+- It can't be turned off. Only a death resets it, or beating the challenge.
 - The game saves by itself at the start and at the end of every duel.
 
 ### ATK clause
@@ -50,7 +50,8 @@ You can combine any of them, except Insanity, which only works alone.
 
 ### Failing a challenge
 - If you use all of your wins against a duelist without an S rank, the challenge fails. This counts for the win limit and for the 20 wins of Insanity.
-- The modifiers turn off, Permadeath and Insanity too. You keep your cards, but there is no reward.
+- There is no reward. The modifiers stay on, and your S ranks and win counts restart from zero. You keep your cards.
+- With Permadeath or Insanity on, failing is a death: you lose everything.
 - The drop list of a duelist warns you when you are down to the last win.
 
 ## What changes in the other screens

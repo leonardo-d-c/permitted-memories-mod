@@ -1,7 +1,8 @@
 extends Node2D
 
 #The player ran out of wins against a duelist without getting an S rank (see modifiers.gd).
-#The modifiers turn off, but nothing is lost.
+#There is no reward, and the challenge starts again with the same modifiers. With permadeath or insanity
+#it's a death instead (permadeath_screen.gd).
 
 const DraftUI = preload("res://_scripts/draft_ui.gd")
 

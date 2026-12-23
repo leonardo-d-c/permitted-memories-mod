@@ -648,16 +648,16 @@ var modifiers = {
 		"pt" : "Você usou todas as %d vitórias contra %s sem um rank S."
 	},
 	"failed_off" : {
-		"en" : "The modifiers are now off. You keep your cards, and you can start another challenge.",
-		"pt" : "Os modificadores foram desativados. Você mantém suas cartas e pode começar outro desafio."
+		"en" : "No reward this time. The modifiers stay on, and your S ranks and win counts restart from zero.",
+		"pt" : "Sem prêmio desta vez. Os modificadores continuam ativos, e seus ranks S e vitórias recomeçam do zero."
 	},
 	"died" : {
 		"en" : "You died",
 		"pt" : "Você morreu"
 	},
 	"died_text" : {
-		"en" : "You lost everything. Your cards, your deck and your save are gone.",
-		"pt" : "Você perdeu tudo. Suas cartas, seu deck e seu save se foram."
+		"en" : "You lost everything. All of your records and your inventory are gone.",
+		"pt" : "Você perdeu tudo. Todos os seus recordes e seu inventário se foram."
 	},
 	"killed_by" : {
 		"en" : "Defeated by %s",

@@ -1,6 +1,6 @@
 extends Node2D
 
-#The player lost a duel with permadeath or insanity on. The save file was already deleted by
+#The player lost a duel with permadeath or insanity on, or ran out of wins against a duelist without an S rank. The save file was already deleted by
 #Modifiers.die(), here everything in memory goes back to a new game, without closing it.
 
 const DraftUI = preload("res://_scripts/draft_ui.gd")
@@ -25,7 +25,9 @@ func _ready():
 	
 	add_text(Modifiers.text("died").to_upper(), 130, 110, Color(0.95, 0.12, 0.08), true)
 	add_text(Modifiers.text("died_text"), 290, 26, Color(1, 1, 1))
-	if run.get("killer", "") != "":
+	if run.get("out_of_wins", false):
+		add_text(Modifiers.text("failed_text") % [run.win_limit, Modifiers.npc_display_name(run.killer)], 370, 24, Color(1, 0.55, 0.45))
+	elif run.get("killer", "") != "":
 		add_text(Modifiers.text("killed_by") % Modifiers.npc_display_name(run.killer), 370, 24, Color(1, 0.55, 0.45))
 	add_text(PoolStringArray(run.get("modifiers", [])).join("   +   "), 412, 20, DraftUI.GOLD)
 	add_text(Modifiers.text("run_summary") % [int(run.get("s_ranks", 0)), Modifiers.npc_names().size(), int(run.get("wins", 0))], 450, 20, Color(0.85, 0.85, 0.85))

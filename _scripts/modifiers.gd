@@ -4,7 +4,8 @@ extends Node
 # challenge_failed.gd and challenge_complete.gd, and the reward is picked in modifier_reward.gd.
 #
 # To beat a challenge the player needs at least an S rank against every NPC of npc_decks.gd in Free Duel,
-# earned while the modifiers are on. Running out of wins against one of them without an S rank fails it.
+# earned while the modifiers are on. Running out of wins against one of them without an S rank fails it:
+# the S ranks and wins restart, or with permadeath and insanity the player dies.
 # Changing any modifier restarts the S ranks and the win counts.
 # Draft Mode ignores every modifier, and is closed while permadeath or insanity is on.
 
@@ -182,6 +183,9 @@ func record_duel_result(player_won : bool, rank : String, npc_name : String):
 		if rank in WINNING_RANKS:
 			PlayerData.modifiers["s_ranks"][npc_name] = rank
 		elif not has_s_rank(npc_name) and battles_left(npc_name) == 0:
+			if is_hardcore():
+				die(npc_name, true)
+				return
 			PlayerData.modifiers["failed"] = npc_name
 		if npcs_without_s_rank().empty():
 			PlayerData.modifiers["finished"] = true
@@ -189,9 +193,11 @@ func record_duel_result(player_won : bool, rank : String, npc_name : String):
 		var _saved = save_now()
 
 #The save is deleted right away. What is in memory is wiped by the permadeath screen, because the
-#lost duel is still on screen and needs it.
-func die(npc_name : String):
+#duel is still on screen and needs it.
+#'out_of_wins' = the duel was won, but it was the last one against that duelist and there is no S rank.
+func die(npc_name : String, out_of_wins : bool = false):
 	remember_run(npc_name)
+	last_run["out_of_wins"] = out_of_wins
 	player_is_dead = true
 	var directory = Directory.new()
 	if directory.file_exists(SAVE_PATH):
@@ -238,14 +244,14 @@ func finish_run():
 	PlayerData.modifiers = {"reward_picks" : last_run.reward}
 	var _saved = save_now()
 
-#The challenge can't be beaten anymore: modifiers go off, and the player keeps the cards.
-#Returns the duelist that has no wins left.
+#The challenge can't be beaten anymore: no reward, and it starts again with the same modifiers.
+#Permadeath and insanity never get here, for them it's a death (see record_duel_result).
+#Returns the duelist that had no wins left.
 func fail_run() -> String:
 	var npc_name = String(get_value("failed", ""))
 	remember_run()
-	var was_hardcore = is_hardcore()
-	PlayerData.modifiers = {}
-	if was_hardcore or PlayerData.game_autosave:
+	reset_progress()
+	if PlayerData.game_autosave:
 		var _saved = save_now()
 	return npc_name
 

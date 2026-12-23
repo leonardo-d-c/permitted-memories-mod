@@ -1,6 +1,7 @@
 extends Node
 
-func check_for_fusion(card_1 : String, card_2 : String):
+#'only_equips' = the "No fusion" modifier (see modifiers.gd): every real fusion fails, like cards that don't match
+func check_for_fusion(card_1 : String, card_2 : String, only_equips : bool = false):
 	#Initializing variables
 	var fusion_result : Array #[ID:String, Extra Info]
 	
@@ -19,6 +20,11 @@ func check_for_fusion(card_1 : String, card_2 : String):
 	var check_for_equip = equip_fusion(card_1, card_2)
 	if check_for_equip != null:
 		return check_for_equip
+	
+	if only_equips:
+		var is_upgrade_spell = CardList.card_list[card_1].card_name in Modifiers.NOT_REALLY_FUSIONS or CardList.card_list[card_2].card_name in Modifiers.NOT_REALLY_FUSIONS
+		if not is_upgrade_spell:
+			return default_result
 	
 	#Check for Specific Fusions, both cards are fixed
 	var specific_fusion = specific_fusion(card_1, card_2)

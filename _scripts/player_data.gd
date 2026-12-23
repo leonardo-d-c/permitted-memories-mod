@@ -24,6 +24,8 @@ var recorded_dialogs : Array = [] #populated by Dialogic Timeline Names
 
 var draft_session : Dictionary = {} #Draft Mode progress, see draft_mode.gd
 
+var modifiers : Dictionary = {} #Active game modifiers and their progress, see modifiers.gd
+
 #Game Settings, stored in a separate file
 var game_language : String = "en" #default is english
 var game_volume : float = 0.1 #0 to 1, 'linear2db' converts it into db in 'sound_control.gd'
@@ -150,3 +152,37 @@ func register_deck_on_trunk():
 			player_trunk[card] += 1 #register another copy of the card to the already existing id key
 		else: 
 			player_trunk[card] = 1 #card is not in trunk, so add it's key:value pair as id:count
+
+#---------------------------------------------------------------------------------------------------
+#Back to the 'blank state' of this script, as if the game had just been opened. Game settings are kept.
+func reset_to_new_game():
+	#Player Variables that are stored within the save
+	player_name = ""
+	player_deck = []
+	player_trunk = {}
+	player_alt_trunk = {}
+	player_deck_alt = {}
+	player_of_trunk = {}
+	player_deck_of = {}
+	player_starchips = 0
+	password_bought_cards = []
+	recorded_duels = {}
+	last_reward_cards = []
+	list_of_player_decks = {}
+	active_deck_name = ""
+	registered_freeduel_speed = 1.0
+	
+	recorded_campaign_defeats = []
+	recorded_dialogs = []
+	draft_session = {}
+	modifiers = {}
+
+	game_loaded = false
+	
+	scene_to_return_after_duel = ""
+	going_to_duel = ""
+	last_duel_result = ""
+	
+	tournament_last_progression_saved = ""
+	tournament_competitors_saved = {"green" : [], "blue" : [], "purple" : [], "red" : [], "gold" : []}
+	tournament_last_duelist_saved = ""

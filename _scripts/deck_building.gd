@@ -50,6 +50,10 @@ func _ready():
 	#Make sure the alternate copies registered in the deck are valid (see alt_cards.gd)
 	AltCards.sanitize_deck_alt()
 	
+	#Game modifiers that are on, and the warning of the ATK clause (see modifiers.gd)
+	var _indicator = Modifiers.add_indicator($user_interface, 1270, 11)
+	create_atk_clause_warning()
+	
 	#Do the first sort of cards for the trunk byNEW
 	var first_sorted_left = $panel_left/sortables.sort_trunk("new")
 	
@@ -117,6 +121,13 @@ func update_right_panel():
 		$user_interface/back_button.modulate = Color(1, 1, 1, 1)
 		$panel_right/deck_buttons/button_go_duel.modulate = Color(1, 1, 1, 1)
 	
+	#ATK clause: can't duel with monsters over the limit
+	var cards_over_limit = Modifiers.deck_cards_over_atk_limit()
+	atk_clause_warning.visible = cards_over_limit > 0
+	if cards_over_limit > 0:
+		atk_clause_warning.text = Modifiers.text("deck_over_atk") % [cards_over_limit, int(Modifiers.get_value("atk_limit", 0))]
+		$panel_right/deck_buttons/button_go_duel.modulate = Color(0.5, 0.5, 0.5, 0.9)
+	
 	#Hide the nodes that don't correspond to a card in deck
 	for i in range(40 - (40 - PlayerData.player_deck.size()), 40):
 		var visual_deck_card = $panel_right/deck_cards/MarginContainer/GridContainer.get_child(i)
@@ -134,7 +145,18 @@ func update_right_panel():
 		if right_panel_drawn_ids[i] != key:
 			visual_deck_card.update_card_information(card_id, variant)
 			right_panel_drawn_ids[i] = key
+		visual_deck_card.modulate = OVER_ATK_LIMIT_TINT if Modifiers.is_over_atk_limit(card_id) else Color(1, 1, 1, 1)
 		visual_deck_card.show()
+
+const OVER_ATK_LIMIT_TINT = Color(1, 0.35, 0.35, 1)
+var atk_clause_warning : Label
+func create_atk_clause_warning():
+	atk_clause_warning = Modifiers.DraftUI.label("", 15, false, Color(1, 0.45, 0.4))
+	atk_clause_warning.align = Label.ALIGN_CENTER
+	atk_clause_warning.rect_position = Vector2(645, 564)
+	atk_clause_warning.rect_size = Vector2(630, 22)
+	atk_clause_warning.hide()
+	$panel_right.add_child(atk_clause_warning)
 
 func generate_necessary_left_side_nodes():
 	#Create the pool of trunk nodes (only once). See the comment about virtualization at the top.
@@ -269,7 +291,9 @@ func _update_trunk_node_counters(node, card_id):
 	trunk_counter_label.show()
 	
 	#Change the opacity of cards with 0 copies
-	if copies_counter == 0:
+	if Modifiers.is_over_atk_limit(AltCards.base_id(card_id)):
+		node.modulate = OVER_ATK_LIMIT_TINT * Color(0.6, 0.6, 0.6, 1)
+	elif copies_counter == 0:
 		node.modulate = Color(0.42,0.42,0.42,1)
 	else:
 		node.modulate = Color(1,1,1,1)
@@ -293,7 +317,7 @@ func about_to_duel_correct_buttons():
 #Only visible if the player is about to enter a duel
 func _on_go_duel_button_up():
 	#Check if the player deck has 40 cards
-	if PlayerData.player_deck.size() == 40:
+	if PlayerData.player_deck.size() == 40 and Modifiers.deck_cards_over_atk_limit() == 0:
 		
 		button_click_animation("panel_right/deck_buttons/button_go_duel")
 		$scene_transitioner.scene_transition("duel_scene")
@@ -380,7 +404,7 @@ func _on_import_close_button_up():
 		#print("FULL: ", card_code, " ID: ", card_id, " COPIES: ", copies)
 		
 		#If the player has that card in their trunk, add to the new deck
-		if PlayerData.player_trunk.has(card_id):
+		if PlayerData.player_trunk.has(card_id) and not Modifiers.is_over_atk_limit(card_id):
 			var player_number_of_copies = PlayerData.player_trunk[card_id]
 			for _i in range(player_number_of_copies):
 				if deck_to_be_generated.count(card_id) < int(copies):

@@ -3,6 +3,16 @@ extends Node
 var save_key = "permittedmemories123"
 
 func save_game():
+	#After losing with permadeath the save was deleted, don't bring it back (see modifiers.gd)
+	if Modifiers.player_is_dead:
+		return "dead"
+	
+	if not write_save("user://savegame.save"):
+		return "error"
+	return "sucess"
+
+#Everything that goes in a savefile
+func get_info_to_save() -> Dictionary:
 	#Get from 'PlayerData' the info that will be stored in a savefile
 	var info_to_save = {
 		#Player information
@@ -27,18 +37,40 @@ func save_game():
 		
 		#Draft Mode progress (see draft_mode.gd)
 		"draft_session" : PlayerData.draft_session, #Dictionary
+		
+		#Game modifiers and their progress (see modifiers.gd)
+		"modifiers" : PlayerData.modifiers, #Dictionary
 	}
+	return info_to_save
+
+func write_save(path : String) -> bool:
+	var info_to_save = get_info_to_save()
 	
 	#Start the file to be written
 	var save_file = File.new()
 	#save_file.open_encrypted_with_pass("user://savegame.save", File.WRITE, save_key) #ENCRYPTED
-	save_file.open_encrypted_with_pass("user://savegame.save", File.WRITE, OS.get_unique_id()) #ENCRYPTED
+	var error = save_file.open_encrypted_with_pass(path, File.WRITE, OS.get_unique_id()) #ENCRYPTED
+	if error != OK:
+		push_error("Couldn't write " + path + ", error " + String(error))
+		return false
 	
 	#Write info to save_file
 	save_file.store_line(to_json(info_to_save)) #get 'info_to_save' dictionary and turn into JSON
 	save_file.close()
 	
-	return "sucess"
+	return true
+
+#Is the savefile the same as the current progress?
+func is_progress_saved() -> bool:
+	var save_file = File.new()
+	if not save_file.file_exists("user://savegame.save"):
+		return false
+	if save_file.open_encrypted_with_pass("user://savegame.save", File.READ, OS.get_unique_id()) != OK:
+		return false
+	var saved_info = parse_json(save_file.get_as_text())
+	save_file.close()
+	#Both sides go through JSON, because it turns every int into a float
+	return to_json(saved_info) == to_json(parse_json(to_json(get_info_to_save())))
 
 func load_game():
 	#Check if a savegame exists, if not, scape function
@@ -75,6 +107,7 @@ func load_game():
 		["recorded_campaign_defeats", "array"],
 		["recorded_dialogs", "array"],
 		["draft_session", "dictionary"],
+		["modifiers", "dictionary"],
 	]
 	
 	#Safely create the player's first deck slot if the save doesn't have it
@@ -104,5 +137,8 @@ func load_game():
 	
 	#Make sure the saved draft (if any) is still valid
 	DraftMode.validate_session()
+	
+	#With permadeath, a duel that was never finished is a loss
+	Modifiers.check_loaded_save()
 	
 	return "sucess"

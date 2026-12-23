@@ -129,26 +129,26 @@ static func button(text : String, size : Vector2, font_size : int = 26) -> Butto
 	return b
 
 #Yes/No popup over the whole screen. Calls target.method() only if the player confirms.
-static func confirm_popup(parent : Node, text : String, confirm_text : String, cancel_text : String, target : Object, method : String) -> Control:
+static func confirm_popup(parent : Node, text : String, confirm_text : String, cancel_text : String, target : Object, method : String, extra_height : int = 0) -> Control:
 	var blocker = ColorRect.new()
 	blocker.color = Color(0, 0, 0, 0.7)
 	blocker.rect_size = Vector2(1280, 720)
 	blocker.mouse_filter = Control.MOUSE_FILTER_STOP #nothing behind it can be clicked
 	parent.add_child(blocker)
 	
-	var box = panel(Rect2(290, 220, 700, 260))
+	var box = panel(Rect2(290, 220 - extra_height / 2, 700, 260 + extra_height))
 	blocker.add_child(box)
 	var message = label(text, 20)
 	message.align = Label.ALIGN_CENTER
 	message.rect_position = Vector2(30, 30)
 	box.add_child(message)
-	make_wrapping(message, Vector2(640, 100))
+	make_wrapping(message, Vector2(640, 100 + extra_height))
 	
 	var confirm = button(confirm_text, Vector2(280, 56), 28)
-	confirm.rect_position = Vector2(50, 170)
+	confirm.rect_position = Vector2(50, 170 + extra_height)
 	box.add_child(confirm)
 	var cancel = button(cancel_text, Vector2(280, 56), 28)
-	cancel.rect_position = Vector2(370, 170)
+	cancel.rect_position = Vector2(370, 170 + extra_height)
 	box.add_child(cancel)
 	
 	confirm.connect("pressed", blocker, "queue_free")

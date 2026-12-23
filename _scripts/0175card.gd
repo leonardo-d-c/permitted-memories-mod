@@ -142,8 +142,9 @@ func update_card_information(card_id : String, variant : String = ""):
 	AltCards.apply_design($z_indexer/card_design, variant) #alternate foil, see alt_cards.gd
 
 #---------------------------------------------------------------------------------------------------
-onready var deck_building_root = get_node("/root/deck_building")
-onready var card_info_box = get_node("/root/deck_building/user_interface/card_info_box")
+#null when the card is shown in another screen (modifier_reward.gd)
+onready var deck_building_root = get_node_or_null("/root/deck_building")
+onready var card_info_box = get_node_or_null("/root/deck_building/user_interface/card_info_box")
 var init_scale = Vector2(0.175, 0.175)
 var big_scale = Vector2(0.22, 0.22)
 
@@ -179,6 +180,8 @@ func _on_0175card_button_up():
 		else: #Left side, click should add to deck if possible
 			var allowed = true
 			if this_card_id in CardList.deck_limited_ids and PlayerData.player_deck.count(this_card_id) >= 1:
+				allowed = false
+			if Modifiers.is_over_atk_limit(this_card_id): #ATK clause
 				allowed = false
 			#Max 3 copies per deck, normal, alternate and overframe combined
 			if int($z_indexer/trunk_counter.text) > 0 and PlayerData.player_deck.size() < 40 and PlayerData.player_deck.count(this_card_id) < AltCards.MAX_COPIES and allowed:

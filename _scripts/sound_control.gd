@@ -20,6 +20,12 @@ func play_sound(sound_name : String, sfx_or_music = "sfx"):
 			#Draft Mode screens reuse existing songs
 			if sound_name == "lohweo_draft_scene": sound_name = "lohweo_deck_building"
 			if sound_name == "lohweo_draft_tournament": sound_name = "lohweo_tournament_scene"
+			#And so do the modifiers menu and its end screens
+			if sound_name == "lohweo_modifiers_menu": sound_name = "lohweo_deck_building"
+			if sound_name == "lohweo_permadeath_screen": sound_name = "lohweo_game_over"
+			if sound_name == "lohweo_challenge_failed": sound_name = "lohweo_game_over"
+			if sound_name == "lohweo_modifier_reward": sound_name = "lohweo_deck_building"
+			if sound_name == "lohweo_challenge_complete": sound_name = "lohweo_credits_scene"
 			if sound_name != "lohweo_duel_scene" and sound_name != "lohweo_reward_scene":
 				sound_file = load("res://_resources/_audio/music/" + sound_name + ".mp3")
 		_:

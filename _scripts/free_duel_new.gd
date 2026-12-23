@@ -23,7 +23,133 @@ func _ready():
 	$user_interface/card_info_box/card_text.hide()
 	
 	#Show the buttons for each unlocked duelist
+	
+	#Game modifiers: what is active and what is left to beat (see modifiers.gd)
+	show_modifiers_progress()
 
+#---------------------------------------------------------------------------------------------------
+# GAME MODIFIERS (see modifiers.gd). Nothing of this is shown when they are all off.
+#---------------------------------------------------------------------------------------------------
+const DraftUI = preload("res://_scripts/draft_ui.gd")
+const BLOCKED_COLOR = Color(0.392157, 0.392157, 0.392157, 1)
+var modifiers_panel : Panel #S rank and battles left of the duelist on focus
+
+func show_modifiers_progress():
+	if not Modifiers.any_active():
+		return
+	var _indicator = Modifiers.add_indicator($user_interface, 1270, 11)
+	
+	var counter = DraftUI.label(Modifiers.text("s_ranks") + ": " + String(Modifiers.s_rank_count()) + "/" + String(Modifiers.npc_names().size()), 18, false, DraftUI.GOLD)
+	counter.rect_position = Vector2(70, 14)
+	$user_interface.add_child(counter)
+	
+	for duelist_button in $duelist_faces/duelist_buttons/GridContainer.get_children():
+		if duelist_button.get("duelist_name") != null:
+			add_progress_to_face(duelist_button.get_node("visuals"), duelist_button.duelist_name, 113, 5)
+
+#A golden "S" for the duelists already beaten with an S rank, and how many battles are left
+func add_progress_to_face(face_parent : Node, duelist_name : String, face_size : int, face_offset : int):
+	if Modifiers.has_s_rank(duelist_name):
+		var badge = DraftUI.label("S", 24, true, Color(0.15, 0.08, 0))
+		badge.add_color_override("font_color_shadow", Color(0, 0, 0, 0))
+		badge.align = Label.ALIGN_CENTER
+		badge.valign = Label.VALIGN_CENTER
+		badge.add_stylebox_override("normal", DraftUI.style(DraftUI.GOLD, Color(0, 0, 0), 2, 5))
+		badge.rect_position = Vector2(face_offset + face_size - 34, face_offset)
+		face_parent.add_child(badge)
+		badge.rect_size = Vector2(34, 34)
+	
+	var battles_left = Modifiers.battles_left(duelist_name)
+	if battles_left >= 0:
+		var left = DraftUI.label(Modifiers.text("left_short") % battles_left, 13, false, Color(1, 0.4, 0.35) if battles_left == 0 else Color(1, 1, 1))
+		left.align = Label.ALIGN_CENTER
+		left.valign = Label.VALIGN_CENTER
+		var strip = StyleBoxFlat.new()
+		strip.bg_color = Color(0, 0, 0, 0.75)
+		left.add_stylebox_override("normal", strip)
+		left.rect_position = Vector2(face_offset, face_offset + face_size - 20)
+		left.rect_size = Vector2(face_size, 20)
+		face_parent.add_child(left)
+		if battles_left == 0:
+			face_parent.get_node("face").modulate = BLOCKED_COLOR
+
+func update_modifiers_panel(duelist_name : String):
+	if not Modifiers.any_active():
+		return
+	if modifiers_panel != null:
+		modifiers_panel.free()
+	var has_limit = Modifiers.win_limit() > 0
+	var panel_height = 106 if has_limit else 80
+	modifiers_panel = DraftUI.panel(Rect2(8, 482 - panel_height, 400, panel_height)) #right above the name
+	$duelist_focus.add_child(modifiers_panel)
+	
+	var done = Modifiers.has_s_rank(duelist_name)
+	#The challenge fails when the wins run out without an S rank
+	var is_last_chance = not done and Modifiers.battles_left(duelist_name) == 1
+	var s_rank = DraftUI.label(Modifiers.text("s_rank_done" if done else ("s_rank_last_chance" if is_last_chance else "s_rank_missing")), 18, false, DraftUI.GOLD if done else Color(1, 0.55, 0.45))
+	s_rank.rect_position = Vector2(12, 8)
+	modifiers_panel.add_child(s_rank)
+	
+	if has_limit:
+		var battles_left = Modifiers.battles_left(duelist_name)
+		var left = DraftUI.label(Modifiers.text("battles_left") % [battles_left, Modifiers.win_limit()], 18, false, Color(1, 0.4, 0.35) if battles_left == 0 else Color(1, 1, 1))
+		left.rect_position = Vector2(12, 34)
+		modifiers_panel.add_child(left)
+	
+	var show_list = DraftUI.button(Modifiers.text("show_s_left") % Modifiers.npcs_without_s_rank().size(), Vector2(376, 34), 16)
+	show_list.rect_position = Vector2(12, modifiers_panel.rect_size.y - 41)
+	show_list.connect("pressed", self, "show_s_ranks_left")
+	modifiers_panel.add_child(show_list)
+	
+	$duelist_focus/go_duel.modulate = Color(1, 1, 1, 1) if Modifiers.can_duel(duelist_name) else BLOCKED_COLOR
+
+#Every duelist that still has to be beaten with an S rank
+func show_s_ranks_left():
+	SoundControl.play_sound("poc_decide")
+	var layer = CanvasLayer.new() #over the cards of the drop list
+	layer.name = "s_ranks_left"
+	layer.layer = 5
+	add_child(layer)
+	var blocker = Button.new()
+	blocker.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed"]:
+		blocker.add_stylebox_override(state, DraftUI.style(Color(0, 0, 0, 0.75), Color(0, 0, 0, 0), 0, 0))
+	blocker.rect_size = Vector2(1280, 720)
+	blocker.connect("pressed", layer, "queue_free")
+	layer.add_child(blocker)
+	
+	var box = DraftUI.panel(Rect2(125, 60, 1030, 600))
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	blocker.add_child(box)
+	var title = DraftUI.label(Modifiers.text("s_left_title") + " (" + String(Modifiers.npcs_without_s_rank().size()) + ")", 24)
+	title.align = Label.ALIGN_CENTER
+	title.rect_position = Vector2(0, 14)
+	title.rect_size = Vector2(1030, 34)
+	box.add_child(title)
+	var hint = DraftUI.label(Modifiers.text("close_hint"), 14, false, Color(0.75, 0.75, 0.75))
+	hint.align = Label.ALIGN_CENTER
+	hint.rect_position = Vector2(0, 572)
+	hint.rect_size = Vector2(1030, 20)
+	box.add_child(hint)
+	
+	var columns = 10
+	var index = 0
+	for npc_name in Modifiers.npcs_without_s_rank():
+		var holder = Control.new()
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.rect_position = Vector2(20 + (index % columns) * 100, 56 + (index / columns) * 102)
+		var face = TextureRect.new()
+		face.name = "face"
+		face.texture = load("res://_resources/character_faces/" + npc_name + "0.png")
+		face.expand = true
+		face.rect_size = Vector2(90, 90)
+		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(face)
+		box.add_child(holder)
+		add_progress_to_face(holder, npc_name, 90, 0)
+		index += 1
+
+#---------------------------------------------------------------------------------------------------
 func duelist_face_clicked(duelist_name):
 	#Update with the correct duelist information
 	$duelist_focus/duelist_body.texture = load("res://_resources/character_bodys/" + duelist_name + ".png")
@@ -148,6 +274,7 @@ func duelist_face_clicked(duelist_name):
 		$duelist_focus/duelist_wins.text = language_wins + "0"
 		$duelist_focus/duelist_losses.text = language_losses + "0"
 	update_duelist_cards(duelist_name)
+	update_modifiers_panel(duelist_name)
 	active_duelist_name = duelist_name
 	
 	#Duelist Focus animations
@@ -263,6 +390,11 @@ func sorted_by_atk(card_ids : Array) -> Array:
 
 #---------------------------------------------------------------------------------------------------
 func _on_go_duel_button_up():
+	#No battles left against this duelist (see modifiers.gd)
+	if not Modifiers.can_duel(active_duelist_name):
+		SoundControl.play_sound("poc_unable")
+		return
+	
 	SoundControl.play_sound("poc_decide")
 	
 	$user_interface/UI_tween.interpolate_property($duelist_focus/go_duel, "rect_scale", $duelist_focus/go_duel.rect_scale, Vector2(0.9, 0.9), 0.1, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)

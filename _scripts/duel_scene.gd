@@ -22,6 +22,9 @@ func _ready():
 	guardian_star_menu.name = "guardian_star_menu"
 	add_child(guardian_star_menu)
 	
+	#Permadeath: from here on, leaving is losing (see modifiers.gd)
+	Modifiers.duel_started()
+	
 	#Start player turn as the first thing to do
 	$game_logic/player_logic.start_player_turn()
 	

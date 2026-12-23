@@ -100,6 +100,8 @@ func viewable_cards() -> Array:
 		"free_duel": #the duelist's drop list, before the duel
 			if scene.has_node("panel_right/duelist_cards/MarginContainer/GridContainer"):
 				cards += scene.get_node("panel_right/duelist_cards/MarginContainer/GridContainer").get_children()
+		"modifier_reward":
+			cards += scene.pool
 		"draft_scene":
 			if "option_nodes" in scene:
 				cards += scene.option_nodes

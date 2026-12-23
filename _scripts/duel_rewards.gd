@@ -86,6 +86,9 @@ func start_reward_scene():
 			PlayerData.recorded_duels[PlayerData.going_to_duel] = {"W":0, "L":0}
 			PlayerData.recorded_duels[PlayerData.going_to_duel][win_or_lose] = 1
 	
+	#Game modifiers: S ranks, win limit and permadeath (see modifiers.gd). Also right away, so closing the game can't undo it
+	Modifiers.record_duel_result(duel_winner == "player", get_duel_rank() if duel_winner == "player" else "", PlayerData.going_to_duel)
+	
 	#If it's campaign mode, store all duel results so Dialogic can do the proper checks. And yes, the "true" here has to be a String. I hate dialogic.
 	#if PlayerData.scene_to_return_after_duel == "game_dialog" and duel_winner == "player":
 		#var make_dialogic_var_name = "campaign_defeat_" + PlayerData.going_to_duel.to_upper()
@@ -110,7 +113,7 @@ func auto_save():
 	#If the "Auto-Save" option is enabled, check for the conditions where it can happen
 	#print("Game Autosave is: ", PlayerData.game_autosave)
 	
-	if PlayerData.game_autosave == true:
+	if PlayerData.game_autosave == true or Modifiers.is_hardcore(): #permadeath runs are always saved
 		#After all free Duels, Wins or Losses, auto-save
 		if PlayerData.scene_to_return_after_duel == "free_duel":
 			$save_load_logic.save_game()
@@ -350,6 +353,10 @@ func _on_screen_button_button_up():
 		yield(tweener, "tween_completed")
 		$BIG_LETTERS.hide()
 		
+		if Modifiers.pending_scene() != "": #Permadeath
+			get_node("../scene_transitioner").scene_transition(Modifiers.pending_scene())
+			return
+		
 		match PlayerData.scene_to_return_after_duel:
 			"tournament_scene": #When losing in the tournament, we need to show the opponents Win message and there it will send the player to main_menu
 				$scene_transitioner.scene_transition("tournament_scene")
@@ -454,20 +461,20 @@ func show_duel_info():
 				elif get_viewport().get_mouse_position().x >= 904 and get_viewport().get_mouse_position().x <= 1234:
 					$user_interface/card_info_box.update_user_interface($cards_reward/HBoxContainer/reward_3)
 				else:
-					if PlayerData.scene_to_return_after_duel != "":
-						get_node("../scene_transitioner").scene_transition(PlayerData.scene_to_return_after_duel)
-						remove_reward_scene_from_tree()
-					else:
-						get_node("../scene_transitioner").scene_transition("main_menu")
-						remove_reward_scene_from_tree()
+					get_node("../scene_transitioner").scene_transition(scene_after_duel())
+					remove_reward_scene_from_tree()
 			
 			else:
-				if PlayerData.scene_to_return_after_duel != "":
-					get_node("../scene_transitioner").scene_transition(PlayerData.scene_to_return_after_duel)
-					remove_reward_scene_from_tree()
-				else:
-					get_node("../scene_transitioner").scene_transition("main_menu")
-					remove_reward_scene_from_tree()
+				get_node("../scene_transitioner").scene_transition(scene_after_duel())
+				remove_reward_scene_from_tree()
+
+#Where to go when the duel is over. A finished challenge or a death (see modifiers.gd) comes before anything else
+func scene_after_duel() -> String:
+	if Modifiers.pending_scene() != "":
+		return Modifiers.pending_scene()
+	if PlayerData.scene_to_return_after_duel != "":
+		return PlayerData.scene_to_return_after_duel
+	return "main_menu"
 
 func remove_reward_scene_from_tree():
 	exiting_reward = true
@@ -614,4 +621,4 @@ func show_big_letters():
 			
 			remove_reward_scene_from_tree()
 			#SoundControl.play_sound("lohweo_duel_win_extension", "music")
-			get_node("../scene_transitioner").scene_transition(PlayerData.scene_to_return_after_duel)
+			get_node("../scene_transitioner").scene_transition(scene_after_duel())

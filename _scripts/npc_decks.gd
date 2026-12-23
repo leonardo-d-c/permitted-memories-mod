@@ -384,6 +384,10 @@ func get_a_deck(npc_name):
 	if player_card_count >= 490: #After 150 wins
 		rarity_counter = {"UR":30, "SR":10, "R":0, "C":0}
 	
+	#Insanity modifier: everyone starts at the highest difficulty (see modifiers.gd)
+	if Modifiers.is_on("insanity"):
+		rarity_counter = Modifiers.INSANITY_NPC_DECK.duplicate()
+	
 	#Some fixed NPCs will have a 'lowest difficulty' higher than normal, unless player general difficulty is already bigger than that
 	if rarity_counter.UR < 3 and npc_name in ["kaiba", "pegasus", "crowler"]:
 		rarity_counter = {"UR":3, "SR":5, "R":29, "C":3}

@@ -72,7 +72,7 @@ func fusing_cards_logic(card_1 : Node, card_2 : Node):
 	
 	#All the kinds of fusion checks are handled there, this is just passing the ID:String ahead
 	var fusion_result : Array #[ID:String, Extra Info]
-	fusion_result = fusion_list.check_for_fusion(card_1_id, card_2_id)
+	fusion_result = fusion_list.check_for_fusion(card_1_id, card_2_id, Modifiers.blocks_player_fusions()) #NPCs call check_for_fusion directly
 	
 	#Add to the history if it's a successfull monster fusion
 	if typeof(fusion_result[1]) == TYPE_BOOL and fusion_result[1] == true:

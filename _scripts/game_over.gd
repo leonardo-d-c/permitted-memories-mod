@@ -15,37 +15,7 @@ func _ready():
 
 
 func reset_player_data_to_empty_status():
-	#Basically copy and paste the 'blank state' of PlayerData script
-	
-	#Player Variables that are stored within the save
-	PlayerData.player_name = ""
-	PlayerData.player_deck = []
-	PlayerData.player_trunk = {}
-	PlayerData.player_alt_trunk = {}
-	PlayerData.player_deck_alt = {}
-	PlayerData.player_of_trunk = {}
-	PlayerData.player_deck_of = {}
-	PlayerData.player_starchips = 0
-	PlayerData.password_bought_cards = []
-	PlayerData.recorded_duels = {}
-	PlayerData.last_reward_cards = []
-	PlayerData.list_of_player_decks = {}
-	PlayerData.active_deck_name = ""
-	PlayerData.registered_freeduel_speed = 1.0
-	
-	PlayerData.recorded_campaign_defeats = []
-	PlayerData.recorded_dialogs = []
-	PlayerData.draft_session = {}
-
-	PlayerData.game_loaded = false
-	
-	PlayerData.scene_to_return_after_duel = ""
-	PlayerData.going_to_duel = ""
-	PlayerData.last_duel_result = ""
-	
-	PlayerData.tournament_last_progression_saved = ""
-	PlayerData.tournament_competitors_saved = {"green" : [], "blue" : [], "purple" : [], "red" : [], "gold" : []}
-	PlayerData.tournament_last_duelist_saved = ""
+	PlayerData.reset_to_new_game()
 	
 	#Dialogic variables, how I hate this piece of shit addon
 	Dialogic.set_variable('act2_tea', 'false')

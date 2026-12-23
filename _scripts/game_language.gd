@@ -421,6 +421,274 @@ var main_menu = {
 	}
 }
 
+#Modifiers menu, its indicators and its end screens (see modifiers.gd)
+var modifiers = {
+	"title" : {
+		"en" : "Modifiers",
+		"pt" : "Modificadores"
+	},
+	"permadeath" : {
+		"en" : "Permadeath",
+		"pt" : "Morte permanente"
+	},
+	"permadeath_text" : {
+		"en" : "Lose a single duel and you lose everything. Turning it on starts a new game.",
+		"pt" : "Perca um único duelo e você perde tudo. Ativar começa um novo jogo."
+	},
+	"win_limit" : {
+		"en" : "Limit duel wins",
+		"pt" : "Limite de vitórias"
+	},
+	"win_limit_text" : {
+		"en" : "You can only beat each duelist this many times.",
+		"pt" : "Você só pode vencer cada duelista esse número de vezes."
+	},
+	"win_limit_short" : {
+		"en" : "Max %d wins",
+		"pt" : "Máx. %d vitórias"
+	},
+	"atk_limit" : {
+		"en" : "ATK clause",
+		"pt" : "Cláusula de ATK"
+	},
+	"atk_limit_text" : {
+		"en" : "Monsters above this ATK can't be added to your deck. Fusions and equips can still go over it.",
+		"pt" : "Monstros acima desse ATK não entram no seu deck. Fusões e equipamentos ainda podem passar dele."
+	},
+	"atk_limit_short" : {
+		"en" : "Max %d ATK",
+		"pt" : "Máx. %d ATK"
+	},
+	"no_fusion" : {
+		"en" : "No fusion",
+		"pt" : "Sem fusão"
+	},
+	"no_fusion_text" : {
+		"en" : "All of your fusions fail. Equips still work.",
+		"pt" : "Todas as suas fusões falham. Equipamentos ainda funcionam."
+	},
+	"insanity" : {
+		"en" : "Insanity",
+		"pt" : "Insanidade"
+	},
+	"insanity_text" : {
+		"en" : "Absolute doom. You won't survive.",
+		"pt" : "Perdição absoluta. Você não vai sobreviver."
+	},
+	"insanity_alone" : {
+		"en" : "Insanity can't be combined with any other modifier.",
+		"pt" : "Insanidade não pode ser combinada com nenhum outro modificador."
+	},
+	"insanity_turn_off" : {
+		"en" : "Turn off the other modifiers to choose Insanity.",
+		"pt" : "Desative os outros modificadores para escolher Insanidade."
+	},
+	"on" : {
+		"en" : "ON",
+		"pt" : "ATIVO"
+	},
+	"off" : {
+		"en" : "OFF",
+		"pt" : "INATIVO"
+	},
+	"locked" : {
+		"en" : "Only death can reset it.",
+		"pt" : "Só a morte pode desativar."
+	},
+	"locked_all" : {
+		"en" : "Insanity is on. Only death can reset it.",
+		"pt" : "Insanidade está ativa. Só a morte pode desativar."
+	},
+	"goal" : {
+		"en" : "Goal: at least an S rank against all %d duelists in Free Duel.",
+		"pt" : "Objetivo: pelo menos rank S contra todos os %d duelistas no Duelo Livre."
+	},
+	"start_warning" : {
+		"en" : "%s starts a new game: a new starter deck, no other cards and no Starchips. Your current save is kept as a backup file.\n\nIt can't be turned off. If you lose a duel, forfeit, or close the game in the middle of a duel, you lose everything.",
+		"pt" : "%s começa um novo jogo: um novo deck inicial, sem outras cartas e sem Starchips. Seu save atual fica guardado em um arquivo de backup.\n\nNão pode ser desativado. Se você perder um duelo, desistir ou fechar o jogo no meio de um duelo, você perde tudo."
+	},
+	"change_warning" : {
+		"en" : "Changing the modifiers restarts your S ranks and your win counts.\n\nYou have %d of %d S ranks.",
+		"pt" : "Mudar os modificadores reinicia seus ranks S e suas vitórias.\n\nVocê tem %d de %d ranks S."
+	},
+	"start" : {
+		"en" : "Start",
+		"pt" : "Começar"
+	},
+	"change" : {
+		"en" : "Change",
+		"pt" : "Mudar"
+	},
+	"cancel" : {
+		"en" : "Cancel",
+		"pt" : "Cancelar"
+	},
+	"backup_failed" : {
+		"en" : "Your save couldn't be backed up, so nothing was changed.",
+		"pt" : "Não foi possível guardar seu save, então nada foi mudado."
+	},
+	"draft_disabled" : {
+		"en" : "Disabled by %s",
+		"pt" : "Desativado por %s"
+	},
+	"shop_disabled" : {
+		"en" : "Disabled while a modifier is on",
+		"pt" : "Desativada com um modificador ativo"
+	},
+	"deck_over_atk" : {
+		"en" : "Remove %d card(s) above %d ATK to duel",
+		"pt" : "Remova %d carta(s) acima de %d ATK"
+	},
+	"s_ranks" : {
+		"en" : "S ranks",
+		"pt" : "Ranks S"
+	},
+	"s_rank_done" : {
+		"en" : "S rank: done",
+		"pt" : "Rank S: feito"
+	},
+	"s_rank_missing" : {
+		"en" : "S rank: missing",
+		"pt" : "Rank S: falta"
+	},
+	"battles_left" : {
+		"en" : "Battles left: %d of %d",
+		"pt" : "Duelos restantes: %d de %d"
+	},
+	"left_short" : {
+		"en" : "%d left",
+		"pt" : "Faltam %d"
+	},
+	"show_s_left" : {
+		"en" : "S ranks left: %d",
+		"pt" : "Ranks S restantes: %d"
+	},
+	"s_left_title" : {
+		"en" : "Duelists left to beat with an S rank",
+		"pt" : "Duelistas que faltam vencer com rank S"
+	},
+	"close_hint" : {
+		"en" : "Click anywhere to close",
+		"pt" : "Clique em qualquer lugar para fechar"
+	},
+	"s_rank_last_chance" : {
+		"en" : "S rank: last chance!",
+		"pt" : "Rank S: última chance!"
+	},
+	"reward_one" : {
+		"en" : "Reward: %d card",
+		"pt" : "Prêmio: %d carta"
+	},
+	"reward_many" : {
+		"en" : "Reward: %d cards",
+		"pt" : "Prêmio: %d cartas"
+	},
+	"reward_total" : {
+		"en" : "Total reward: pick %d card(s) from the whole game",
+		"pt" : "Prêmio total: escolha %d carta(s) do jogo todo"
+	},
+	"reward_earned" : {
+		"en" : "Your reward: pick %d card(s) to add to your inventory!",
+		"pt" : "Seu prêmio: escolha %d carta(s) para o seu inventário!"
+	},
+	"reward_earned_2" : {
+		"en" : "Any card in the game, overframes and alternates included.",
+		"pt" : "Qualquer carta do jogo, incluindo overframes e alternativas."
+	},
+	"reward_choose" : {
+		"en" : "Pick cards",
+		"pt" : "Escolher cartas"
+	},
+	"reward_title" : {
+		"en" : "Pick your reward",
+		"pt" : "Escolha seu prêmio"
+	},
+	"reward_picked" : {
+		"en" : "Picked: %d of %d",
+		"pt" : "Escolhidas: %d de %d"
+	},
+	"reward_hint" : {
+		"en" : "Click a card to see it, click again to pick it. Click it here to remove it.",
+		"pt" : "Clique para ver a carta e de novo para escolher. Clique aqui para remover."
+	},
+	"reward_confirm" : {
+		"en" : "Get these cards",
+		"pt" : "Receber cartas"
+	},
+	"search" : {
+		"en" : "Search by name",
+		"pt" : "Buscar por nome"
+	},
+	"no_results" : {
+		"en" : "No cards found",
+		"pt" : "Nenhuma carta encontrada"
+	},
+	"filter_all" : {
+		"en" : "All",
+		"pt" : "Todas"
+	},
+	"filter_normal" : {
+		"en" : "Normal",
+		"pt" : "Normais"
+	},
+	"filter_alt" : {
+		"en" : "Alternate",
+		"pt" : "Alternat."
+	},
+	"filter_of" : {
+		"en" : "Overframe",
+		"pt" : "Overframe"
+	},
+	"failed" : {
+		"en" : "Challenge failed",
+		"pt" : "Desafio fracassado"
+	},
+	"failed_text" : {
+		"en" : "You used all %d wins against %s without an S rank.",
+		"pt" : "Você usou todas as %d vitórias contra %s sem um rank S."
+	},
+	"failed_off" : {
+		"en" : "The modifiers are now off. You keep your cards, and you can start another challenge.",
+		"pt" : "Os modificadores foram desativados. Você mantém suas cartas e pode começar outro desafio."
+	},
+	"died" : {
+		"en" : "You died",
+		"pt" : "Você morreu"
+	},
+	"died_text" : {
+		"en" : "You lost everything. Your cards, your deck and your save are gone.",
+		"pt" : "Você perdeu tudo. Suas cartas, seu deck e seu save se foram."
+	},
+	"killed_by" : {
+		"en" : "Defeated by %s",
+		"pt" : "Derrotado por %s"
+	},
+	"run_summary" : {
+		"en" : "S ranks: %d of %d     Duels won: %d",
+		"pt" : "Ranks S: %d de %d     Duelos vencidos: %d"
+	},
+	"main_menu" : {
+		"en" : "Main menu",
+		"pt" : "Menu principal"
+	},
+	"complete" : {
+		"en" : "Challenge complete",
+		"pt" : "Desafio concluído"
+	},
+	"complete_text" : {
+		"en" : "You got an S rank against all %d duelists with:",
+		"pt" : "Você conseguiu rank S contra todos os %d duelistas com:"
+	},
+	"complete_off" : {
+		"en" : "The modifiers are now off, and you can start another challenge.",
+		"pt" : "Os modificadores foram desativados e você pode começar outro desafio."
+	},
+	"insanity_prize" : {
+		"en" : "You survived. You unlocked 3 copies of every card in the game, overframes and alternates included!",
+		"pt" : "Você sobreviveu. Você desbloqueou 3 cópias de todas as cartas do jogo, incluindo overframes e alternativas!"
+	},
+}
+
 #Draft Mode (draft_mode.gd, draft_scene.gd, draft_tournament.gd)
 var draft_mode = {
 	"title" : {

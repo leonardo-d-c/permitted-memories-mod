@@ -24,6 +24,8 @@ func _ready():
 	if save_file.file_exists("user://savegame.save"):
 		$CenterContainer2/VBoxContainer/btn_load_game.modulate = Color(1,1,1,1)
 	
+	update_modifiers_on_menu()
+	
 	if PlayerData.game_loaded == false: #load the "New Game, Load Game, Options" menus
 		$CenterContainer.hide()
 		$big_logo.hide()
@@ -90,6 +92,7 @@ func load_text_in_correct_language():
 	$CenterContainer/VBoxContainer/btn_draft/button_text.text = GameLanguage.main_menu.draft[PlayerData.game_language]
 	$CenterContainer/VBoxContainer/btn_build_deck/button_text.text = GameLanguage.main_menu.build_deck[PlayerData.game_language]
 	$CenterContainer/VBoxContainer/btn_password/button_text.text = GameLanguage.main_menu.card_shop[PlayerData.game_language]
+	$CenterContainer/VBoxContainer/btn_modifiers/button_text.text = Modifiers.text("title")
 	$CenterContainer/VBoxContainer/btn_save/button_text.text = GameLanguage.main_menu.save_game[PlayerData.game_language]
 	
 	#Save Game warning message
@@ -117,6 +120,30 @@ func _on_HTTPRequest_request_completed(result, _response_code, _headers, body):
 		print("Request wasn't completed, result enum: ", result)
 		$game_version/version_update_warning.text = GameLanguage.main_menu.unable_to_check_for_updates[PlayerData.game_language]
 		$game_version/version_update_warning.show()
+
+#---------------------------------------------------------------------------------------------------
+#Tags of the active modifiers. Draft Mode is closed with permadeath or insanity, the Card Shop with any of them (see modifiers.gd)
+func update_modifiers_on_menu():
+	if has_node("modifiers_indicator"):
+		get_node("modifiers_indicator").free()
+	var _indicator = Modifiers.add_indicator(self, 1270, 8)
+	
+	if Modifiers.is_hardcore():
+		block_menu_button($CenterContainer/VBoxContainer/btn_draft, Modifiers.text("draft_disabled") % Modifiers.active_names()[0 if Modifiers.is_on("permadeath") else -1])
+	if Modifiers.any_active():
+		block_menu_button($CenterContainer/VBoxContainer/btn_password, Modifiers.text("shop_disabled"))
+
+func block_menu_button(button : Button, reason_text : String):
+	if button.has_node("disabled_reason"):
+		return
+	button.modulate = Color(0.392157, 0.392157, 0.392157, 1) #same as Load Game without a save
+	var reason = Modifiers.DraftUI.label(reason_text, 17)
+	reason.name = "disabled_reason"
+	reason.align = Label.ALIGN_CENTER
+	reason.rect_position = Vector2(0, 84)
+	reason.rect_size = Vector2(538, 24)
+	reason.modulate = Color(2.5, 2.5, 2.5, 1) #readable, even with the button darkened
+	button.add_child(reason)
 
 #---------------------------------------------------------------------------------------------------
 func save_game():
@@ -151,7 +178,14 @@ func load_game():
 	#Call for the Load Game function
 	$save_load_logic.load_game()
 	$timer.start(0.6); yield($timer, "timeout") #give it some time
+	
+	#Permadeath: the save was closed in the middle of a duel. Or a beaten challenge still has to show its screen
+	if Modifiers.pending_scene() != "":
+		change_scene(Modifiers.pending_scene())
+		return
+	
 	PlayerData.game_loaded = true
+	update_modifiers_on_menu()
 	
 	$save_load_overlay/tween.interpolate_property($save_load_overlay/darker_screen, "modulate", Color(1,1,1,0.8), Color(1,1,1,0), 0.5, Tween.TRANS_CUBIC, Tween.EASE_IN_OUT)
 	separation_of_boxes()
@@ -244,18 +278,29 @@ func _on_btn_free_duel_button_up():
 	animate_button($CenterContainer/VBoxContainer/btn_free_duel)
 	change_scene("free_duel")
 func _on_btn_draft_button_up():
+	if Modifiers.is_hardcore():
+		SoundControl.play_sound("poc_unable")
+		return
+	
 	animate_button($CenterContainer/VBoxContainer/btn_draft)
 	#An ongoing draft tournament opens straight on the tournament screen (see draft_mode.gd)
 	if DraftMode.get_state() == "tournament":
 		change_scene("draft_tournament")
 	else:
 		change_scene("draft_scene")
+func _on_btn_modifiers_button_up():
+	animate_button($CenterContainer/VBoxContainer/btn_modifiers)
+	change_scene("modifiers_menu")
 func _on_btn_build_deck_button_up():
 	animate_button($CenterContainer/VBoxContainer/btn_build_deck)
 	change_scene("deck_building")
 func _on_btn_library_button_up():
 	pass # Replace with function body.
 func _on_btn_password_button_up():
+	if Modifiers.any_active():
+		SoundControl.play_sound("poc_unable")
+		return
+	
 	animate_button($CenterContainer/VBoxContainer/btn_password)
 	change_scene("card_shop")
 func _on_btn_save_button_up():
@@ -297,6 +342,8 @@ func _on_btn_build_deck_mouse_entered():
 	hovering_over_button($CenterContainer/VBoxContainer/btn_build_deck)
 func _on_btn_library_mouse_entered():
 	hovering_over_button($CenterContainer/VBoxContainer/btn_library)
+func _on_btn_modifiers_mouse_entered():
+	hovering_over_button($CenterContainer/VBoxContainer/btn_modifiers)
 func _on_btn_password_mouse_entered():
 	hovering_over_button($CenterContainer/VBoxContainer/btn_password)
 func _on_btn_save_mouse_entered():
@@ -326,6 +373,8 @@ func _on_btn_build_deck_mouse_exited():
 	unhover_button($CenterContainer/VBoxContainer/btn_build_deck)
 func _on_btn_library_mouse_exited():
 	unhover_button($CenterContainer/VBoxContainer/btn_library)
+func _on_btn_modifiers_mouse_exited():
+	unhover_button($CenterContainer/VBoxContainer/btn_modifiers)
 func _on_btn_password_mouse_exited():
 	unhover_button($CenterContainer/VBoxContainer/btn_password)
 func _on_btn_save_mouse_exited():

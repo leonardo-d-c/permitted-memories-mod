@@ -1,5 +1,13 @@
 # Changelog
 
+## Game modifiers
+- New Modifiers button in the main menu: Permadeath, win limit (10, 30 or 50), ATK clause (2500, 3500 or 4000), No fusion and Insanity.
+- Beat a challenge by getting an S rank against every duelist. Each modifier rewards cards of your choice from the whole game (they add up), and Insanity gives 3 copies of every card.
+- Running out of wins against a duelist without an S rank fails the challenge.
+- Free Duel shows the S ranks you still need and the battles left against each duelist.
+- The Card Shop is closed while any modifier is on, and Draft Mode while Permadeath or Insanity is on.
+- Every rule is explained in game-modifiers.md.
+
 ## Deck building and inventory
 - Faster inventory filters and sorting, and a faster loading deck screen.
 - Right-click any card to open a full-size card viewer (also in the Free Duel drop list).

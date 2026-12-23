@@ -37,32 +37,33 @@
 - Fixed a script error when a card's on summon effect brings out a monster that has no effect (Kaibaman, Proto-Cyber Dragon, Photon Howling).
 
 ## MR drop rates
-Total chance per duel won, so everything is already included. An MR can only be the 3rd reward card, and only on rank S or S+ (S+ is a Horakhty win). Lower ranks never give one.
+**UR chance x MR chance (10%) = total chance per duel won.** An MR takes over the slot of a UR 10% of the time. Only the 3rd reward card can be a UR or an MR, and only on rank S or S+ (S+ is a Horakhty win).
 
-- Rank S+: 10% for any MR, on every NPC below.
-- Rank S: 80% chance that UR cards join the 3rd reward pool, then the share of UR cards in that NPC's SR + UR list, then 1/10.
-- The chance is split equally between the NPC's MRs.
+- Rank S+: 100% UR chance x 10% = 10% for any MR, on every NPC below.
+- Rank S: the UR chance depends on the NPC. It is 80% x the share of UR cards in that NPC's SR + UR list.
+- Rank A or lower: 0%.
+- Each MR: the total split equally between the NPC's MRs.
 - Draft Mode: 0.5% per card offered, about 1.5% per round of 3 cards.
 
-| NPC | MRs | Any MR, rank S | Each MR, rank S | Each MR, rank S+ |
-|---|---|---|---|---|
-| Yugi | Magician of Black Chaos; Dragon Master Magia | 3.58% | 1.79% | 5.00% |
-| Joey | Red-Eyes Black Dragon Exceed | 3.31% | 3.31% | 10.00% |
-| Kaiba | Deep-Eyes White Dragon, the Blue Abyss; Obelisk the Tormentor; Dragon Master Magia; Blue-Eyes Chaos MAXIMUM Dragon | 3.64% | 0.91% | 2.50% |
-| Nitemare | Magician of Black Chaos | 3.93% | 3.93% | 10.00% |
-| Zane | Cyber End Dragon | 4.48% | 4.48% | 10.00% |
-| Atticus | Red-Eyes Black Dragon Exceed | 3.48% | 3.48% | 10.00% |
-| Nightshroud | Cyber End Dragon | 3.88% | 3.88% | 10.00% |
-| Don Thousand | CXyz Hope Chaos Barian Dragon | 3.73% | 3.73% | 10.00% |
-| Yuma | CXyz Hope Chaos Barian Dragon | 4.00% | 4.00% | 10.00% |
-| Jack | Red Hypernova Dragon; Chaos Angel; Unchained Abomination | 4.67% | 1.56% | 3.33% |
-| Proxy | Underworld Goddess of the Closed World; Kurikara Divincarnate; Jupiter the Power Patron of Destruction; Junora the Power Patron of Tuning; A Bao A Qu, the Lightless Shadow; Witchcrafter Vice-Madame; Dominusteer Rosepamela | 3.69% | 0.53% | 1.43% |
-| Dexterities | Darklord Eveningstar; The Chaotic Phantasmal Sacred Beasts; Diabellze The Original Sinkeeper; Diabellstar, the Seeker of Sinful Spoils; Elzette of the White Forest; Astellar of the White Forest | 3.53% | 0.59% | 1.67% |
-| Atem | The Winged Dragon of Ra; Slifer the Sky Dragon; Obelisk the Tormentor | 4.00% | 1.33% | 3.33% |
-| Mizar | Jupiter the Power Patron of Destruction | 4.00% | 4.00% | 10.00% |
-| Yami Marik | The Winged Dragon of Ra; Slifer the Sky Dragon | 4.63% | 2.32% | 5.00% |
-| Astral | Jupiter the Power Patron of Destruction | 4.36% | 4.36% | 10.00% |
-| Kite Tenjo | Number 62: Galaxy-Eyes Prime Photon Dragon; Neo Galaxy-Eyes Photon Dragon; Galaxy-Eyes Photon Change Dragon; Neo Galaxy-Eyes Photon Dragon - Photon Howling | 3.52% | 0.88% | 2.50% |
+| NPC | MRs | UR chance, rank S | Any MR, rank S (UR chance x 10%) | Each MR, rank S | Each MR, rank S+ |
+|---|---|---|---|---|---|
+| Yugi | Magician of Black Chaos; Dragon Master Magia | 35.8% | 3.58% | 1.79% | 5.00% |
+| Joey | Red-Eyes Black Dragon Exceed | 33.1% | 3.31% | 3.31% | 10.00% |
+| Kaiba | Deep-Eyes White Dragon, the Blue Abyss; Obelisk the Tormentor; Dragon Master Magia; Blue-Eyes Chaos MAXIMUM Dragon | 36.4% | 3.64% | 0.91% | 2.50% |
+| Nitemare | Magician of Black Chaos | 39.3% | 3.93% | 3.93% | 10.00% |
+| Zane | Cyber End Dragon | 44.8% | 4.48% | 4.48% | 10.00% |
+| Atticus | Red-Eyes Black Dragon Exceed | 34.8% | 3.48% | 3.48% | 10.00% |
+| Nightshroud | Cyber End Dragon | 38.8% | 3.88% | 3.88% | 10.00% |
+| Don Thousand | CXyz Hope Chaos Barian Dragon | 37.3% | 3.73% | 3.73% | 10.00% |
+| Yuma | CXyz Hope Chaos Barian Dragon | 40.0% | 4.00% | 4.00% | 10.00% |
+| Jack | Red Hypernova Dragon; Chaos Angel; Unchained Abomination | 46.7% | 4.67% | 1.56% | 3.33% |
+| Proxy | Underworld Goddess of the Closed World; Kurikara Divincarnate; Jupiter the Power Patron of Destruction; Junora the Power Patron of Tuning; A Bao A Qu, the Lightless Shadow; Witchcrafter Vice-Madame; Dominusteer Rosepamela | 36.9% | 3.69% | 0.53% | 1.43% |
+| Dexterities | Darklord Eveningstar; The Chaotic Phantasmal Sacred Beasts; Diabellze The Original Sinkeeper; Diabellstar, the Seeker of Sinful Spoils; Elzette of the White Forest; Astellar of the White Forest | 35.3% | 3.53% | 0.59% | 1.67% |
+| Atem | The Winged Dragon of Ra; Slifer the Sky Dragon; Obelisk the Tormentor | 40.0% | 4.00% | 1.33% | 3.33% |
+| Mizar | Jupiter the Power Patron of Destruction | 40.0% | 4.00% | 4.00% | 10.00% |
+| Yami Marik | The Winged Dragon of Ra; Slifer the Sky Dragon | 46.3% | 4.63% | 2.32% | 5.00% |
+| Astral | Jupiter the Power Patron of Destruction | 43.6% | 4.36% | 4.36% | 10.00% |
+| Kite Tenjo | Number 62: Galaxy-Eyes Prime Photon Dragon; Neo Galaxy-Eyes Photon Dragon; Galaxy-Eyes Photon Change Dragon; Neo Galaxy-Eyes Photon Dragon - Photon Howling | 35.2% | 3.52% | 0.88% | 2.50% |
 
 ## Alternate card drop rates
 12 cards have an alternate: Meteor Black Dragon, St. Joan, Blue-Eyes White Dragon, Blue-Eyes Ultimate Dragon, Arcana Knight Joker, Cyberdark End Dragon, Five-Headed Dragon, Gate Guardian, Dragon Master Knight, Jupiter the Power Patron of Destruction, Dragon Master Magia, Master of Oz.

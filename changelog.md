@@ -56,7 +56,7 @@ Total chance per duel won, so everything is already included. An MR can only be 
 | Don Thousand | CXyz Hope Chaos Barian Dragon | 3.73% | 3.73% | 10.00% |
 | Yuma | CXyz Hope Chaos Barian Dragon | 4.00% | 4.00% | 10.00% |
 | Jack | Red Hypernova Dragon; Chaos Angel; Unchained Abomination | 4.67% | 1.56% | 3.33% |
-| Proxy | Underworld Goddess of the Closed World; Kurikara Divincarnate; Jupiter the Power Patron of Destruction; Junora the Power Patron of Tuning; A Bao A Qu, the Lightless Shadow; Witchcrafter Vice-Madame; Dominusteer Rosepamela | 3.66% | 0.52% | 1.43% |
+| Proxy | Underworld Goddess of the Closed World; Kurikara Divincarnate; Jupiter the Power Patron of Destruction; Junora the Power Patron of Tuning; A Bao A Qu, the Lightless Shadow; Witchcrafter Vice-Madame; Dominusteer Rosepamela | 3.69% | 0.53% | 1.43% |
 | Dexterities | Darklord Eveningstar; The Chaotic Phantasmal Sacred Beasts; Diabellze The Original Sinkeeper; Diabellstar, the Seeker of Sinful Spoils; Elzette of the White Forest; Astellar of the White Forest | 3.53% | 0.59% | 1.67% |
 | Atem | The Winged Dragon of Ra; Slifer the Sky Dragon; Obelisk the Tormentor | 4.00% | 1.33% | 3.33% |
 | Mizar | Jupiter the Power Patron of Destruction | 4.00% | 4.00% | 10.00% |
@@ -68,8 +68,6 @@ Total chance per duel won, so everything is already included. An MR can only be 
 12 cards have an alternate: Meteor Black Dragon, St. Joan, Blue-Eyes White Dragon, Blue-Eyes Ultimate Dragon, Arcana Knight Joker, Cyberdark End Dragon, Five-Headed Dragon, Gate Guardian, Dragon Master Knight, Jupiter the Power Patron of Destruction, Dragon Master Magia, Master of Oz.
 
 Once one of these cards is picked as a reward, it has a 5% chance to be the alternate. The table is the total chance per duel won, all 3 reward cards together.
-
-Dragon Master Magia's alternate can't drop yet: the normal card is only made by fusion, and only normal drops can become alternates.
 
 | Alternate | NPC | S+ | S | A | B | C and D |
 |---|---|---|---|---|---|---|
@@ -111,6 +109,7 @@ Dragon Master Magia's alternate can't drop yet: the normal card is only made by 
 | Dragon Master Knight | Atem | 0.20% | 0.08% | - | - | - |
 | Jupiter the Power Patron of Destruction | Mizar | 0.25% | 0.10% | - | - | - |
 | Jupiter the Power Patron of Destruction | Astral | 0.25% | 0.11% | - | - | - |
+| Dragon Master Magia | Proxy | 0.08% | 0.03% | - | - | - |
 | Master of Oz | Thief Bakura | 0.20% | 0.09% | - | - | - |
 
 These tables come from the current NPC lists. Adding or removing cards in an NPC's lists changes them.

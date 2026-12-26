@@ -498,7 +498,7 @@ var specific_fusion_list = {
 
 	#Level Up
 	"00162_00383" : "00384",                                                        #Level Up + Black Tyranno = Ultimate Tyranno
-	"00162_00073" : "00645",                                                        #Level Up + Red-Eyes Black Dragon = Red-Eyes Darkness Dragon
+	"00073_00162" : "00645",                                                        #Red-Eyes Black Dragon + Level Up = Red-Eyes Darkness Dragon
 	"00162_00403" : "01248",                                                        #Level Up + Insect Queen = Metamorphosed Insect Queen
 	"00017_00162" : "01321",                                                        #Level Up + Kairyu Shin = Ocean Dragon Lord - Kairyu-Shin
 	
@@ -942,13 +942,13 @@ var generic_fusion_list = {
 	
 	"v-hero_v-hero" :   ["01513"],                                                #Vision HERO Trinity
 	
-	"warrior_warrior": ["01747", "00235", "01748", "01749"],                    #Dark Flare Knight, Buster Blader, Colossal Fighter/Assault Mode, Number XX: Utopic Dark Infinity
+	"warrior_warrior": ["00433", "00235", "01748", "01749"],                    #Dark Flare Knight, Buster Blader, Colossal Fighter/Assault Mode, Number XX: Utopic Dark Infinity
 	"warrior_wyrm":   ["00001", "00002", "00003", "00004", "01179"],              #Dragon Statue, Dragoness the Wicked Knight, D. Human, Sword Arm of Dragon, Mikazukinoyaiba
 	"warrior_zombie": ["00008", "00009", "00411", "01049"],                        #Zombie Warrior, Armored Zombie, Master Kyonshee, Skull Knight
 	
 	"winged beast_winged beast": ["01765", "01766", "01767", "01768"],                     #Raidraptor - Revolution Falcon, Raidraptor - Arsenal Falcon, Raidraptor - Satellite Cannon Falcon, Raidraptor - Final Fortress Falcon
 	
-	"wyrm_wyrm":      ["01804", "01585", "01805", "01806"],                                        #Mudragon of the Swamp, Swordsoul Sinister Sovereign - Qixing Longyuan, The Abyss Dragon Swordsoul, Mementoal Tecuhtlica - Combined Creation
+	"wyrm_wyrm":      ["01804", "01585", "01681", "01678"],                                        #Mudragon of the Swamp, Swordsoul Sinister Sovereign - Qixing Longyuan, The Abyss Dragon Swordsoul, Mementoal Tecuhtlica - Combined Creation
 	"wyrm_zombie":    ["00011", "00012", "00013"],                               #Dragon Zombie, Skelgon, Curse of Dragon
 
 	"zombie_zombie": ["01754", "01755", "01643", "01756"]                      #Vampire Scarlet Scourge, Vampire Red Baron, The Zombie Vampire, Eldlich the Mad Golden Lord

@@ -21897,7 +21897,7 @@ const card_list = {
   },
   "01725": {
 	"card_name": "Mokomoko",
-	"attribute": "aqua",
+	"attribute": "water",
 	"level": 1,
 	"atk": 300,
 	"def": 300,

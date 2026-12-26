@@ -1,5 +1,7 @@
 extends Node
 
+#To change these lists in the exes players already have: edit them here, then use tools/deck_publisher.html
+#(see live_decks.gd). New NPCs and new cards still need a new exe.
 #Each NPC: "UR", "SR", "R", "C" = cards it builds its decks from and drops.
 #Optional "MR" : ["01976", ...] = Mega Rares (overframes, see overframes.gd) it can drop and play.
 #Drops: a third reward that lands on UR has a 1/10 chance to become one of these.
@@ -357,6 +359,10 @@ var list_of_decks = {
 
 
 }
+
+#Exported games use the latest published lists instead, if there are any (see live_decks.gd)
+func _init():
+	list_of_decks = LiveDecks.get_decks(list_of_decks)
 
 #Function to generate a deck using the lists above
 func get_a_deck(npc_name):

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deck publisher</title>
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root { color-scheme: dark; }
+body { margin: 0 auto; max-width: 860px; padding: 24px 22px 60px; background: #1d1f24; color: #e6e6e6; font: 14px/1.5 system-ui, sans-serif; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 15px; margin: 26px 0 8px; }
+.hint { color: #a4adbb; margin: 6px 0; }
+.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 10px 12px; background: #26292f; border-radius: 6px; }
+button { background: #3b4250; color: #fff; border: 1px solid #555d6c; border-radius: 4px; padding: 8px 14px; cursor: pointer; font: inherit; }
+button:hover:enabled { background: #4a5263; }
+button.main { background: #94690a; border-color: #d9a520; font-weight: 600; }
+button.main:hover:enabled { background: #a9790d; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible { outline: 2px solid #4fc3ff; outline-offset: 1px; }
+code { background: #16181c; padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+ul, ol { margin: 6px 0; padding-left: 20px; }
+#changes { max-height: 420px; overflow-y: auto; }
+#changes b { text-transform: capitalize; }
+.bad { color: #ff9d8f; }
+.warn { color: #ffcf70; }
+.good { color: #8fe0a0; }
+#message { min-height: 1.5em; margin: 14px 0 0; }
+</style>
+</head>
+<body>
+<h1>Deck publisher</h1>
+<p class="hint">Sends the NPC decks and drop lists of <code>_scripts/npc_decks.gd</code> to the exes players already have. Edit and save that file first, then publish here.</p>
+<div class="bar"><span id="state">No mod folder selected yet.</span><button id="connect" class="main">Choose mod folder…</button></div>
+
+<section id="keySection" hidden>
+  <h2>Your key</h2>
+  <p id="keyText"></p>
+  <button id="createKey" class="main" hidden>Create my key</button>
+</section>
+
+<section id="publishSection" hidden>
+  <h2 id="changesTitle"></h2>
+  <ul id="problems"></ul>
+  <ul id="changes"></ul>
+  <button id="publish" class="main">Publish</button>
+</section>
+<p id="message" role="status"></p>
+<ol id="next" hidden>
+  <li>In GitHub Desktop, commit the changed files and push them to <code>main</code>.</li>
+  <li>About 5 minutes later, players get the new lists the next time they open the game.</li>
+</ol>
+
+<script>
+"use strict";
+// The file format is explained in _scripts/live_decks.gd, which reads it. Keep both in step.
+const DECKS = "_scripts/npc_decks.gd", GAME = "_scripts/live_decks.gd", CARDS = "_scripts/card_list.gd";
+const LIVE = "live/npc_decks.dat", PRIVATE_KEY = "npc_decks_private.key";
+const MAGIC = "PMDECKS1", SIGNATURE_SIZE = 256, IV_SIZE = 16;
+const RARITIES = ["MR", "UR", "SR", "R", "C"];
+const RSA = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+const $ = id => document.getElementById(id);
+const utf8 = text => new TextEncoder().encode(text);
+const toBase64 = buffer => btoa(Array.from(new Uint8Array(buffer), b => String.fromCharCode(b)).join(""));
+const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+const pad = id => String(id).padStart(5, "0");
+let root = null, remembered = null, busy = false, seen = "";
+let current = null; // {decks, names, live, gameSource, privateKey}
+
+function setMessage(text, kind) { $("message").textContent = text; $("message").className = kind || ""; }
+function line(list, text, kind, title) {
+  const li = document.createElement("li");
+  if (title) { const b = document.createElement("b"); b.textContent = title + ": "; li.append(b); }
+  li.append(text); li.className = kind || ""; list.append(li);
+}
+
+// ===== Files =====
+async function handleAt(path, create = false) {
+  const parts = path.split("/"), name = parts.pop();
+  let folder = root;
+  for (const part of parts) folder = await folder.getDirectoryHandle(part, { create });
+  return folder.getFileHandle(name, { create });
+}
+const fileAt = async path => (await handleAt(path)).getFile();
+const readText = async path => (await fileAt(path)).text();
+const optional = promise => promise.catch(e => { if (e.name === "NotFoundError") return null; throw e; });
+async function write(path, data) {
+  const w = await (await handleAt(path, true)).createWritable();
+  try { await w.write(data); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; }
+}
+
+// ===== npc_decks.gd =====
+function readDecks(source) {
+  const start = /^var list_of_decks\s*=\s*(?=\{)/m.exec(source);
+  if (!start) throw new Error("list_of_decks wasn't found in npc_decks.gd");
+  let json = "", depth = 0;
+  for (const [token] of source.slice(start.index + start[0].length).matchAll(/"[^"\n]*"|#[^\n]*|[^"#]/g)) {
+    if (token[0] === "#") continue;
+    json += token;
+    if (token === "{") depth++;
+    if (token === "}" && --depth === 0) break;
+  }
+  json = json.replace(/,(?=\s*[}\]])/g, "");
+  try { return JSON.parse(json); }
+  catch (e) {
+    const at = /position (\d+)/.exec(e.message), near = at ? ", near: " + json.slice(Math.max(0, at[1] - 50), +at[1] + 20).replace(/\s+/g, " ") : "";
+    throw new Error("npc_decks.gd has a typo in list_of_decks (a missing comma, quote or bracket)" + near);
+  }
+}
+function readCardNames(source) {
+  const names = {};
+  for (const m of source.matchAll(/^\s*"(\d{5})"\s*:\s*\{\s*"card_name"\s*:\s*"([^"]*)"/gm)) names[m[1]] = m[2];
+  return names;
+}
+// Same text as decks_hash() in live_decks.gd
+const decksText = decks => Object.keys(decks).map(npc => npc + "\n" + RARITIES.map(r => r + ":" + (decks[npc][r] || []).join(",") + "\n").join("")).join("");
+async function decksHash(decks) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", utf8(decksText(decks)))), b => b.toString(16).padStart(2, "0")).join("");
+}
+function findProblems(decks, names) { // [text, blocks publishing, npc]
+  const found = [];
+  for (const [npc, lists] of Object.entries(decks)) {
+    for (const key of Object.keys(lists)) if (!RARITIES.includes(key)) found.push([`"${key}" isn't a rarity (MR, UR, SR, R, C).`, true, npc]);
+    for (const rarity of RARITIES) {
+      const ids = lists[rarity] || [];
+      if (!Array.isArray(ids) || ids.some(id => typeof id !== "string")) { found.push([rarity + " has to be a list of card numbers in quotes.", true, npc]); continue; }
+      const unknown = ids.filter(id => !names[pad(id)]);
+      if (unknown.length) found.push([rarity + " has cards that aren't in card_list.gd: " + unknown.join(", "), true, npc]);
+      if (!ids.length && ["UR", "SR", "R"].includes(rarity)) found.push([rarity + " is empty, it needs at least one card.", true, npc]);
+      if (!lists[rarity] && rarity === "C") found.push(["C is missing (it can be empty: \"C\" : []).", true, npc]);
+    }
+  }
+  return found;
+}
+function without(ids, others) { // copies count
+  const left = others.map(pad);
+  return ids.map(pad).filter(id => { const i = left.indexOf(id); if (i < 0) return true; left.splice(i, 1); return false; });
+}
+function findChanges(before, after, names) { // [npc, text]
+  const found = [], label = id => (names[id] || "?") + " (" + id + ")";
+  for (const npc of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (!after[npc]) { found.push([npc, "removed from npc_decks.gd. Older exes keep their own list for this duelist."]); continue; }
+    if (!before[npc]) { found.push([npc, "new duelist. Only exes that already have this duelist use the list."]); continue; }
+    const parts = [];
+    for (const rarity of RARITIES) {
+      const old = before[npc][rarity] || [], now = after[npc][rarity] || [];
+      const added = without(now, old), removed = without(old, now);
+      if (added.length) parts.push(rarity + " + " + added.map(label).join(", "));
+      if (removed.length) parts.push(rarity + " − " + removed.map(label).join(", "));
+    }
+    if (parts.length) found.push([npc, parts.join("; ")]);
+  }
+  return found;
+}
+
+// ===== live_decks.gd =====
+function readConst(source, name) {
+  const m = new RegExp(`^const ${name} : \\w+ = "?([^"\\r\\n]*)"?`, "m").exec(source);
+  if (!m) throw new Error(name + " wasn't found in live_decks.gd");
+  return m[1];
+}
+function setConst(source, name, value) {
+  readConst(source, name);
+  return source.replace(new RegExp(`^(const ${name} : \\w+ = )("?)[^"\\r\\n]*"?`, "m"), (_, start, quote) => start + quote + value + quote);
+}
+
+// ===== Keys and encryption =====
+const aesKey = async secret => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", utf8(secret)), "AES-CBC", false, ["encrypt", "decrypt"]);
+const importPublic = text => crypto.subtle.importKey("spki", fromBase64(text), RSA, true, ["verify"]);
+async function publicTextOf(privateKey) {
+  const { kty, n, e } = await crypto.subtle.exportKey("jwk", privateKey);
+  return toBase64(await crypto.subtle.exportKey("spki", await crypto.subtle.importKey("jwk", { kty, n, e }, RSA, true, ["verify"])));
+}
+async function makeFile(content, privateKey, secret) {
+  const iv = crypto.getRandomValues(new Uint8Array(IV_SIZE));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-CBC", iv }, await aesKey(secret), utf8(JSON.stringify(content)));
+  const signed = new Uint8Array(await new Blob([iv, encrypted]).arrayBuffer());
+  const signature = await crypto.subtle.sign(RSA.name, privateKey, signed);
+  return new Uint8Array(await new Blob([MAGIC, signature, signed]).arrayBuffer());
+}
+async function readFile(bytes, publicText, secret) { // null if it wasn't made with this key
+  const start = MAGIC.length + SIGNATURE_SIZE, signed = bytes.slice(start);
+  if (!publicText || bytes.length <= start + IV_SIZE) return null;
+  if (!await crypto.subtle.verify(RSA.name, await importPublic(publicText), bytes.slice(MAGIC.length, start), signed)) return null;
+  const text = await crypto.subtle.decrypt({ name: "AES-CBC", iv: signed.slice(0, IV_SIZE) }, await aesKey(secret), signed.slice(IV_SIZE));
+  return JSON.parse(new TextDecoder().decode(text));
+}
+async function isKeyIgnored() {
+  return (await optional(readText(".gitignore")) || "").split(/\r?\n/).some(l => l.trim() === PRIVATE_KEY);
+}
+
+// ===== The page =====
+async function refresh() {
+  current = null;
+  $("keySection").hidden = $("publishSection").hidden = $("createKey").hidden = true;
+  $("keySection").className = "";
+  const gameSource = await readText(GAME), publicText = readConst(gameSource, "PUBLIC_KEY"), secret = readConst(gameSource, "SECRET");
+  const keyText = await optional(readText(PRIVATE_KEY));
+
+  if (!keyText) {
+    $("keySection").hidden = false;
+    if (publicText) {
+      $("keySection").className = "warn";
+      $("keyText").textContent = `${PRIVATE_KEY} is missing from the mod folder. Copy it back from your backup: only that key works with the exes players have.`;
+    } else {
+      $("keyText").textContent = `The first time, you need a key. It stays on your computer as ${PRIVATE_KEY}, and the game only accepts lists made with it.`;
+      $("createKey").hidden = false;
+    }
+    return;
+  }
+  const privateKey = await crypto.subtle.importKey("pkcs8", fromBase64(keyText.replace(/-----[^-]+-----|\s/g, "")), RSA, true, ["sign"]).catch(() => null);
+  if (!privateKey || await publicTextOf(privateKey) !== publicText) {
+    $("keySection").hidden = false; $("keySection").className = "bad";
+    $("keyText").textContent = `${PRIVATE_KEY} isn't the key this version of the game uses. Copy the right one from your backup.`;
+    return;
+  }
+
+  const decks = readDecks(await readText(DECKS)), names = readCardNames(await readText(CARDS));
+  const liveFile = await optional(fileAt(LIVE));
+  const live = liveFile && await readFile(new Uint8Array(await liveFile.arrayBuffer()), publicText, secret);
+  const problems = findProblems(decks, names), blocked = problems.some(p => p[1]);
+  const changes = live ? findChanges(live.decks, decks, names) : [];
+  const changed = !live || await decksHash(decks) !== await decksHash(live.decks) || readConst(gameSource, "BUILT_IN_REVISION") !== String(live.revision);
+  $("publishSection").hidden = false;
+  $("problems").replaceChildren(); $("changes").replaceChildren();
+  problems.forEach(([text, bad, npc]) => line($("problems"), text, bad ? "bad" : "warn", npc));
+  changes.forEach(([npc, text]) => line($("changes"), text, "", npc));
+  $("changesTitle").textContent = blocked ? "Fix these in npc_decks.gd first" : !live ? "Nothing published yet: this sends all " + Object.keys(decks).length + " duelists"
+    : !changed ? "Everything in npc_decks.gd is already published" : changes.length ? "Changes since the last time you published" : "Only the order of the cards changed";
+  $("publish").disabled = blocked || !changed;
+  current = { decks, live, gameSource, privateKey, secret };
+}
+// Reads everything again whenever one of the files is saved
+async function check(force) {
+  if (!root || busy) return;
+  busy = true;
+  try {
+    const files = await Promise.all([DECKS, GAME, CARDS, LIVE, PRIVATE_KEY].map(p => optional(fileAt(p))));
+    const now = files.map(f => f ? f.lastModified + ":" + f.size : "-").join();
+    if (force || now !== seen) { seen = now; await refresh(); if ($("message").className === "bad") setMessage(""); }
+  } catch (e) { current = null; $("publishSection").hidden = true; setMessage(e.message, "bad"); }
+  finally { busy = false; }
+}
+async function run(action) {
+  if (busy) return;
+  busy = true;
+  try { await action(); } catch (e) { setMessage(e.message, "bad"); busy = false; return; }
+  busy = false;
+  await check(true);
+}
+
+$("createKey").onclick = () => run(async () => {
+  if (!await isKeyIgnored()) throw new Error(`Add a line with ${PRIVATE_KEY} to .gitignore first, so the key never gets pushed to GitHub.`);
+  const source = await readText(GAME);
+  if (readConst(source, "PUBLIC_KEY") || await optional(fileAt(PRIVATE_KEY))) throw new Error("There is a key already.");
+  const pair = await crypto.subtle.generateKey({ ...RSA, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, true, ["sign", "verify"]);
+  const text = toBase64(await crypto.subtle.exportKey("pkcs8", pair.privateKey)).match(/.{1,64}/g).join("\n");
+  await write(PRIVATE_KEY, "-----BEGIN PRIVATE KEY-----\n" + text + "\n-----END PRIVATE KEY-----\n");
+  await write(GAME, setConst(source, "PUBLIC_KEY", toBase64(await crypto.subtle.exportKey("spki", pair.publicKey))));
+  setMessage(`Key created. Keep a copy of ${PRIVATE_KEY} somewhere safe and don't share it. If it's lost, players need a new exe.`, "warn");
+});
+
+$("publish").onclick = () => run(async () => {
+  await refresh(); // the files may have changed since they were last read
+  if (!current || $("publish").disabled) return;
+  if (!await isKeyIgnored()) throw new Error(`Add a line with ${PRIVATE_KEY} to .gitignore first, so the key never gets pushed to GitHub.`);
+  const { decks, live, privateKey, secret } = current;
+  const revision = Math.max(Math.floor(Date.now() / 1000), (live ? live.revision : 0) + 1);
+  const source = setConst(setConst(current.gameSource, "BUILT_IN_REVISION", revision), "BUILT_IN_HASH", await decksHash(decks));
+  await write(LIVE, await makeFile({ revision, decks }, privateKey, secret));
+  await write(GAME, source);
+  setMessage("Saved to " + LIVE + ". Now send it to the players:", "good");
+  $("next").hidden = false;
+});
+
+// The folder is remembered in the same place as the card creator's
+function store(mode, action) {
+  return new Promise((ok, bad) => {
+    const open = indexedDB.open("permitted-memories-card-creator", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("folder");
+    open.onerror = () => bad(open.error);
+    open.onsuccess = () => { const db = open.result, r = action(db.transaction("folder", mode).objectStore("folder")); r.onsuccess = () => { ok(r.result); db.close(); }; r.onerror = () => { bad(r.error); db.close(); }; };
+  });
+}
+async function useFolder(handle) {
+  root = handle;
+  try { await fileAt(DECKS); await fileAt(GAME); }
+  catch (e) { root = null; $("state").textContent = "No mod folder selected yet."; setMessage(`"${handle.name}" isn't the mod folder. Choose permitted-memories-mod.`, "bad"); return false; }
+  $("state").textContent = "Mod folder: " + handle.name;
+  $("connect").textContent = "Change folder…"; $("connect").classList.remove("main");
+  setMessage("");
+  await check(true);
+  return true;
+}
+$("connect").onclick = async () => {
+  try {
+    if (remembered) {
+      const handle = remembered; remembered = null;
+      if (await handle.requestPermission({ mode: "readwrite" }) === "granted" && await useFolder(handle)) return;
+      $("connect").textContent = "Choose mod folder…";
+      return;
+    }
+    const handle = await window.showDirectoryPicker({ id: "permitted-memories", mode: "readwrite", startIn: "documents" });
+    if (await useFolder(handle)) await store("readwrite", s => s.put(handle, "root")).catch(e => console.warn(e));
+  } catch (e) { if (e.name !== "AbortError") setMessage("The folder couldn't be opened: " + e.message, "bad"); }
+};
+async function start() {
+  if (!window.showDirectoryPicker || !window.crypto.subtle) { $("connect").disabled = true; return setMessage("This browser can't do this. Open this page in Chrome or Edge.", "bad"); }
+  try {
+    const handle = await store("readonly", s => s.get("root"));
+    if (!handle) return;
+    if (await handle.queryPermission({ mode: "readwrite" }) === "granted") { await useFolder(handle); return; }
+    remembered = handle;
+    $("state").textContent = "The browser needs your OK to open the mod folder again.";
+    $("connect").textContent = "Open " + handle.name;
+  } catch (e) { console.warn(e); }
+}
+setInterval(() => { if (!document.hidden) check(); }, 2000);
+start();
+</script>
+</body>
+</html>

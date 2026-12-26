@@ -1,5 +1,10 @@
 # Changelog
 
+## NPC decks and drop lists without a new exe
+- The game downloads the latest NPC decks and drop lists from GitHub when it opens. Offline, it uses the last ones it downloaded, or the ones inside the exe.
+- The file is encrypted and signed: if a player edits it, the game ignores it.
+- New tool, tools/deck_publisher.html: checks npc_decks.gd, shows what changed and makes the file to push.
+
 ## Game modifiers
 - New Modifiers button in the main menu: Permadeath, win limit (10, 30 or 50), ATK clause (2500, 3500 or 4000), No fusion and Insanity. The menu warns that Permadeath and Insanity can't be turned off once they're on.
 - Beat a challenge by getting an S rank against every duelist. Each modifier rewards cards of your choice from the whole game (they add up), and Insanity gives 3 copies of every card.

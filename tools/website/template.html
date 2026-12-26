@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Permitted Memories Mod</title>
+<meta name="claude:search" content="Website of the Permitted Memories mod: a download link, a searchable card list and a searchable fusion list, in text only. Pick a card to see which fusions make it and what it fuses into. Violet header with a worked fusion drawn as three name-only cards.">
+<meta name="description" content="Download the Permitted Memories mod and look up every card and fusion in it.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya+SC:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17111d);--ink:light-dark(#21162b,#f1eaf6);--soft:light-dark(#65586f,#b9abc6);--line:light-dark(#ddd3e4,#3a2d46);--field:light-dark(#f4eef8,#251b2e);--link:light-dark(#6a2c91,#d3a5ef);--violet:light-dark(#6a2c91,#4a1d67);--teal:#0f7a70;--orange:#e88a3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",Candara,sans-serif;overflow-x:clip;font-variant-numeric:lining-nums}
+h1,h2,.mini b{font-family:"Alegreya SC",Georgia,serif;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px);margin:0 0 14px}h2{font-size:32px;margin:0 0 6px}h3{font-size:19px;margin:24px 0 4px}
+p{margin:0 0 14px;max-width:66ch}
+a{color:var(--link)}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--violet);color:#fff}
+header .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:center;padding-block:44px}
+.get{display:inline-block;background:var(--orange);color:#21162b;font-weight:700;font-size:20px;padding:12px 24px;border-radius:6px;text-decoration:none}
+.get:hover{background:#f5a05a}
+.get.none{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+header small{display:block;margin-top:10px;font-size:15px;color:#eadcf3}
+.show{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;font-size:32px}
+.mini{aspect-ratio:59/86;border:0;border-radius:8px;padding:9%;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font:inherit;font-size:14px;line-height:1.25;color:#21162b;background:#e2b765;cursor:pointer;box-shadow:0 6px 0 #0004}
+.mini b{font-size:clamp(14px,1.7vw,21px);overflow-wrap:break-word}
+.mini.out{background:#c79be0}
+.again{grid-column:1/-1;justify-self:end;background:none;border:0;color:#fff;text-decoration:underline;font:inherit;font-size:16px;min-height:44px;cursor:pointer}
+nav{position:sticky;top:0;z-index:2;background:var(--teal)}
+nav .wrap{display:flex;gap:4px}
+nav a{color:#fff;text-decoration:none;font-weight:700;font-size:18px;padding:13px 18px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+main{padding-block:32px 64px;min-height:70vh}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 8px}
+input,select{font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:6px;height:46px;padding:0 12px}
+input{flex:1 1 260px}select{flex:0 1 auto}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.count{color:var(--soft);margin:0 0 6px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th button{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:6px 0;cursor:pointer}
+th[aria-sort] button{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--orange)}
+.n{text-align:right;font-variant-numeric:lining-nums tabular-nums}
+td:first-child a{font-weight:700;text-decoration:none}td a:hover{text-decoration:underline}
+.f{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:4px 28px;padding:11px 0;border-bottom:1px solid var(--line)}
+.f a{text-decoration:none}.f a:hover{text-decoration:underline}
+.f i{font-style:normal;color:var(--soft)}
+.f .r a{font-weight:700}
+.more{font:inherit;font-weight:700;color:#fff;background:var(--teal);border:0;border-radius:6px;padding:12px 22px;margin-top:20px;cursor:pointer}
+.facts{color:var(--soft)}
+footer{background:var(--violet);color:#fff;padding-block:26px}footer p{margin:0}footer a{color:#fff}
+[hidden]{display:none!important}
+@media(max-width:820px){header .wrap{grid-template-columns:minmax(0,1fr);gap:26px;padding-block:30px}.mini b{font-size:clamp(13px,3.6vw,22px)}.show{gap:6px;font-size:24px}}
+@media(max-width:640px){
+ .mini{font-size:13px}
+ select{flex:1 1 40%}.f{grid-template-columns:minmax(0,1fr)}
+ #list thead{display:none}#list tr{display:flex;flex-wrap:wrap;gap:0 14px;padding:10px 0;border-bottom:1px solid var(--line)}
+ #list td{border:0;padding:0}#list td:first-child{flex:0 0 100%}#list td:empty{display:none}
+ #list td[data-l]::before{content:attr(data-l) " ";color:var(--soft)}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div>
+    <h1>Permitted Memories Mod</h1>
+    <p>Fuse, duel and collect. Every card and every fusion in the mod is listed below.</p>
+    <a class="get" id="get" href="https://github.com/leonardo-d-c/permitted-memories-mod/releases">See downloads on GitHub</a>
+    <small id="about">For Windows.</small>
+  </div>
+  <div class="show" id="show" aria-label="Example fusion"></div>
+</div></header>
+<nav><div class="wrap"><a href="#cards">Cards</a><a href="#fusions">Fusions</a></div></nav>
+<main class="wrap">
+  <section id="v-cards">
+    <h2>Card list</h2>
+    <p>Pick a card to see how to fuse it and what it fuses into.</p>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search card names" aria-label="Search card names" autocomplete="off">
+      <select id="type" aria-label="Type"><option value="">All types</option></select>
+      <select id="attr" aria-label="Attribute"><option value="">All attributes</option></select>
+      <select id="as" aria-label="Counts as"><option value="">Counts as anything</option></select>
+    </div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <table id="list"><thead><tr></tr></thead><tbody></tbody></table>
+    <button class="more" id="more">Show more cards</button>
+  </section>
+  <section id="v-fusions" hidden>
+    <h2>Fusion list</h2>
+    <p>When a fusion has several results, you get the first one with more ATK than both cards you used. Two named cards are checked first, then name and attribute, then card and type, then two types. Types include what a card counts as.</p>
+    <div class="tools">
+      <input id="fq" type="search" placeholder="Search a card or a type" aria-label="Search a card or a type" autocomplete="off">
+      <select id="kind" aria-label="Kind of fusion">
+        <option value="">All fusions</option><option value="exact">Card + card</option><option value="keyword">Name + attribute</option><option value="card">Card + type</option><option value="type">Type + type</option>
+      </select>
+    </div>
+    <p class="count" id="fcount" aria-live="polite"></p>
+    <div id="flist"></div>
+    <button class="more" id="fmore">Show more fusions</button>
+  </section>
+  <section id="v-card" hidden></section>
+</main>
+<footer><div class="wrap"><p>A free fan project, not made or endorsed by Konami. <a href="https://github.com/leonardo-d-c/permitted-memories-mod">Source on GitHub</a></p></div></footer>
+<script>
+{
+const DATA = /*DATA*/null;
+const REPO = "leonardo-d-c/permitted-memories-mod", PAGE = 100;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const typeName = t => DATA.types[t] || cap(t);
+
+const cards = DATA.cards.map(([id, name, attr, level, atk, def, type, as]) =>
+  ({id, name, attr, level, atk, def, type, as, key: plain(name), monster: attr !== "spell" && attr !== "trap"}));
+const byId = Object.fromEntries(cards.map(c => [c.id, c]));
+
+// ---- card list
+const kindOf = c => c.monster ? typeName(c.type) : c.type === "spell" || c.type === "trap" ? cap(c.type) : typeName(c.type) + " spell";
+const cols = [["Name", c => c.key], ["Type", kindOf], ["Attribute", c => c.monster ? cap(c.attr) : ""], ["Counts as", c => c.as ? typeName(c.as) : ""],
+  ["Level", c => c.level, 1], ["ATK", c => c.atk, 1], ["DEF", c => c.def, 1]];
+let sort = 0, down = false, shown = PAGE, fshown = PAGE;
+
+document.querySelector("#list thead tr").innerHTML = cols.map(([n, , num], i) => `<th${num ? ' class="n"' : ""}><button data-i="${i}">${n}</button></th>`).join("");
+const fill = (id, values, label) => $(id).insertAdjacentHTML("beforeend",
+  [...new Set(values)].map(v => [v, label(v)]).sort((a, b) => a[1].localeCompare(b[1])).map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(""));
+fill("type", cards.map(kindOf), v => v);
+fill("attr", cards.filter(c => c.monster).map(c => c.attr), cap);
+fill("as", cards.filter(c => c.as).map(c => c.as), typeName);
+
+const cardLink = c => `<a href="#card-${c.id}">${esc(c.name)}</a>`;
+function drawCards() {
+  const words = plain($("q").value).split(/\s+/).filter(Boolean), get = cols[sort][1];
+  const found = cards.filter(c => words.every(w => c.key.includes(w)) && (!$("type").value || kindOf(c) === $("type").value)
+    && (!$("attr").value || c.monster && c.attr === $("attr").value) && (!$("as").value || c.as === $("as").value));
+  found.sort((a, b) => {
+    const x = get(a), y = get(b), noX = x == null || x === "", noY = y == null || y === "";
+    if (noX || noY) return noX - noY || a.key.localeCompare(b.key); // cards without a value always go last
+    return (typeof x === "number" ? x - y : x.localeCompare(y)) * (down ? -1 : 1) || a.key.localeCompare(b.key);
+  });
+  document.querySelectorAll("#list th").forEach((th, i) => i === sort ? th.setAttribute("aria-sort", down ? "descending" : "ascending") : th.removeAttribute("aria-sort"));
+  $("count").textContent = found.length ? `${found.length.toLocaleString("en")} card${found.length === 1 ? "" : "s"}` : "No card matches. Try fewer letters or clear a filter.";
+  document.querySelector("#list tbody").innerHTML = found.slice(0, shown).map(c => `<tr><td>${cardLink(c)}</td><td>${esc(kindOf(c))}</td><td>${c.monster ? esc(cap(c.attr)) : ""}</td><td${c.as ? ' data-l="Counts as"' : ""}>${c.as ? esc(typeName(c.as)) : ""}</td>`
+    + [["Level", c.level], ["ATK", c.atk], ["DEF", c.def]].map(([l, v]) => `<td class="n" data-l="${l}">${v ?? ""}</td>`).join("") + "</tr>").join("");
+  $("more").hidden = found.length <= shown;
+}
+
+// ---- fusion list
+const lists = {exact: "exact", ordered: "exact", keyword: "keyword", card: "card", type: "type"};
+const anyType = t => `<i>any</i> ${esc(typeName(t))}`;
+function materials([kind, a, b]) {
+  if (kind === "exact") return `${cardLink(byId[a])} + ${cardLink(byId[b])}`;
+  if (kind === "ordered") return `${cardLink(byId[a])} <i>first, then</i> ${cardLink(byId[b])}`;
+  if (kind === "keyword") return a === "Mask Change" ? `Mask Change + <i>any</i> ${esc(cap(b))} <i>monster with</i> HERO <i>in its name</i>`
+    : `<i>any card with</i> ${esc(a)} <i>in its name</i> + <i>any</i> ${esc(cap(b))} <i>monster</i>`;
+  if (kind === "card") return `${cardLink(byId[a])} + ${anyType(b)}`;
+  return `${anyType(a)} + ${anyType(b)}`;
+}
+const drawFusion = (f, results = f[3]) => `<div class="f"><div>${materials(f)}</div><div class="r">${results.map(id => `${cardLink(byId[id])} <i>${byId[id].atk}</i>`).join(", ")}</div></div>`;
+const fusions = DATA.fusions.map(f => ({f, list: lists[f[0]],
+  key: plain([materials(f).replace(/<[^>]*>/g, "").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)), ...f[3].map(id => byId[id].name)].join(" "))}));
+function drawFusions() {
+  const words = plain($("fq").value).split(/\s+/).filter(Boolean), kind = $("kind").value;
+  const found = fusions.filter(x => (!kind || x.list === kind) && words.every(w => x.key.includes(w)));
+  $("fcount").textContent = found.length ? `${found.length} fusion${found.length === 1 ? "" : "s"}. The number after each result is its ATK.` : "No fusion matches. Try a type, such as dragon, or part of a card name.";
+  $("flist").innerHTML = found.slice(0, fshown).map(x => drawFusion(x.f)).join("");
+  $("fmore").hidden = found.length <= fshown;
+}
+
+// ---- one card: which results of a fusion can this card still give? (same rules as fusions.gd)
+function usedIn(c, [kind, a, b, results]) {
+  const is = t => c.type === t || c.as === t, stronger = results.filter(id => byId[id].atk > (c.monster ? c.atk : 0));
+  if (kind === "exact" || kind === "ordered") return a === c.id || b === c.id ? results : [];
+  if (kind === "keyword") return c.key.includes(plain(a)) || c.monster && c.attr === b && (a !== "Mask Change" || c.name.includes("HERO")) ? stronger : [];
+  if (kind === "card") return a === c.id || is(b) ? stronger : [];
+  return is(a) || is(b) ? stronger : [];
+}
+function drawCard(c) {
+  const made = DATA.fusions.filter(f => f[3].includes(c.id));
+  const uses = DATA.fusions.map(f => [f, usedIn(c, f)]).filter(x => x[1].length);
+  const facts = [kindOf(c), c.monster && cap(c.attr), c.monster && "Level " + c.level, c.monster && `ATK ${c.atk} / DEF ${c.def}`, c.as && "counts as " + typeName(c.as)].filter(Boolean);
+  $("v-card").innerHTML = `<p><a href="#cards">Back to the card list</a></p><h2>${esc(c.name)}</h2><p class="facts">${esc(facts.join(", "))}</p>
+    <h3>Fusions that make it</h3>${made.map(f => drawFusion(f)).join("") || "<p>No fusion makes this card.</p>"}
+    <h3>Fusions that use it</h3>${uses.map(x => drawFusion(...x)).join("") || "<p>This card isn't used in any fusion.</p>"}`;
+}
+
+// ---- example fusion in the header
+const examples = DATA.fusions.filter(f => f[0] === "exact" && f[1] !== f[2] && [f[1], f[2]].every(id => byId[id].monster));
+function example(f) {
+  const mini = (id, out) => `<button class="mini${out ? " out" : ""}" data-card="${id}"><b>${esc(byId[id].name)}</b><span>${esc(kindOf(byId[id]))}<br>ATK ${byId[id].atk}</span></button>`;
+  $("show").innerHTML = `${mini(f[1])}<span>+</span>${mini(f[2])}<span>=</span>${mini(f[3][0], 1)}<button class="again" id="again">Show another fusion</button>`;
+}
+example(examples.find(f => f[1] === "00072" && f[2] === "00073") || examples[0]);
+$("show").onclick = e => {
+  const b = e.target.closest("button");
+  if (b?.id === "again") { example(examples[Math.floor(Math.random() * examples.length)]); $("again").focus(); }
+  else if (b) location.hash = "card-" + b.dataset.card;
+};
+
+// ---- views
+function route(first) {
+  const h = location.hash.slice(1), c = byId[h.replace("card-", "")], view = c ? "card" : h === "fusions" ? "fusions" : "cards";
+  for (const v of ["cards", "fusions", "card"]) $("v-" + v).hidden = v !== view;
+  document.querySelectorAll("nav a").forEach(a => a.hash === "#" + (view === "card" ? "cards" : view) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  document.title = c ? `${c.name}, Permitted Memories Mod` : "Permitted Memories Mod";
+  if (c) drawCard(c);
+  if (first !== true || h) scrollTo(0, document.querySelector("nav").parentNode.querySelector("header").offsetHeight);
+}
+document.querySelector("#list thead").onclick = e => {
+  const i = e.target.dataset.i;
+  if (i === undefined) return;
+  down = +i === sort ? !down : !!cols[i][2];
+  sort = +i; drawCards();
+};
+for (const id of ["q", "type", "attr", "as"]) $(id).oninput = () => { shown = PAGE; drawCards(); };
+for (const id of ["fq", "kind"]) $(id).oninput = () => { fshown = PAGE; drawFusions(); };
+$("more").onclick = () => { shown += PAGE; drawCards(); };
+$("fmore").onclick = () => { fshown += PAGE; drawFusions(); };
+addEventListener("hashchange", route);
+drawCards(); drawFusions(); route(true);
+
+// ---- download button: points to the newest GitHub release by itself
+$("about").textContent = `For Windows. The lists are from version ${DATA.version}.`;
+fetch(`https://api.github.com/repos/${REPO}/releases/latest`).then(async r => {
+  if (r.status === 404) { // nothing released yet
+    $("get").textContent = "Download coming soon"; $("get").classList.add("none"); $("get").removeAttribute("href");
+    return;
+  }
+  if (!r.ok) return;
+  const release = await r.json(), file = release.assets.find(a => /\.(zip|exe|7z|rar)$/i.test(a.name));
+  if (!file) return;
+  $("get").href = file.browser_download_url;
+  $("get").textContent = "Download the mod";
+  $("about").textContent = `${release.name || release.tag_name} for Windows, ${Math.round(file.size / 1e6)} MB. The lists are from version ${DATA.version}.`;
+}).catch(() => {}); // offline or blocked: the button keeps its link to the releases page
+}
+</script>
+</body>
+</html>

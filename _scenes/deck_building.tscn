@@ -1284,10 +1284,10 @@ scale = Vector2( 10, 5.63281 )
 texture = ExtResource( 3 )
 
 [node name="ColorPicker" type="ColorPicker" parent="customize_deckbox/panel/color_label/color_pick_window"]
-margin_left = 119.0
-margin_top = 115.0
-margin_right = 427.0
-margin_bottom = 527.0
+margin_left = 123.0
+margin_top = 119.0
+margin_right = 431.0
+margin_bottom = 531.0
 edit_alpha = false
 presets_enabled = false
 presets_visible = false
